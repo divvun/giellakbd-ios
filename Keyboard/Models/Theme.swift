@@ -335,9 +335,11 @@ struct ThemeFactory {
                 ? UIColor(r: 103, g: 106, b: 110, a: 0.5)
                 : .clear
 
+            // iOS 26: the system keyboard's keys let its backdrop show through, so they're lighter over light content.
+            // Measured on iOS 27.2 over white, black and red pages, to within 1 level.
             let regularKey = design == .iOS18
                 ? UIColor.lightGray.withAlphaComponent(0.4)
-                : UIColor(r: 61, g: 61, b: 61)
+                : UIColor(r: 188, g: 188, b: 188, a: 0.234)
 
             // iOS 26: Special keys use same color as regular keys
             let specialKey = design == .iOS18
