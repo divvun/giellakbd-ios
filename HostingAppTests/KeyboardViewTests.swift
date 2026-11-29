@@ -84,7 +84,8 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     func test_pressingAKey_showsAFloatingPopupJustAboveIt_onIOS26() throws {
-        let indexPath = IndexPath(row: 1, section: 1)
+        // The bottom row's "z", with room above it.
+        let indexPath = IndexPath(row: 1, section: 2)
         try press(indexPath, design: .iOS26)
         let popup = try XCTUnwrap(sut.overlays.values.first)
         let key = keyFrame(at: indexPath)

@@ -79,14 +79,10 @@ enum FloatingPopupLayout {
         // Centred over the key, but moved sideways to stay inside the area, as the system keyboard does at its edges.
         let x = min(max(key.midX - width / 2, area.minX), area.maxX - width)
 
-        let bottom = key.minY - metrics.gapAboveKey
-        let top = max(bottom - size.height, area.minY)
-        if contentSize == nil {
-            // The system keyboard's bubble rises above its own top edge over the top row, which a keyboard extension
-            // can't do. Shorten it instead, so the key stays in sight.
-            return CGRect(x: x, y: top, width: width, height: bottom - top)
-        }
-        // Long-press keys keep their size, covering the key if there isn't room above it.
+        // Just above the key. Over the top row the system keyboard's popup rises above its own top edge, which a
+        // keyboard extension can't do, so ours keeps its size and moves down over the key instead: shortened, a
+        // letter's descender no longer fits.
+        let top = max(key.minY - metrics.gapAboveKey - size.height, area.minY)
         return CGRect(x: x, y: top, width: width, height: size.height)
     }
 }

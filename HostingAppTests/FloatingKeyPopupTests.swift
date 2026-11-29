@@ -38,12 +38,12 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(frame(over: key(x: 365.5)).maxX, 402)
     }
 
-    func test_letter_isShortened_overTheTopRow() {
+    func test_letter_keepsItsSize_andCoversTheKey_overTheTopRow() {
         let q = key(x: 3, y: 0)
         let sut = frame(over: q)
+        XCTAssertEqual(sut.height, 65, accuracy: 0.001, "room for descenders")
         XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
-        XCTAssertEqual(sut.maxY, q.minY - 10.0 / 3.0, accuracy: 0.001, "the key stays in sight")
-        XCTAssertEqual(sut.height, 44, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY - q.minY, 65 - 142.0 / 3.0, accuracy: 0.001, "covers the top of the key")
     }
 
     // MARK: - Long-press keys
