@@ -202,7 +202,6 @@ final internal class KeyboardView: UIView,
         ghostKeyView.heightAnchor.constraint(equalToConstant: ghostKeyView.frame.height).enable(priority: .required)
 
         let overlay = makePopup(for: ghostKeyView)
-        overlay.translatesAutoresizingMaskIntoConstraints = false
         self.addSubview(overlay)
         if let area = superview {
             overlay.attach(within: area)
@@ -236,7 +235,12 @@ final internal class KeyboardView: UIView,
     }
 
     private func makePopup(for ghostKeyView: GhostKeyView) -> KeyPopup {
-        KeyOverlayView(ghostKeyView: ghostKeyView, theme: theme, contentHeight: longpressKeySize().height)
+        switch theme.popupStyle {
+        case .joinedToKey:
+            return KeyOverlayView(ghostKeyView: ghostKeyView, theme: theme, contentHeight: longpressKeySize().height)
+        case let .floating(metrics):
+            return FloatingKeyPopup(ghostKeyView: ghostKeyView, theme: theme, metrics: metrics)
+        }
     }
 
     func removeOverlay(forKey key: KeyDefinition) {

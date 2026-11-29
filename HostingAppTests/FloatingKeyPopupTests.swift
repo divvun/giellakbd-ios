@@ -1,0 +1,89 @@
+@testable import BaseKeyboard
+import XCTest
+
+final class FloatingKeyPopupTests: XCTestCase {
+    private let portrait = FloatingPopupMetrics.iPhone(landscape: false)
+    private let landscape = FloatingPopupMetrics.iPhone(landscape: true)
+    /// A 402 pt-wide keyboard whose area reaches 47⅓ pt above the top row: the banner and the inset above the keys.
+    private let area = CGRect(x: 0, y: -(118.0 / 3.0 + 8), width: 402, height: 270)
+
+    private func key(x: CGFloat, y: CGFloat = 54, width: CGFloat = 33.5, height: CGFloat = 43) -> CGRect {
+        CGRect(x: x, y: y, width: width, height: height)
+    }
+
+    private func frame(over key: CGRect, content: CGSize? = nil,
+                       metrics: FloatingPopupMetrics? = nil) -> CGRect {
+        FloatingPopupLayout.frame(over: key, within: area, contentSize: content, metrics: metrics ?? portrait)
+    }
+
+    // MARK: - Magnified letters
+
+    func test_letter_isCentredJustAboveItsKey() {
+        let g = key(x: 184.25)
+        let sut = frame(over: g)
+        XCTAssertEqual(sut.midX, g.midX, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, g.minY - 10.0 / 3.0, accuracy: 0.001)
+        XCTAssertEqual(sut.width, 172.0 / 3.0, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 65, accuracy: 0.001)
+    }
+
+    func test_letter_isWiderThanAWideKey() {
+        let sut = frame(over: key(x: 300, width: 78, height: 32), metrics: landscape)
+        XCTAssertEqual(sut.width, 90, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 57, accuracy: 0.001)
+    }
+
+    func test_letter_staysInsideTheArea_atItsEdges() {
+        XCTAssertEqual(frame(over: key(x: 3)).minX, 0)
+        XCTAssertEqual(frame(over: key(x: 365.5)).maxX, 402)
+    }
+
+    func test_letter_isShortened_overTheTopRow() {
+        let q = key(x: 3, y: 0)
+        let sut = frame(over: q)
+        XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, q.minY - 10.0 / 3.0, accuracy: 0.001, "the key stays in sight")
+        XCTAssertEqual(sut.height, 44, accuracy: 0.001)
+    }
+
+    // MARK: - Long-press keys
+
+    func test_longpressKeys_arePaddedAndCentredAboveTheKey() {
+        let g = key(x: 184.25)
+        let sut = frame(over: g, content: CGSize(width: 110, height: 48))
+        XCTAssertEqual(sut.size, CGSize(width: 130, height: 68))
+        XCTAssertEqual(sut.midX, g.midX, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, g.minY - 10.0 / 3.0, accuracy: 0.001)
+    }
+
+    func test_longpressKeys_keepTheirSize_andCoverTheKey_whenThereIsNoRoomAbove() {
+        let q = key(x: 3, y: 0)
+        let sut = frame(over: q, content: CGSize(width: 110, height: 48))
+        XCTAssertEqual(sut.height, 68)
+        XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
+        XCTAssertGreaterThan(sut.maxY, q.minY)
+    }
+
+    func test_longpressKeys_widerThanTheArea_fillIt() {
+        let sut = frame(over: key(x: 184.25), content: CGSize(width: 500, height: 48))
+        XCTAssertEqual(sut.minX, 0)
+        XCTAssertEqual(sut.width, 402)
+    }
+
+    // MARK: - Theme
+
+    func test_theme_floatsPopupsOnIOS26IPhones_only() {
+        let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        let iPhoneLandscape = DeviceContext(device: .iPhone17Pro, isLandscape: true)
+        let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
+        let phone = UITraitCollection(userInterfaceIdiom: .phone)
+        let pad = UITraitCollection(userInterfaceIdiom: .pad)
+        func style(_ design: KeyboardDesign, _ device: DeviceContext, _ traits: UITraitCollection) -> PopupStyle {
+            ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits).popupStyle
+        }
+        XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(portrait))
+        XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(landscape))
+        XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
+        XCTAssertEqual(style(.iOS26, iPad, pad), .joinedToKey)
+    }
+}

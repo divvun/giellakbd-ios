@@ -76,6 +76,23 @@ final class KeyboardViewTests: XCTestCase {
 
     // MARK: - Theme and size changes still apply
 
+    // MARK: - Popups
+
+    func test_pressingAKey_showsAJoinedPopup_onIOS18() throws {
+        try press(IndexPath(row: 1, section: 1), design: .iOS18)
+        XCTAssertTrue(try XCTUnwrap(sut.overlays.values.first) is KeyOverlayView)
+    }
+
+    func test_pressingAKey_showsAFloatingPopupJustAboveIt_onIOS26() throws {
+        let indexPath = IndexPath(row: 1, section: 1)
+        try press(indexPath, design: .iOS26)
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let key = keyFrame(at: indexPath)
+        XCTAssertTrue(popup is FloatingKeyPopup)
+        XCTAssertEqual(popup.frame.midX, key.midX, accuracy: 0.5)
+        XCTAssertEqual(popup.frame.maxY, key.minY - 10.0 / 3.0, accuracy: 0.5)
+    }
+
     func test_updateTheme_rebuildsKeysOnSamePage() {
         let before = keyViewIDs()
         sut.updateTheme(theme: Theme.current(for: traits, device: .current))
@@ -330,6 +347,17 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Presses the input key at `indexPath` with a theme for `design`, as a touch would.
+    private func press(_ indexPath: IndexPath, design: KeyboardDesign) throws {
+        let device = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        sut.updateTheme(theme: ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits))
+        layout()
+        let label = try XCTUnwrap(
+            (collectionView.cellForItem(at: indexPath) as? KeyboardView.KeyCell)?.keyView?.accessibilityLabel)
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .input(key: label, alternate: nil)),
+                                               indexPath: indexPath)
+    }
 
     private var collectionView: UICollectionView {
         sut.subviews.compactMap { $0 as? UICollectionView }.first!

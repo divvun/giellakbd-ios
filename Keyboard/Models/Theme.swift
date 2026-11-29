@@ -31,7 +31,10 @@ struct Theme {
 
     // Metrics
     let keyCornerRadius: CGFloat
+    /// The corner radius of the iOS 18 popup, which is joined to its key.
     let popupCornerRadius: CGFloat
+    /// How the bubble for a pressed key is drawn and placed.
+    let popupStyle: PopupStyle
     let keyHorizontalMargin: CGFloat
     /// Key heights, the gap between rows and the space above and below them.
     let keyArea: KeyAreaMetrics
@@ -108,6 +111,42 @@ enum KeyboardDesign {
     }
 }
 
+// MARK: - Popup Style
+
+/// How the bubble for a pressed key, holding its magnified letter or long-press keys, is drawn and placed.
+enum PopupStyle: Equatable {
+    /// iOS 18: the bubble grows out of the key, joined to it by curves.
+    case joinedToKey
+    /// iOS 26: a rounded bubble floating just above the key, which stays in sight beneath it.
+    case floating(FloatingPopupMetrics)
+}
+
+/// The sizes of a floating popup.
+struct FloatingPopupMetrics: Equatable {
+    /// The space between the bubble's bottom and the top of its key.
+    let gapAboveKey: CGFloat
+    let cornerRadius: CGFloat
+    /// A magnified letter's bubble is `widthBeyondKey` wider than its key, and at least `minimumWidth` wide.
+    let minimumWidth: CGFloat
+    let widthBeyondKey: CGFloat
+    /// A magnified letter's bubble height, when there's room for it above the key.
+    let height: CGFloat
+    /// The space around long-press keys.
+    let padding: CGFloat
+
+    /// The system keyboard's, measured on a 402 pt-wide iPhone running iOS 26: 57.3 × 65 pt in portrait over a
+    /// 33.5 pt-wide key, 90 × 57 pt in landscape over a 78 pt-wide key.
+    static func iPhone(landscape: Bool) -> FloatingPopupMetrics {
+        FloatingPopupMetrics(
+            gapAboveKey: 10.0 / 3.0,
+            cornerRadius: 14.0,
+            minimumWidth: 172.0 / 3.0,
+            widthBeyondKey: 12.0,
+            height: landscape ? 57.0 : 65.0,
+            padding: 10.0
+        )
+    }
+}
 
 // MARK: - Theme Factory
 
@@ -143,6 +182,7 @@ struct ThemeFactory {
             // Metrics
             keyCornerRadius: metrics.keyCornerRadius,
             popupCornerRadius: 12.0,
+            popupStyle: metrics.popupStyle,
             keyHorizontalMargin: metrics.keyHorizontalMargin,
             keyArea: KeyboardHeightProvider.keyArea(for: device, traitCollection: traits, design: design),
 
@@ -188,6 +228,7 @@ struct ThemeFactory {
         let altLabelBottom: CGFloat
         let popupLongpressKeysPerRow: Int
         let sfSymbolConfiguration: UIImage.SymbolConfiguration
+        let popupStyle: PopupStyle
     }
 
     private static func makeMetrics(for device: DeviceContext, traits: UITraitCollection,
@@ -214,7 +255,8 @@ struct ThemeFactory {
             altLabelTop: 0.0,
             altLabelBottom: 0.0,
             popupLongpressKeysPerRow: 10,
-            sfSymbolConfiguration: sfSymbolConfiguration
+            sfSymbolConfiguration: sfSymbolConfiguration,
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPhone(landscape: device.isLandscape))
         )
     }
 
@@ -262,7 +304,9 @@ struct ThemeFactory {
             altLabelTop: altLabelTop,
             altLabelBottom: altLabelBottom,
             popupLongpressKeysPerRow: 4,
-            sfSymbolConfiguration: sfSymbolConfiguration
+            sfSymbolConfiguration: sfSymbolConfiguration,
+            // The iPad layout has no typing popups, and its long-press popups haven't been measured on iOS 26.
+            popupStyle: .joinedToKey
         )
     }
 
