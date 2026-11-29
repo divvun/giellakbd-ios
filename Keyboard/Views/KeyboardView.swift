@@ -153,7 +153,7 @@ final internal class KeyboardView: UIView,
 
     // MARK: - Overlay handling
 
-    private(set) var overlays: [KeyType: KeyOverlayView] = [:]
+    private(set) var overlays: [KeyType: KeyPopup] = [:]
 
     override var bounds: CGRect {
         didSet {
@@ -179,47 +179,6 @@ final internal class KeyboardView: UIView,
         return true
     }
 
-    private func applyOverlayConstraints(to overlay: KeyOverlayView, ghostKeyView: GhostKeyView) {
-        guard let superview = superview else {
-            return
-//            fatalError("superview not found for overlay constraints")
-        }
-
-        overlay.heightAnchor
-            .constraint(greaterThanOrEqualTo: ghostKeyView.heightAnchor)
-            .enable(priority: .defaultHigh)
-
-        overlay.widthAnchor.constraint(
-            greaterThanOrEqualTo: ghostKeyView.widthAnchor,
-            constant: theme.popupCornerRadius * 2)
-            .enable(priority: .required)
-
-        overlay.topAnchor
-            .constraint(greaterThanOrEqualTo: superview.topAnchor)
-            .enable(priority: .defaultLow)
-
-        let offset: CGFloat = 0.5 // Without this small offset, the overlay appears slightly above the key
-        overlay.bottomAnchor.constraint(equalTo: ghostKeyView.contentView.bottomAnchor, constant: offset)
-            .enable(priority: .defaultHigh)
-
-        overlay.centerXAnchor.constraint(equalTo: ghostKeyView.centerXAnchor)
-            .enable(priority: .defaultHigh)
-
-        // Handle the left and right sides not getting crushed on the edges of the screen
-
-        overlay.leftAnchor.constraint(greaterThanOrEqualTo: ghostKeyView.leftAnchor)
-            .enable(priority: .defaultHigh)
-        overlay.leftAnchor
-            .constraint(greaterThanOrEqualTo: superview.leftAnchor)
-            .enable(priority: .required)
-
-        overlay.rightAnchor.constraint(lessThanOrEqualTo: ghostKeyView.rightAnchor)
-            .enable(priority: .defaultHigh)
-        overlay.rightAnchor
-            .constraint(lessThanOrEqualTo: superview.rightAnchor)
-            .enable(priority: .required)
-    }
-
     private func showOverlay(forKeyAtIndexPath indexPath: IndexPath) {
         guard let keyCell = collectionView.cellForItem(at: indexPath) as? KeyCell,
               let keyView = keyCell.keyView,
@@ -242,14 +201,13 @@ final internal class KeyboardView: UIView,
         ghostKeyView.widthAnchor.constraint(equalToConstant: ghostKeyView.frame.width).enable(priority: .required)
         ghostKeyView.heightAnchor.constraint(equalToConstant: ghostKeyView.frame.height).enable(priority: .required)
 
-        let overlay = KeyOverlayView(ghostKeyView: ghostKeyView, key: key, theme: theme)
+        let overlay = makePopup(for: ghostKeyView)
         overlay.translatesAutoresizingMaskIntoConstraints = false
         self.addSubview(overlay)
-
-        applyOverlayConstraints(to: overlay, ghostKeyView: ghostKeyView)
+        if let area = superview {
+            overlay.attach(within: area)
+        }
         overlays[key.type] = overlay
-
-        overlay.clipsToBounds = false
 
         let keyLabelContainerView = UIView()
         keyLabelContainerView.backgroundColor = .clear
@@ -270,16 +228,15 @@ final internal class KeyboardView: UIView,
         }
         keyLabel.textAlignment = .center
         keyLabel.translatesAutoresizingMaskIntoConstraints = false
-        let keyLabelHeight = longpressKeySize().height
-        overlay.overlayContentView.addSubview(keyLabelContainerView)
-
         keyLabelContainerView.addSubview(keyLabel)
         keyLabel.centerIn(superview: keyLabelContainerView)
-
-        keyLabelContainerView.heightAnchor.constraint(equalToConstant: keyLabelHeight).enable(priority: .required)
-        keyLabelContainerView.fill(superview: overlay.overlayContentView)
+        overlay.show(keyLabelContainerView, size: nil)
 
         superview?.setNeedsLayout()
+    }
+
+    private func makePopup(for ghostKeyView: GhostKeyView) -> KeyPopup {
+        KeyOverlayView(ghostKeyView: ghostKeyView, theme: theme, contentHeight: longpressKeySize().height)
     }
 
     func removeOverlay(forKey key: KeyDefinition) {
@@ -303,20 +260,13 @@ final internal class KeyboardView: UIView,
     func longpress(didCreateOverlayContentView contentView: UIView) {
         hapticFeedback.impactOccurred()
 
-        if overlays.first?.value.overlayContentView == nil {
-            if let activeKey = activeKey {
-                showOverlay(forKeyAtIndexPath: activeKey.indexPath)
-            }
+        if overlays.isEmpty, let activeKey = activeKey {
+            showOverlay(forKeyAtIndexPath: activeKey.indexPath)
         }
 
-        guard let overlayContentView = self.overlays.first?.value.overlayContentView else {
+        guard let popup = overlays.first?.value else {
             return
         }
-
-        overlayContentView.subviews.forEach { $0.removeFromSuperview() }
-        overlayContentView.addSubview(contentView)
-        contentView.setContentCompressionResistancePriority(.required, for: .vertical)
-        contentView.fill(superview: overlayContentView)
 
         // HACK: Because uicollectionview's intrinsic size just isn't enough
 
@@ -339,13 +289,10 @@ final internal class KeyboardView: UIView,
                 heightConstant = longpressKeySize().height
             }
 
-            contentView.widthAnchor.constraint(equalToConstant: widthConstant).enable(priority: .required)
-            contentView.heightAnchor.constraint(equalToConstant: heightConstant).enable(priority: .required)
+            popup.show(contentView, size: CGSize(width: widthConstant, height: heightConstant))
         } else {
-            let constant = longpressKeySize().height
-            contentView.heightAnchor.constraint(equalToConstant: constant).enable(priority: .required)
+            popup.show(contentView, size: nil)
         }
-        contentView.layoutIfNeeded()
     }
 
     func longpressDidCancel() {

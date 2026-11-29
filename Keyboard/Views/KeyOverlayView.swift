@@ -1,10 +1,13 @@
 import UIKit
 
-final class KeyOverlayView: UIView {
+/// The iOS 18 popup: a bubble that grows out of the pressed key, joined to it by curves.
+final class KeyOverlayView: UIView, KeyPopup {
     private class KeyOverlayShadowView: UIView {}
 
     private let ghostKeyView: GhostKeyView
     private let theme: Theme
+    /// The height of a magnified letter's content.
+    private let contentHeight: CGFloat
 
     // This view is what contains the character (or collection of characters) above the key that
     // has been tapped. We then later draw curves to make it appear connected to the tapped key.
@@ -13,10 +16,11 @@ final class KeyOverlayView: UIView {
 
     private var path: CGPath!
 
-    init(ghostKeyView: GhostKeyView, key: KeyDefinition, theme: Theme) {
+    init(ghostKeyView: GhostKeyView, theme: Theme, contentHeight: CGFloat) {
         self.ghostKeyView = ghostKeyView
 
         self.theme = theme
+        self.contentHeight = contentHeight
         overlayContentView = UIView(frame: ghostKeyView.bounds)
         overlayContentView.clipsToBounds = false
         overlayContentView.translatesAutoresizingMaskIntoConstraints = false
@@ -53,6 +57,60 @@ final class KeyOverlayView: UIView {
 
         overlayContentView.backgroundColor = .clear
         isUserInteractionEnabled = false
+    }
+
+    func attach(within area: UIView) {
+        clipsToBounds = false
+
+        heightAnchor
+            .constraint(greaterThanOrEqualTo: ghostKeyView.heightAnchor)
+            .enable(priority: .defaultHigh)
+
+        widthAnchor.constraint(
+            greaterThanOrEqualTo: ghostKeyView.widthAnchor,
+            constant: theme.popupCornerRadius * 2)
+            .enable(priority: .required)
+
+        topAnchor
+            .constraint(greaterThanOrEqualTo: area.topAnchor)
+            .enable(priority: .defaultLow)
+
+        let offset: CGFloat = 0.5 // Without this small offset, the overlay appears slightly above the key
+        bottomAnchor.constraint(equalTo: ghostKeyView.contentView.bottomAnchor, constant: offset)
+            .enable(priority: .defaultHigh)
+
+        centerXAnchor.constraint(equalTo: ghostKeyView.centerXAnchor)
+            .enable(priority: .defaultHigh)
+
+        // Handle the left and right sides not getting crushed on the edges of the screen
+
+        leftAnchor.constraint(greaterThanOrEqualTo: ghostKeyView.leftAnchor)
+            .enable(priority: .defaultHigh)
+        leftAnchor
+            .constraint(greaterThanOrEqualTo: area.leftAnchor)
+            .enable(priority: .required)
+
+        rightAnchor.constraint(lessThanOrEqualTo: ghostKeyView.rightAnchor)
+            .enable(priority: .defaultHigh)
+        rightAnchor
+            .constraint(lessThanOrEqualTo: area.rightAnchor)
+            .enable(priority: .required)
+    }
+
+    func show(_ content: UIView, size: CGSize?) {
+        overlayContentView.subviews.forEach { $0.removeFromSuperview() }
+        overlayContentView.addSubview(content)
+        content.translatesAutoresizingMaskIntoConstraints = false
+        content.setContentCompressionResistancePriority(.required, for: .vertical)
+        content.fill(superview: overlayContentView)
+
+        if let size = size {
+            content.widthAnchor.constraint(equalToConstant: size.width).enable(priority: .required)
+            content.heightAnchor.constraint(equalToConstant: size.height).enable(priority: .required)
+        } else {
+            content.heightAnchor.constraint(equalToConstant: contentHeight).enable(priority: .required)
+        }
+        content.layoutIfNeeded()
     }
 
     func addShadow() {
