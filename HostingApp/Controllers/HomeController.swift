@@ -95,6 +95,12 @@ final class HomeController: ViewController<HomeView>, HideNavBar {
         contentView.testingButton.addTarget(self, action: #selector(openTesting), for: [.touchUpInside])
         contentView.personalDictionary.addTarget(self, action: #selector(openSettings), for: [.touchUpInside])
 
+        // The testing screen, with text fields to try the keyboard in, is only for development builds. This target's
+        // Debug configuration doesn't define `DEBUG`, so check for an unoptimised build instead.
+        if _isDebugAssertConfiguration() {
+            contentView.testingButton.isHidden = false
+        }
+
         // Currently settings only has user dictionary, hide if not enabled
         if !FeatureFlag.userDictionary {
             contentView.personalDictionary.isHidden = true

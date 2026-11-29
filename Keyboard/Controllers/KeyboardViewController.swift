@@ -604,7 +604,7 @@ open class KeyboardViewController: UIInputViewController {
     /// iOS changes our trait collection when the user moves into or out of such a field.
     private func updateThemeIfAppearanceChanged() {
         // Most trait changes aren't light/dark, and applying a theme rebuilds every key, so check cheaply first.
-        guard Theme.appearance(for: traitCollection) != theme.appearance else {
+        guard KeyboardAppearance(traitCollection) != theme.appearance else {
             return
         }
         apply(Theme.current(for: traitCollection, device: deviceContext))

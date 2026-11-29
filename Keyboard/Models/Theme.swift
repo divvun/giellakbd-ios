@@ -8,8 +8,10 @@ struct Theme {
     /// sized or drawn for one system keyboard, such as the keyboard's height, takes it from here.
     let design: KeyboardDesign
 
+    /// Whether this theme copies the light or the dark system keyboard.
+    let appearance: KeyboardAppearance
+
     // Colors
-    let appearance: UIKeyboardAppearance
     let regularKeyColor: UIColor
     let specialKeyColor: UIColor
     let popupColor: UIColor
@@ -73,7 +75,21 @@ struct Theme {
     /// - Parameter device: The context for the screen the keyboard is on. Orientation-dependent sizes
     ///   come from it, so pass `DeviceContext.current(in:)` with the view the theme is for.
     static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
-        ThemeFactory.make(isDark: traits.userInterfaceStyle == .dark, design: .current, device: device, traits: traits)
+        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device, traits: traits)
+    }
+}
+
+// MARK: - Keyboard Appearance
+
+/// Whether the keyboard copies the system's light or dark keyboard.
+enum KeyboardAppearance {
+    case light
+    case dark
+
+    /// The appearance for these traits. Only the interface style decides it, so callers can check for a light/dark
+    /// switch cheaply, without building a theme. An unspecified style is light.
+    init(_ traits: UITraitCollection) {
+        self = traits.userInterfaceStyle == .dark ? .dark : .light
     }
 }
 
@@ -96,16 +112,17 @@ enum KeyboardDesign {
 // MARK: - Theme Factory
 
 struct ThemeFactory {
-    static func make(isDark: Bool, design: KeyboardDesign, device: DeviceContext, traits: UITraitCollection) -> Theme {
+    static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext,
+                     traits: UITraitCollection) -> Theme {
         let metrics = makeMetrics(for: device, traits: traits, design: design)
         let fonts = makeFonts(for: device, traits: traits, design: design)
-        let colors = makeColors(isDark: isDark, design: design, device: device)
+        let colors = makeColors(appearance: appearance, design: design, device: device)
 
         return Theme(
             design: design,
+            appearance: appearance,
 
             // Colors
-            appearance: isDark ? .dark : .light,
             regularKeyColor: colors.regularKey,
             specialKeyColor: colors.specialKey,
             popupColor: colors.popup,
@@ -136,8 +153,8 @@ struct ThemeFactory {
             altKeyFontSize: fonts.altKeySize,
             altKeyFont: fonts.altKey,
             numberRowKeyFont: fonts.numberRowKey,
-            popupLowerKeyFont: fonts.lowerKey.withSize(fonts.lowerKey.pointSize + (isDark ? 10.0 : 16.0)),
-            popupCapitalKeyFont: fonts.capitalKey.withSize(fonts.capitalKey.pointSize + (isDark ? 10.0 : 16.0)),
+            popupLowerKeyFont: fonts.popupLowerKey,
+            popupCapitalKeyFont: fonts.popupCapitalKey,
             popupLongpressLowerKeyFont: fonts.lowerKey,
             popupLongpressCapitalKeyFont: fonts.capitalKey,
             bannerFont: fonts.banner,
@@ -258,6 +275,8 @@ struct ThemeFactory {
         let altKeySize: CGFloat
         let altKey: UIFont
         let numberRowKey: UIFont
+        let popupLowerKey: UIFont
+        let popupCapitalKey: UIFont
         let banner: UIFont
     }
 
@@ -284,6 +303,8 @@ struct ThemeFactory {
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height
                 numberRowKey: UIFont.systemFont(ofSize: device.isLandscape ? 19.0 : 14.0),
+                popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
+                popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         } else {
@@ -291,14 +312,27 @@ struct ThemeFactory {
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
                 : UIFont.systemFont(ofSize: 25.0)
-            
+            let capitalKey = UIFont.systemFont(ofSize: 22.0)
+
+            // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
+            // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'
+            // heights, though SF Pro's capitals are a little wider.
+            let popupLowerKey = design == .iOS18
+                ? UIFont.systemFont(ofSize: lowerKey.pointSize + 16.0, weight: .light)
+                : UIFont.systemFont(ofSize: 37.0)
+            let popupCapitalKey = design == .iOS18
+                ? UIFont.systemFont(ofSize: capitalKey.pointSize + 16.0, weight: .light)
+                : UIFont.systemFont(ofSize: 36.0)
+
             return Fonts(
                 lowerKey: lowerKey,
-                capitalKey: UIFont.systemFont(ofSize: 22.0),
+                capitalKey: capitalKey,
                 modifierKeySize: 16.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 numberRowKey: UIFont.systemFont(ofSize: altKeySize),
+                popupLowerKey: popupLowerKey,
+                popupCapitalKey: popupCapitalKey,
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         }
@@ -327,106 +361,108 @@ struct ThemeFactory {
         let bannerText: UIColor
     }
 
-    private static func makeColors(isDark: Bool, design: KeyboardDesign, device: DeviceContext) -> Colors {
-        let blueLegacy = UIColor(r: 31, g: 126, b: 249)
-        
-        if isDark {
-            let keyShadow = design == .iOS18
-                ? UIColor(r: 103, g: 106, b: 110, a: 0.5)
-                : .clear
+    private static let blueLegacy = UIColor(r: 31, g: 126, b: 249)
 
-            let regularKey = design == .iOS18
-                ? UIColor.lightGray.withAlphaComponent(0.4)
-                : UIColor(r: 61, g: 61, b: 61)
-
-            // iOS 26: Special keys use same color as regular keys
-            let specialKey = design == .iOS18
-                ? UIColor.gray.withAlphaComponent(0.3)
-                : regularKey
-            
-            let popup = design == .iOS18
-                ? UIColor(r: 109, g: 109, b: 109)
-                : UIColor(r: 83, g: 83, b: 83)
-
-            let activeKeyColor = design == .iOS18
-                ? blueLegacy
-                : UIColor(r: 38, g: 38, b: 38)
-            
-            let longPressActive = design == .iOS18
-                ? blueLegacy
-                : UIColor(r: 0, g: 145, b: 255)
-
-            return Colors(
-                regularKey: regularKey,
-                specialKey: specialKey,
-                popup: popup,
-                background: .clear,
-                text: .white,
-                inactiveText: .lightGray,
-                border: .clear,
-                specialKeyBorder: .clear,
-                keyShadow: keyShadow,
-                shiftActive: specialKey,
-                shiftTint: .white,
-                popupBorder: .clear,
-                active: activeKeyColor,
-                activeText: .white,
-                longPressActive: longPressActive,
-                altKeyText: device.isLargeIPad ? UIColor.white : UIColor.lightGray,
-                bannerSeparator: UIColor(r: 56, g: 56, b: 57),
-                bannerText: UIColor(r: 233, g: 233, b: 233)
-            )
-        } else {
-            let keyShadow = design == .iOS18
-                ? UIColor(r: 136, g: 138, b: 141)
-                : .clear
-
-            // iOS 26: Special keys look the same as regular keys
-            let specialKeyColor = design == .iOS18
-                ? UIColor(r: 171, g: 177, b: 186)
-                : .white
-            
-            let popupBorder = design == .iOS18
-                ? UIColor(hue: 0.595, saturation: 0.04, brightness: 0.65, alpha: 1.0)
-                : .clear
-
-            let activeKeyColor = design == .iOS18
-                ? blueLegacy
-                : UIColor(r: 231, g: 232, b: 236)
-            
-            let longPressActive = design == .iOS18
-                ? blueLegacy
-                : UIColor(r: 0, g: 136, b: 255)
-
-            return Colors(
-                regularKey: .white,
-                specialKey: specialKeyColor,
-                popup: .white,
-                background: UIColor(r: 209, g: 212, b: 217, a: 0.0),
-                text: .black,
-                inactiveText: UIColor(white: 0.0, alpha: 0.3),
-                border: .clear,
-                specialKeyBorder: .clear,
-                keyShadow: keyShadow,
-                shiftActive: .white,
-                shiftTint: .black,
-                popupBorder: popupBorder,
-                active: activeKeyColor,
-                activeText: .white,
-                longPressActive: longPressActive,
-                altKeyText: device.isLargeIPad ? UIColor.black : UIColor(white: 0.0, alpha: 0.3),
-                // The system keyboard's separators: black at 6.6%, (211, 212, 217) over the keyboard's background
-                bannerSeparator: design == .iOS18 ? UIColor(r: 188, g: 191, b: 195) : UIColor(white: 0, alpha: 0.066),
-                bannerText: UIColor(r: 21, g: 21, b: 21)
-            )
+    private static func makeColors(appearance: KeyboardAppearance, design: KeyboardDesign,
+                                   device: DeviceContext) -> Colors {
+        switch appearance {
+        case .light: return makeLightColors(design: design, device: device)
+        case .dark: return makeDarkColors(design: design, device: device)
         }
     }
-}
 
-extension Theme {
-    /// The appearance `current(for:)` would give a theme built for these traits, without building one.
-    /// Only the interface style decides it, so callers can check for a light/dark switch cheaply.
-    static func appearance(for traits: UITraitCollection) -> UIKeyboardAppearance {
-        traits.userInterfaceStyle == .dark ? .dark : .light
+    private static func makeDarkColors(design: KeyboardDesign, device: DeviceContext) -> Colors {
+        let keyShadow = design == .iOS18
+            ? UIColor(r: 103, g: 106, b: 110, a: 0.5)
+            : .clear
+
+        // iOS 26: the system keyboard's keys let its backdrop show through, so they're lighter over light content.
+        // Measured on iOS 27.2 over white, black and red pages, to within 1 level.
+        let regularKey = design == .iOS18
+            ? UIColor.lightGray.withAlphaComponent(0.4)
+            : UIColor(r: 188, g: 188, b: 188, a: 0.234)
+
+        // iOS 26: Special keys use same color as regular keys
+        let specialKey = design == .iOS18
+            ? UIColor.gray.withAlphaComponent(0.3)
+            : regularKey
+        
+        let popup = design == .iOS18
+            ? UIColor(r: 109, g: 109, b: 109)
+            : UIColor(r: 83, g: 83, b: 83)
+
+        let activeKeyColor = design == .iOS18
+            ? blueLegacy
+            : UIColor(r: 38, g: 38, b: 38)
+        
+        let longPressActive = design == .iOS18
+            ? blueLegacy
+            : UIColor(r: 0, g: 145, b: 255)
+
+        return Colors(
+            regularKey: regularKey,
+            specialKey: specialKey,
+            popup: popup,
+            background: .clear,
+            text: .white,
+            inactiveText: .lightGray,
+            border: .clear,
+            specialKeyBorder: .clear,
+            keyShadow: keyShadow,
+            shiftActive: specialKey,
+            shiftTint: .white,
+            popupBorder: .clear,
+            active: activeKeyColor,
+            activeText: .white,
+            longPressActive: longPressActive,
+            altKeyText: device.isLargeIPad ? UIColor.white : UIColor.lightGray,
+            bannerSeparator: UIColor(r: 56, g: 56, b: 57),
+            bannerText: UIColor(r: 233, g: 233, b: 233)
+        )
+    }
+
+    private static func makeLightColors(design: KeyboardDesign, device: DeviceContext) -> Colors {
+        let keyShadow = design == .iOS18
+            ? UIColor(r: 136, g: 138, b: 141)
+            : .clear
+
+        // iOS 26: Special keys look the same as regular keys
+        let specialKeyColor = design == .iOS18
+            ? UIColor(r: 171, g: 177, b: 186)
+            : .white
+        
+        let popupBorder = design == .iOS18
+            ? UIColor(hue: 0.595, saturation: 0.04, brightness: 0.65, alpha: 1.0)
+            : .clear
+
+        let activeKeyColor = design == .iOS18
+            ? blueLegacy
+            : UIColor(r: 231, g: 232, b: 236)
+        
+        let longPressActive = design == .iOS18
+            ? blueLegacy
+            : UIColor(r: 0, g: 136, b: 255)
+
+        return Colors(
+            regularKey: .white,
+            specialKey: specialKeyColor,
+            popup: .white,
+            background: UIColor(r: 209, g: 212, b: 217, a: 0.0),
+            text: .black,
+            inactiveText: UIColor(white: 0.0, alpha: 0.3),
+            border: .clear,
+            specialKeyBorder: .clear,
+            keyShadow: keyShadow,
+            shiftActive: .white,
+            shiftTint: .black,
+            popupBorder: popupBorder,
+            active: activeKeyColor,
+            activeText: .white,
+            longPressActive: longPressActive,
+            altKeyText: device.isLargeIPad ? UIColor.black : UIColor(white: 0.0, alpha: 0.3),
+            // The system keyboard's separators: black at 6.6%, (211, 212, 217) over the keyboard's background
+            bannerSeparator: design == .iOS18 ? UIColor(r: 188, g: 191, b: 195) : UIColor(white: 0, alpha: 0.066),
+            bannerText: UIColor(r: 21, g: 21, b: 21)
+        )
     }
 }
