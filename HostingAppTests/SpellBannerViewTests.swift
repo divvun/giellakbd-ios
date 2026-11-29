@@ -138,7 +138,7 @@ final class SpellBannerViewTests: XCTestCase {
         ]
         sut.setBannerItems([human("hi", false), normal("ho")])
         for (name, device, traits, design) in cases {
-            let theme = ThemeFactory.make(isDark: false, design: design, device: device, traits: traits)
+            let theme = ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits)
             sut.updateTheme(theme)
             heightConstraint.constant = theme.bannerHeight
             layout()

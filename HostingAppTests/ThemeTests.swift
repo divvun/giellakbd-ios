@@ -6,7 +6,7 @@ final class ThemeTests: XCTestCase {
     private let idioms: [UIUserInterfaceIdiom] = [.phone, .pad]
     private let styles: [UIUserInterfaceStyle] = [.unspecified, .light, .dark]
 
-    func test_appearance_matchesTheThemeBuiltForTheSameTraits() {
+    func test_theme_hasTheAppearanceOfItsTraits() {
         for idiom in idioms {
             for style in styles {
                 let traits = UITraitCollection(traitsFrom: [
@@ -14,8 +14,8 @@ final class ThemeTests: XCTestCase {
                     UITraitCollection(userInterfaceStyle: style)
                 ])
                 XCTAssertEqual(
-                    Theme.appearance(for: traits),
                     Theme.current(for: traits, device: .current).appearance,
+                    KeyboardAppearance(traits),
                     "idiom \(idiom.rawValue), style \(style.rawValue)"
                 )
             }
@@ -23,9 +23,9 @@ final class ThemeTests: XCTestCase {
     }
 
     func test_appearance_isDarkOnlyForTheDarkStyle() {
-        XCTAssertEqual(Theme.appearance(for: UITraitCollection(userInterfaceStyle: .dark)), .dark)
-        XCTAssertEqual(Theme.appearance(for: UITraitCollection(userInterfaceStyle: .light)), .light)
-        XCTAssertEqual(Theme.appearance(for: UITraitCollection(userInterfaceStyle: .unspecified)), .light)
+        XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .dark)), .dark)
+        XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .light)), .light)
+        XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .unspecified)), .light)
     }
 
     // MARK: - Key area

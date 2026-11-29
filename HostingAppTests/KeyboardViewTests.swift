@@ -264,7 +264,7 @@ final class KeyboardViewTests: XCTestCase {
 
     func test_numberRowKeys_useTheNumberRowFont_whenTheNumberRowIsShort() throws {
         // The short number row is only on 13-inch iPads.
-        let theme = ThemeFactory.make(isDark: false, design: .iOS26,
+        let theme = ThemeFactory.make(appearance: .light, design: .iOS26,
                                       device: DeviceContext(device: .iPadPro13M4, isLandscape: false),
                                       traits: UITraitCollection(userInterfaceIdiom: .pad))
         XCTAssertNotNil(theme.keyArea.shortNumberRowKeyHeight(rowCount: 3, startsWithNumberRow: true),
