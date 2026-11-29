@@ -131,6 +131,8 @@ struct FloatingPopupMetrics: Equatable {
     let widthBeyondKey: CGFloat
     /// A magnified letter's bubble height, when there's room for it above the key.
     let height: CGFloat
+    /// The shortest a magnified letter's bubble gets where there isn't room above its key, as over the top row.
+    let minimumHeight: CGFloat
     /// The space around long-press keys.
     let padding: CGFloat
 
@@ -143,6 +145,8 @@ struct FloatingPopupMetrics: Equatable {
             minimumWidth: 172.0 / 3.0,
             widthBeyondKey: 12.0,
             height: landscape ? 57.0 : 65.0,
+            // Room for the 37 pt letters' 43.6 pt line, descenders included, and 4 pt above and below.
+            minimumHeight: 52.0,
             padding: 10.0
         )
     }

@@ -38,12 +38,20 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(frame(over: key(x: 365.5)).maxX, 402)
     }
 
-    func test_letter_keepsItsSize_andCoversTheKey_overTheTopRow() {
+    func test_letter_shrinksToTheHeightItsDescendersNeed_overTheTopRow() {
         let q = key(x: 3, y: 0)
         let sut = frame(over: q)
-        XCTAssertEqual(sut.height, 65, accuracy: 0.001, "room for descenders")
+        XCTAssertEqual(sut.height, 52, accuracy: 0.001)
         XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
-        XCTAssertEqual(sut.maxY - q.minY, 65 - 142.0 / 3.0, accuracy: 0.001, "covers the top of the key")
+        XCTAssertEqual(sut.maxY - q.minY, 52 - 142.0 / 3.0, accuracy: 0.001, "covers only the top of the key")
+    }
+
+    func test_letter_shrinksWithoutCoveringTheKey_whenThereIsRoomForTheMinimum() {
+        let roomy = CGRect(x: 0, y: -60, width: 402, height: 300)
+        let q = key(x: 3, y: 0)
+        let sut = FloatingPopupLayout.frame(over: q, within: roomy, contentSize: nil, metrics: portrait)
+        XCTAssertEqual(sut.minY, roomy.minY, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, q.minY - 10.0 / 3.0, accuracy: 0.001)
     }
 
     // MARK: - Long-press keys
