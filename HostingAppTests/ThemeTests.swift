@@ -28,6 +28,31 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .unspecified)), .light)
     }
 
+    func test_popupFonts_areTheSameInLightAndDark() {
+        let cases: [(String, DeviceContext, UITraitCollection)] = [
+            ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits),
+            ("iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits)
+        ]
+        for (name, device, traits) in cases {
+            for design in [KeyboardDesign.iOS18, .iOS26] {
+                let light = ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits)
+                let dark = ThemeFactory.make(appearance: .dark, design: design, device: device, traits: traits)
+                XCTAssertEqual(light.popupLowerKeyFont, dark.popupLowerKeyFont, "\(name), \(design)")
+                XCTAssertEqual(light.popupCapitalKeyFont, dark.popupCapitalKeyFont, "\(name), \(design)")
+            }
+        }
+    }
+
+    func test_popupFonts_matchTheSystemKeyboard_onIPhones() {
+        let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone, traits: phoneTraits)
+        XCTAssertEqual(iOS18.popupLowerKeyFont, UIFont.systemFont(ofSize: 41, weight: .light))
+        XCTAssertEqual(iOS18.popupCapitalKeyFont, UIFont.systemFont(ofSize: 38, weight: .light))
+        let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phoneTraits)
+        XCTAssertEqual(iOS26.popupLowerKeyFont, UIFont.systemFont(ofSize: 37))
+        XCTAssertEqual(iOS26.popupCapitalKeyFont, UIFont.systemFont(ofSize: 36))
+    }
+
     // MARK: - Key area
 
     // The tests link DeviceKit's enum cases but not its type metadata, so they build DeviceContexts directly rather

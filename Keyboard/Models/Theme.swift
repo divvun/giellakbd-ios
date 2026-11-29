@@ -118,13 +118,6 @@ struct ThemeFactory {
         let fonts = makeFonts(for: device, traits: traits, design: design)
         let colors = makeColors(appearance: appearance, design: design, device: device)
 
-        let popupKeyFontGrowth: CGFloat = {
-            switch appearance {
-            case .light: return 16.0
-            case .dark: return 10.0
-            }
-        }()
-
         return Theme(
             design: design,
             appearance: appearance,
@@ -160,8 +153,8 @@ struct ThemeFactory {
             altKeyFontSize: fonts.altKeySize,
             altKeyFont: fonts.altKey,
             numberRowKeyFont: fonts.numberRowKey,
-            popupLowerKeyFont: fonts.lowerKey.withSize(fonts.lowerKey.pointSize + popupKeyFontGrowth),
-            popupCapitalKeyFont: fonts.capitalKey.withSize(fonts.capitalKey.pointSize + popupKeyFontGrowth),
+            popupLowerKeyFont: fonts.popupLowerKey,
+            popupCapitalKeyFont: fonts.popupCapitalKey,
             popupLongpressLowerKeyFont: fonts.lowerKey,
             popupLongpressCapitalKeyFont: fonts.capitalKey,
             bannerFont: fonts.banner,
@@ -282,6 +275,8 @@ struct ThemeFactory {
         let altKeySize: CGFloat
         let altKey: UIFont
         let numberRowKey: UIFont
+        let popupLowerKey: UIFont
+        let popupCapitalKey: UIFont
         let banner: UIFont
     }
 
@@ -308,6 +303,8 @@ struct ThemeFactory {
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height
                 numberRowKey: UIFont.systemFont(ofSize: device.isLandscape ? 19.0 : 14.0),
+                popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
+                popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         } else {
@@ -315,14 +312,27 @@ struct ThemeFactory {
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
                 : UIFont.systemFont(ofSize: 25.0)
-            
+            let capitalKey = UIFont.systemFont(ofSize: 22.0)
+
+            // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
+            // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'
+            // heights, though SF Pro's capitals are a little wider.
+            let popupLowerKey = design == .iOS18
+                ? UIFont.systemFont(ofSize: lowerKey.pointSize + 16.0, weight: .light)
+                : UIFont.systemFont(ofSize: 37.0)
+            let popupCapitalKey = design == .iOS18
+                ? UIFont.systemFont(ofSize: capitalKey.pointSize + 16.0, weight: .light)
+                : UIFont.systemFont(ofSize: 36.0)
+
             return Fonts(
                 lowerKey: lowerKey,
-                capitalKey: UIFont.systemFont(ofSize: 22.0),
+                capitalKey: capitalKey,
                 modifierKeySize: 16.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 numberRowKey: UIFont.systemFont(ofSize: altKeySize),
+                popupLowerKey: popupLowerKey,
+                popupCapitalKey: popupCapitalKey,
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         }
