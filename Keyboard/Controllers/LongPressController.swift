@@ -189,7 +189,12 @@ class LongPressOverlayController: NSObject,
 
         // Define a box in which touches cause selection in the long press popup.
         // Touches outside of this box will deselect keys in the popup.
-        let selectionBox: CGRect = collectionView.frame.insetBy(dx: -cellSize.width, dy: -cellSize.height)
+        var selectionBox: CGRect = collectionView.frame.insetBy(dx: -cellSize.width, dy: -cellSize.height)
+        if case let .floating(metrics) = theme.popupStyle {
+            // A floating popup's keys sit above the pressed key, and two rows of them are shorter than one. Reach as far
+            // below them as one row's, so the finger still selects a key from where it is on the pressed key.
+            selectionBox.size.height += max(0, metrics.longpressCellHeight - cellSize.height)
+        }
 
         let convertedPoint = parentView.convert(point, to: collectionView)
         if selectionBox.contains(convertedPoint) {

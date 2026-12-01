@@ -2,6 +2,9 @@
 import XCTest
 
 final class FloatingKeyPopupTests: XCTestCase {
+    private let iOS26Theme = ThemeFactory.make(appearance: .light, design: .iOS26,
+                                               device: DeviceContext(device: .iPhone17Pro, isLandscape: false),
+                                               traits: UITraitCollection(userInterfaceIdiom: .phone))
     private let portrait = FloatingPopupMetrics.iPhone(landscape: false)
     private let landscape = FloatingPopupMetrics.iPhone(landscape: true)
     /// A 402 pt-wide keyboard whose area reaches 47⅓ pt above the top row: the banner and the inset above the keys.
@@ -90,6 +93,30 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(sut.width, 402)
     }
 
+    func test_twoRowsOfLongpressKeys_selectAKey_withTheFingerOnTheCentreOfThePressedKey() {
+        // The keys are 64 pt tall, the panel's padding and gap reach 13⅓ pt below them, and the key's centre 21½ pt
+        // further.
+        let keyboard = UIView(frame: area)
+        let cellSize = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2)
+        let delegate = LongpressDelegateSpy(frameOfReference: keyboard.bounds, cellSize: cellSize) { keys in
+            let panel = UIView(frame: CGRect(x: 100, y: 0, width: cellSize.width * 6, height: cellSize.height * 2))
+            keyboard.addSubview(panel)
+            panel.addSubview(keys)
+            keys.fill(superview: panel)
+        }
+        let options = (0..<12).map { KeyDefinition(type: .input(key: String($0), alternate: nil)) }
+        let sut = LongPressOverlayController(key: options[0], page: .normal, theme: iOS26Theme,
+                                             rows: LongpressRows.split(options, perRow: 10))
+        sut.delegate = delegate
+        let finger = CGPoint(x: 100 + cellSize.width * 3, y: 64 + 10 + 10.0 / 3.0 + 21.5)
+
+        sut.touchesBegan(finger)
+        keyboard.layoutIfNeeded()
+        sut.touchesEnded(finger)
+
+        XCTAssertNotNil(delegate.selectedKey)
+    }
+
     // MARK: - Splitting long-press keys into rows
 
     func test_longpressKeys_splitIntoTwoRows_whenThereAreMoreThanFitInOne() {
@@ -126,4 +153,24 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(iOS18.popupLongpressLowerKeyFont, iOS18.lowerKeyFont)
         XCTAssertEqual(iOS18.longPressActiveTextColor, .white)
     }
+}
+
+/// Puts long-press keys where `place` says and records the key chosen.
+private final class LongpressDelegateSpy: LongPressOverlayDelegate {
+    private let frameOfReference: CGRect
+    private let cellSize: CGSize
+    private let place: (UIView) -> Void
+    private(set) var selectedKey: KeyDefinition?
+
+    init(frameOfReference: CGRect, cellSize: CGSize, place: @escaping (UIView) -> Void) {
+        self.frameOfReference = frameOfReference
+        self.cellSize = cellSize
+        self.place = place
+    }
+
+    func longpress(didCreateOverlayContentView contentView: UIView) { place(contentView) }
+    func longpressDidCancel() {}
+    func longpress(didSelectKey key: KeyDefinition) { selectedKey = key }
+    func longpressFrameOfReference() -> CGRect { frameOfReference }
+    func longpressKeySize() -> CGSize { cellSize }
 }
