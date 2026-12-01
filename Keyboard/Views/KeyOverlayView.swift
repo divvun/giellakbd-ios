@@ -97,7 +97,7 @@ final class KeyOverlayView: UIView, KeyPopup {
             .enable(priority: .required)
     }
 
-    func show(_ content: UIView, size: CGSize?) {
+    func show(_ content: UIView, size: CGSize?, pressedKeyCentre _: CGFloat?) {
         overlayContentView.replaceSubviews(with: content)
         content.setContentCompressionResistancePriority(.required, for: .vertical)
 

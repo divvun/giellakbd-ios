@@ -8,6 +8,7 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     private weak var area: UIView?
     /// The long-press keys' size, or `nil` while the popup shows a magnified letter.
     private var contentSize: CGSize?
+    private var pressedKeyCentre: CGFloat?
 
     init(ghostKeyView: GhostKeyView, theme: Theme, metrics: FloatingPopupMetrics) {
         self.ghostKeyView = ghostKeyView
@@ -35,9 +36,10 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         updateFrame()
     }
 
-    func show(_ content: UIView, size: CGSize?) {
+    func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?) {
         contentView.replaceSubviews(with: content)
         contentSize = size
+        self.pressedKeyCentre = pressedKeyCentre
         layer.cornerRadius = size == nil ? metrics.cornerRadius : metrics.longpressCornerRadius
         updateFrame()
     }
@@ -48,7 +50,8 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         ghostKeyView.layoutIfNeeded()
         let key = ghostKeyView.contentView.convert(ghostKeyView.contentView.bounds, to: superview)
         let allowed = area.convert(area.bounds, to: superview)
-        frame = FloatingPopupLayout.frame(over: key, within: allowed, contentSize: contentSize, metrics: metrics)
+        frame = FloatingPopupLayout.frame(over: key, within: allowed, contentSize: contentSize,
+                                          pressedKeyCentre: pressedKeyCentre, metrics: metrics)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
         if contentSize == nil {
             contentView.frame = bounds
@@ -70,7 +73,8 @@ enum FloatingPopupLayout {
     ///   - key: The pressed key's visible rectangle.
     ///   - area: The rectangle the popup must stay inside, in the same coordinates.
     ///   - contentSize: The long-press keys' size, or `nil` for a magnified letter.
-    static func frame(over key: CGRect, within area: CGRect, contentSize: CGSize?,
+    ///   - pressedKeyCentre: Where the pressed key's own option is in the long-press keys, to put it over the key.
+    static func frame(over key: CGRect, within area: CGRect, contentSize: CGSize?, pressedKeyCentre: CGFloat? = nil,
                       metrics: FloatingPopupMetrics) -> CGRect {
         let padding = metrics.longpressPadding
         let size = contentSize.map {
@@ -78,8 +82,10 @@ enum FloatingPopupLayout {
         } ?? CGSize(width: max(metrics.minimumWidth, key.width + metrics.widthBeyondKey), height: metrics.height)
         let width = min(size.width, area.width)
 
-        // Centred over the key, but moved sideways to stay inside the area, as the system keyboard does at its edges.
-        let x = min(max(key.midX - width / 2, area.minX), area.maxX - width)
+        // Centred over the key, or with the pressed key's option over it, but moved sideways to stay inside the area,
+        // as the system keyboard does at its edges.
+        let idealX = pressedKeyCentre.map { key.midX - padding.left - $0 } ?? key.midX - width / 2
+        let x = min(max(idealX, area.minX), area.maxX - width)
 
         // Just above the key. Over the top row the system keyboard's popup rises above its own top edge, which a
         // keyboard extension can't do. A letter's bubble shrinks into the room there is, down to the height its
