@@ -112,6 +112,13 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertTrue(sut.overlays.isEmpty)
     }
 
+    func test_pressingAKeyWithoutAPopup_removesAVeryQuickTapsPopup() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.activeKey = nil
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .shift), indexPath: IndexPath(row: 0, section: 1))
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
         // Northern Sámi: 11 keys a row make long-press keys (395 / 11) - 2 pt wide, and o has two rows of six.
         let top = ["á", "š", "e", "r", "t", "y", "u", "i", "o", "p", "ŋ"]

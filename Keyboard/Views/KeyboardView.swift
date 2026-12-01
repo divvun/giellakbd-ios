@@ -374,7 +374,9 @@ final internal class KeyboardView: UIView,
 
     var activeKey: ActiveKey? {
         willSet {
-            dismissOverlayTimer?.invalidate()
+            // A quick tap's popup is still waiting to go. Remove it now: pressing a key without a popup of its own
+            // wouldn't replace it, and letting go of that key only removes that key's popup.
+            dismissOverlayTimer?.fire()
             dismissOverlayTimer = nil
 
             if let activeKey = activeKey,
