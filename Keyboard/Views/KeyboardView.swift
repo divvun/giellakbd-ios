@@ -207,6 +207,7 @@ final internal class KeyboardView: UIView,
             overlay.attach(within: area)
         }
         overlays[key.type] = overlay
+        popupShownAt = CACurrentMediaTime()
 
         let keyLabelContainerView = UIView()
         keyLabelContainerView.backgroundColor = .clear
@@ -355,6 +356,8 @@ final internal class KeyboardView: UIView,
     var keyTriggerTiming: KeyTriggerTiming?
     var keyRepeatTimer: Timer?
     var dismissOverlayTimer: Timer?
+    var popupShownAt: CFTimeInterval?
+    static let minimumPopupDuration: CFTimeInterval = 0.05
 
     struct ActiveKey: Hashable {
         static func == (lhs: KeyboardView.ActiveKey, rhs: KeyboardView.ActiveKey) -> Bool {
@@ -380,9 +383,17 @@ final internal class KeyboardView: UIView,
                 cell.keyView?.active = false
             }
             if newValue == nil, let activeKey = activeKey {
-                dismissOverlayTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: false, block: { [weak self] _ in
-                    self?.removeOverlay(forKey: activeKey.key)
-                })
+                // Like the system keyboard, the popup goes when the key is let go, so quick taps on a key show it going
+                // and coming back. Only a tap shorter than the popup's minimum time on screen leaves it up a moment.
+                let shownFor = popupShownAt.map { CACurrentMediaTime() - $0 } ?? .infinity
+                let remaining = KeyboardView.minimumPopupDuration - shownFor
+                if remaining > 0 {
+                    dismissOverlayTimer = Timer.scheduledTimer(withTimeInterval: remaining, repeats: false) { [weak self] _ in
+                        self?.removeOverlay(forKey: activeKey.key)
+                    }
+                } else {
+                    removeOverlay(forKey: activeKey.key)
+                }
                 keyRepeatTimer?.invalidate()
                 keyRepeatTimer = nil
             }

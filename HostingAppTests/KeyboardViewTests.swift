@@ -94,6 +94,24 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertEqual(popup.frame.maxY, key.minY - 10.0 / 3.0, accuracy: 0.5)
     }
 
+    func test_lettingGoOfAKey_removesItsPopupAtOnce() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.popupShownAt = CACurrentMediaTime() - 0.1
+        sut.activeKey = nil
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
+    func test_lettingGoOfAKey_keepsItsPopupForTheMinimumTime_afterAVeryQuickTap() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.activeKey = nil
+        XCTAssertFalse(sut.overlays.isEmpty)
+
+        let gone = expectation(description: "popup removed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + KeyboardView.minimumPopupDuration + 0.05) { gone.fulfill() }
+        wait(for: [gone], timeout: 1)
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
         // Northern Sámi: 11 keys a row make long-press keys (395 / 11) - 2 pt wide, and o has two rows of six.
         let top = ["á", "š", "e", "r", "t", "y", "u", "i", "o", "p", "ŋ"]
