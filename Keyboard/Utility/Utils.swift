@@ -173,6 +173,14 @@ extension UIView {
         bottomAnchor.constraint(equalTo: other.bottomAnchor, constant: -margins.bottom).isActive = true
     }
 
+    /// Makes `content` this view's only subview, filling it.
+    func replaceSubviews(with content: UIView) {
+        subviews.forEach { $0.removeFromSuperview() }
+        addSubview(content)
+        content.translatesAutoresizingMaskIntoConstraints = false
+        content.fill(superview: self)
+    }
+
     func centerIn(superview other: UIView) {
         centerXAnchor.constraint(equalTo: other.centerXAnchor).isActive = true
         centerYAnchor.constraint(equalTo: other.centerYAnchor).isActive = true

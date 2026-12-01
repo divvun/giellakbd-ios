@@ -59,7 +59,7 @@ final class FloatingKeyPopupTests: XCTestCase {
     func test_longpressKeys_arePaddedAndCentredAboveTheKey() {
         let g = key(x: 184.25)
         let sut = frame(over: g, content: CGSize(width: 110, height: 48))
-        XCTAssertEqual(sut.size, CGSize(width: 130, height: 68))
+        XCTAssertEqual(sut.size, CGSize(width: 128, height: 68))
         XCTAssertEqual(sut.midX, g.midX, accuracy: 0.001)
         XCTAssertEqual(sut.maxY, g.minY - 10.0 / 3.0, accuracy: 0.001)
     }
@@ -72,10 +72,29 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertGreaterThan(sut.maxY, q.minY)
     }
 
+    func test_longpressPanel_isTheSystemKeyboardsSize() {
+        // The system keyboard's panel for g, ğ and ġ is 130.3 × 67.7 pt.
+        let cell = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 1)
+        let sut = frame(over: key(x: 184.25), content: CGSize(width: cell.width * 3, height: cell.height))
+        XCTAssertEqual(sut.width, 130.5, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 67.67, accuracy: 0.01)
+    }
+
+    func test_longpressRows_areStackedTightly_whenThereAreTwo() {
+        XCTAssertEqual(portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2), CGSize(width: 37.5, height: 32))
+    }
+
     func test_longpressKeys_widerThanTheArea_fillIt() {
         let sut = frame(over: key(x: 184.25), content: CGSize(width: 500, height: 48))
         XCTAssertEqual(sut.minX, 0)
         XCTAssertEqual(sut.width, 402)
+    }
+
+    // MARK: - Splitting long-press keys into rows
+
+    func test_longpressKeys_splitIntoTwoRows_whenThereAreMoreThanFitInOne() {
+        XCTAssertEqual(LongpressRows.split(["a", "b", "c"], perRow: 10), [["a", "b", "c"]])
+        XCTAssertEqual(LongpressRows.split(Array("abcde").map(String.init), perRow: 4), [["a", "b", "c"], ["d", "e"]])
     }
 
     // MARK: - Theme
@@ -93,5 +112,18 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(landscape))
         XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
         XCTAssertEqual(style(.iOS26, iPad, pad), .joinedToKey)
+    }
+
+    func test_theme_styleLongpressKeysAsTheSystemKeyboard() {
+        let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        let phone = UITraitCollection(userInterfaceIdiom: .phone)
+        let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phone)
+        XCTAssertEqual(iOS26.popupLongpressLowerKeyFont, UIFont.systemFont(ofSize: 22))
+        XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 220, g: 219, b: 222))
+        XCTAssertEqual(iOS26.longPressActiveTextColor, .black)
+
+        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone, traits: phone)
+        XCTAssertEqual(iOS18.popupLongpressLowerKeyFont, iOS18.lowerKeyFont)
+        XCTAssertEqual(iOS18.longPressActiveTextColor, .white)
     }
 }

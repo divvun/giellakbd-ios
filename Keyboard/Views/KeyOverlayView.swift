@@ -11,7 +11,7 @@ final class KeyOverlayView: UIView, KeyPopup {
 
     // This view is what contains the character (or collection of characters) above the key that
     // has been tapped. We then later draw curves to make it appear connected to the tapped key.
-    let overlayContentView: UIView
+    private let overlayContentView: UIView
     private var shadowView: KeyOverlayShadowView?
 
     private var path: CGPath!
@@ -98,14 +98,12 @@ final class KeyOverlayView: UIView, KeyPopup {
     }
 
     func show(_ content: UIView, size: CGSize?) {
-        overlayContentView.subviews.forEach { $0.removeFromSuperview() }
-        overlayContentView.addSubview(content)
-        content.translatesAutoresizingMaskIntoConstraints = false
+        overlayContentView.replaceSubviews(with: content)
         content.setContentCompressionResistancePriority(.required, for: .vertical)
-        content.fill(superview: overlayContentView)
 
         if let size = size {
-            content.widthAnchor.constraint(equalToConstant: size.width).enable(priority: .required)
+            content.widthAnchor.constraint(equalToConstant: size.width + theme.keyHorizontalMargin)
+                .enable(priority: .required)
             content.heightAnchor.constraint(equalToConstant: size.height).enable(priority: .required)
         } else {
             content.heightAnchor.constraint(equalToConstant: contentHeight).enable(priority: .required)

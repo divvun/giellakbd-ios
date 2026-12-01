@@ -274,29 +274,15 @@ final internal class KeyboardView: UIView,
 
         // HACK: Because uicollectionview's intrinsic size just isn't enough
 
-        if activeKey != nil,
-            let longpressValues = (self.longpressController as? LongPressOverlayController)?.longpressValues {
-            let count = longpressValues.count
-
-            let widthConstant: CGFloat
-            if count > theme.popupLongpressKeysPerRow {
-                widthConstant = longpressKeySize().width * ceil(CGFloat(count) / 2.0) + theme.keyHorizontalMargin
-            } else {
-                widthConstant = longpressKeySize().width * CGFloat(count) + theme.keyHorizontalMargin
-            }
-
-            let heightConstant: CGFloat
-
-            if count > theme.popupLongpressKeysPerRow {
-                heightConstant = longpressKeySize().height * 2
-            } else {
-                heightConstant = longpressKeySize().height
-            }
-
-            popup.show(contentView, size: CGSize(width: widthConstant, height: heightConstant))
-        } else {
+        guard activeKey != nil, let controller = longpressController as? LongPressOverlayController else {
             popup.show(contentView, size: nil)
+            return
         }
+        let cell = longpressKeySize()
+        let columns = CGFloat(controller.rows.map(\.count).max() ?? 0)
+        let rowCount = CGFloat(controller.rows.count)
+        let size = CGSize(width: cell.width * columns, height: cell.height * rowCount)
+        popup.show(contentView, size: size)
     }
 
     func longpressDidCancel() {
@@ -333,6 +319,12 @@ final internal class KeyboardView: UIView,
             return CGSize(width: 75, height: 53)
         default:
             break
+        }
+
+        if case let .floating(metrics) = theme.popupStyle {
+            let keyPitch = (bounds.width - theme.keyArea.sideInset * 2) / CGFloat(currentPage.first?.count ?? 10)
+            let rowCount = (longpressController as? LongPressOverlayController)?.rows.count ?? 1
+            return metrics.longpressCellSize(keyPitch: keyPitch, rowCount: rowCount)
         }
 
         let width = bounds.size.width / CGFloat(currentPage.first?.count ?? 10)
@@ -563,8 +555,8 @@ final internal class KeyboardView: UIView,
     }
 
     private func showKeyboardModeOverlay(_ longpressGestureRecognizer: UILongPressGestureRecognizer, key: KeyDefinition) {
-        let longpressValues = keyboardModeDefinitions()
-        let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, longpressValues: longpressValues)
+        let rows = LongpressRows.split(keyboardModeDefinitions(), perRow: theme.popupLongpressKeysPerRow)
+        let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, rows: rows)
         longpressController.delegate = self
 
         self.longpressController = longpressController
@@ -600,11 +592,8 @@ final internal class KeyboardView: UIView,
                     longpressGestureRecognizer.state == .began else {
                         break
                 }
-                let longpressController = LongPressOverlayController(
-                    key: key,
-                    page: page,
-                    theme: theme,
-                    longpressValues: longpressValues)
+                let rows = LongpressRows.split(longpressValues, perRow: theme.popupLongpressKeysPerRow)
+                let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, rows: rows)
                 longpressController.delegate = self
 
                 self.longpressController = longpressController
