@@ -1,0 +1,176 @@
+@testable import BaseKeyboard
+import XCTest
+
+final class FloatingKeyPopupTests: XCTestCase {
+    private let iOS26Theme = ThemeFactory.make(appearance: .light, design: .iOS26,
+                                               device: DeviceContext(device: .iPhone17Pro, isLandscape: false),
+                                               traits: UITraitCollection(userInterfaceIdiom: .phone))
+    private let portrait = FloatingPopupMetrics.iPhone(landscape: false)
+    private let landscape = FloatingPopupMetrics.iPhone(landscape: true)
+    /// A 402 pt-wide keyboard whose area reaches 47⅓ pt above the top row: the banner and the inset above the keys.
+    private let area = CGRect(x: 0, y: -(118.0 / 3.0 + 8), width: 402, height: 270)
+
+    private func key(x: CGFloat, y: CGFloat = 54, width: CGFloat = 33.5, height: CGFloat = 43) -> CGRect {
+        CGRect(x: x, y: y, width: width, height: height)
+    }
+
+    private func frame(over key: CGRect, content: CGSize? = nil,
+                       metrics: FloatingPopupMetrics? = nil) -> CGRect {
+        FloatingPopupLayout.frame(over: key, within: area, contentSize: content, metrics: metrics ?? portrait)
+    }
+
+    // MARK: - Magnified letters
+
+    func test_letter_isCentredJustAboveItsKey() {
+        let g = key(x: 184.25)
+        let sut = frame(over: g)
+        XCTAssertEqual(sut.midX, g.midX, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, g.minY - 10.0 / 3.0, accuracy: 0.001)
+        XCTAssertEqual(sut.width, 172.0 / 3.0, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 65, accuracy: 0.001)
+    }
+
+    func test_letter_isWiderThanAWideKey() {
+        let sut = frame(over: key(x: 300, width: 78, height: 32), metrics: landscape)
+        XCTAssertEqual(sut.width, 90, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 57, accuracy: 0.001)
+    }
+
+    func test_letter_staysInsideTheArea_atItsEdges() {
+        XCTAssertEqual(frame(over: key(x: 3)).minX, 0)
+        XCTAssertEqual(frame(over: key(x: 365.5)).maxX, 402)
+    }
+
+    func test_letter_shrinksToTheHeightItsDescendersNeed_overTheTopRow() {
+        let q = key(x: 3, y: 0)
+        let sut = frame(over: q)
+        XCTAssertEqual(sut.height, 52, accuracy: 0.001)
+        XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY - q.minY, 52 - 142.0 / 3.0, accuracy: 0.001, "covers only the top of the key")
+    }
+
+    func test_letter_shrinksWithoutCoveringTheKey_whenThereIsRoomForTheMinimum() {
+        let roomy = CGRect(x: 0, y: -60, width: 402, height: 300)
+        let q = key(x: 3, y: 0)
+        let sut = FloatingPopupLayout.frame(over: q, within: roomy, contentSize: nil, metrics: portrait)
+        XCTAssertEqual(sut.minY, roomy.minY, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, q.minY - 10.0 / 3.0, accuracy: 0.001)
+    }
+
+    // MARK: - Long-press keys
+
+    func test_longpressKeys_arePaddedAndCentredAboveTheKey() {
+        let g = key(x: 184.25)
+        let sut = frame(over: g, content: CGSize(width: 110, height: 48))
+        XCTAssertEqual(sut.size, CGSize(width: 128, height: 68))
+        XCTAssertEqual(sut.midX, g.midX, accuracy: 0.001)
+        XCTAssertEqual(sut.maxY, g.minY - 10.0 / 3.0, accuracy: 0.001)
+    }
+
+    func test_longpressKeys_keepTheirSize_andCoverTheKey_whenThereIsNoRoomAbove() {
+        let q = key(x: 3, y: 0)
+        let sut = frame(over: q, content: CGSize(width: 110, height: 48))
+        XCTAssertEqual(sut.height, 68)
+        XCTAssertEqual(sut.minY, area.minY, accuracy: 0.001)
+        XCTAssertGreaterThan(sut.maxY, q.minY)
+    }
+
+    func test_longpressPanel_isTheSystemKeyboardsSize() {
+        // The system keyboard's panel for g, ğ and ġ is 130.3 × 67.7 pt.
+        let cell = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 1)
+        let sut = frame(over: key(x: 184.25), content: CGSize(width: cell.width * 3, height: cell.height))
+        XCTAssertEqual(sut.width, 130.5, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 67.67, accuracy: 0.01)
+    }
+
+    func test_longpressRows_areStackedTightly_whenThereAreTwo() {
+        XCTAssertEqual(portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2), CGSize(width: 37.5, height: 32))
+    }
+
+    func test_longpressKeys_widerThanTheArea_fillIt() {
+        let sut = frame(over: key(x: 184.25), content: CGSize(width: 500, height: 48))
+        XCTAssertEqual(sut.minX, 0)
+        XCTAssertEqual(sut.width, 402)
+    }
+
+    func test_twoRowsOfLongpressKeys_selectAKey_withTheFingerOnTheCentreOfThePressedKey() {
+        // The keys are 64 pt tall, the panel's padding and gap reach 13⅓ pt below them, and the key's centre 21½ pt
+        // further.
+        let keyboard = UIView(frame: area)
+        let cellSize = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2)
+        let delegate = LongpressDelegateSpy(frameOfReference: keyboard.bounds, cellSize: cellSize) { keys in
+            let panel = UIView(frame: CGRect(x: 100, y: 0, width: cellSize.width * 6, height: cellSize.height * 2))
+            keyboard.addSubview(panel)
+            panel.addSubview(keys)
+            keys.fill(superview: panel)
+        }
+        let options = (0..<12).map { KeyDefinition(type: .input(key: String($0), alternate: nil)) }
+        let sut = LongPressOverlayController(key: options[0], page: .normal, theme: iOS26Theme,
+                                             rows: LongpressRows.split(options, perRow: 10))
+        sut.delegate = delegate
+        let finger = CGPoint(x: 100 + cellSize.width * 3, y: 64 + 10 + 10.0 / 3.0 + 21.5)
+
+        sut.touchesBegan(finger)
+        keyboard.layoutIfNeeded()
+        sut.touchesEnded(finger)
+
+        XCTAssertNotNil(delegate.selectedKey)
+    }
+
+    // MARK: - Splitting long-press keys into rows
+
+    func test_longpressKeys_splitIntoTwoRows_whenThereAreMoreThanFitInOne() {
+        XCTAssertEqual(LongpressRows.split(["a", "b", "c"], perRow: 10), [["a", "b", "c"]])
+        XCTAssertEqual(LongpressRows.split(Array("abcde").map(String.init), perRow: 4), [["a", "b", "c"], ["d", "e"]])
+    }
+
+    // MARK: - Theme
+
+    func test_theme_floatsPopupsOnIOS26IPhones_only() {
+        let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        let iPhoneLandscape = DeviceContext(device: .iPhone17Pro, isLandscape: true)
+        let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
+        let phone = UITraitCollection(userInterfaceIdiom: .phone)
+        let pad = UITraitCollection(userInterfaceIdiom: .pad)
+        func style(_ design: KeyboardDesign, _ device: DeviceContext, _ traits: UITraitCollection) -> PopupStyle {
+            ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits).popupStyle
+        }
+        XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(portrait))
+        XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(landscape))
+        XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
+        XCTAssertEqual(style(.iOS26, iPad, pad), .joinedToKey)
+    }
+
+    func test_theme_styleLongpressKeysAsTheSystemKeyboard() {
+        let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+        let phone = UITraitCollection(userInterfaceIdiom: .phone)
+        let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phone)
+        XCTAssertEqual(iOS26.popupLongpressLowerKeyFont, UIFont.systemFont(ofSize: 22))
+        XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 220, g: 219, b: 222))
+        XCTAssertEqual(iOS26.longPressActiveTextColor, .black)
+
+        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone, traits: phone)
+        XCTAssertEqual(iOS18.popupLongpressLowerKeyFont, iOS18.lowerKeyFont)
+        XCTAssertEqual(iOS18.longPressActiveTextColor, .white)
+    }
+}
+
+/// Puts long-press keys where `place` says and records the key chosen.
+private final class LongpressDelegateSpy: LongPressOverlayDelegate {
+    private let frameOfReference: CGRect
+    private let cellSize: CGSize
+    private let place: (UIView) -> Void
+    private(set) var selectedKey: KeyDefinition?
+
+    init(frameOfReference: CGRect, cellSize: CGSize, place: @escaping (UIView) -> Void) {
+        self.frameOfReference = frameOfReference
+        self.cellSize = cellSize
+        self.place = place
+    }
+
+    func longpress(didCreateOverlayContentView contentView: UIView) { place(contentView) }
+    func longpressDidCancel() {}
+    func longpress(didSelectKey key: KeyDefinition) { selectedKey = key }
+    func longpressFrameOfReference() -> CGRect { frameOfReference }
+    func longpressKeySize() -> CGSize { cellSize }
+}

@@ -71,7 +71,8 @@ class LongPressOverlayController: NSObject,
 
     private let key: KeyDefinition
     private let theme: Theme
-    let longpressValues: [KeyDefinition]
+    /// The keys to choose from, top row first.
+    let rows: [[KeyDefinition]]
 
     private var baselinePoint: CGPoint?
     private var collectionView: UICollectionView?
@@ -89,10 +90,10 @@ class LongPressOverlayController: NSObject,
     weak var delegate: LongPressOverlayDelegate?
     private let labelFont: UIFont
 
-    init(key: KeyDefinition, page: KeyboardPage, theme: Theme, longpressValues: [KeyDefinition]) {
+    init(key: KeyDefinition, page: KeyboardPage, theme: Theme, rows: [[KeyDefinition]]) {
         self.key = key
         self.theme = theme
-        self.longpressValues = longpressValues
+        self.rows = rows
         switch page {
         case .normal:
             labelFont = theme.popupLongpressLowerKeyFont
@@ -188,7 +189,12 @@ class LongPressOverlayController: NSObject,
 
         // Define a box in which touches cause selection in the long press popup.
         // Touches outside of this box will deselect keys in the popup.
-        let selectionBox: CGRect = collectionView.frame.insetBy(dx: -cellSize.width, dy: -cellSize.height)
+        var selectionBox: CGRect = collectionView.frame.insetBy(dx: -cellSize.width, dy: -cellSize.height)
+        if case let .floating(metrics) = theme.popupStyle {
+            // A floating popup's keys sit above the pressed key, and two rows of them are shorter than one. Reach as far
+            // below them as one row's, so the finger still selects a key from where it is on the pressed key.
+            selectionBox.size.height += max(0, metrics.longpressCellHeight - cellSize.height)
+        }
 
         let convertedPoint = parentView.convert(point, to: collectionView)
         if selectionBox.contains(convertedPoint) {
@@ -215,7 +221,7 @@ class LongPressOverlayController: NSObject,
         let point = longPressTouchPoint(at: point, cellSize: cellSize, view: collectionView, parentView: wholeView)
 
         if let indexPath = collectionView.indexPathForItem(at: point) {
-            selectedKey = longpressValues[indexPath.row + Int(ceil(Double(longpressValues.count) / 2.0)) * indexPath.section]
+            selectedKey = rows[indexPath.section][indexPath.row]
         } else {
             selectedKey = nil
 
@@ -227,14 +233,11 @@ class LongPressOverlayController: NSObject,
     }
 
     func numberOfSections(in _: UICollectionView) -> Int {
-        return longpressValues.count > theme.popupLongpressKeysPerRow ? 2 : 1
+        return rows.count
     }
 
     func collectionView(_: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        if longpressValues.count > theme.popupLongpressKeysPerRow {
-            return section == 0 ? Int(ceil(Double(longpressValues.count) / 2.0)) : Int(floor(Double(longpressValues.count) / 2.0))
-        }
-        return longpressValues.count
+        return rows[section].count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -243,7 +246,7 @@ class LongPressOverlayController: NSObject,
             fatalError("Unable to cast to LongpressKeyCell")
         }
         cell.configure(theme: theme)
-        let key = longpressValues[indexPath.row + Int(ceil(Double(longpressValues.count) / 2.0)) * indexPath.section]
+        let key = rows[indexPath.section][indexPath.row]
 
         cell.label.font = labelFont
 
@@ -295,7 +298,7 @@ class LongPressOverlayController: NSObject,
                         insetForSectionAt _: Int) -> UIEdgeInsets {
         let cellSize = delegate?.longpressKeySize() ?? CGSize(width: 20.0, height: 30.0)
         let cellWidth = cellSize.width
-        let numberOfCells = CGFloat(longpressValues.count)
+        let numberOfCells = CGFloat(rows.joined().count)
 
         guard numberOfCells <= 1 else { return .zero }
 
@@ -316,9 +319,9 @@ class LongPressOverlayController: NSObject,
 //        }
 
         func select(theme: Theme) {
-            label.textColor = theme.activeTextColor
+            label.textColor = theme.longPressActiveTextColor
             label.backgroundColor = theme.longPressActiveColor
-            imageView.tintColor = theme.activeTextColor
+            imageView.tintColor = theme.longPressActiveTextColor
             isSelectedKey = true
         }
 
@@ -348,12 +351,22 @@ class LongPressOverlayController: NSObject,
         }
 
         func configure(theme: Theme) {
-            label.layer.cornerRadius = theme.keyCornerRadius
+            label.layer.cornerRadius = theme.longpressHighlightCornerRadius
             imageView.tintColor = theme.textColor
         }
 
         required init?(coder _: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
+    }
+}
+
+/// How long-press keys are arranged in rows.
+enum LongpressRows {
+    /// The keys in order, split into two rows, top first, when there are more than fit in one.
+    static func split<Key>(_ keys: [Key], perRow: Int) -> [[Key]] {
+        guard keys.count > perRow else { return [keys] }
+        let topCount = Int(ceil(Double(keys.count) / 2.0))
+        return [Array(keys[..<topCount]), Array(keys[topCount...])]
     }
 }

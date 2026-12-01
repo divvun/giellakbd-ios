@@ -21,7 +21,7 @@ final class ScrollEdgeEffectTests: XCTestCase {
     func test_longPressPopup_hasNoEdgeEffects() throws {
         let key = KeyDefinition(type: .input(key: "a", alternate: nil))
         let sut = LongPressOverlayController(key: key, page: .normal, theme: theme,
-                                             longpressValues: [key, KeyDefinition(type: .input(key: "á", alternate: nil))])
+                                             rows: [[key, KeyDefinition(type: .input(key: "á", alternate: nil))]])
         let delegate = OverlayDelegateSpy()
         sut.delegate = delegate
         sut.touchesBegan(.zero)

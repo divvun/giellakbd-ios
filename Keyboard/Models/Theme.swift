@@ -26,12 +26,22 @@ struct Theme {
     let popupBorderColor: UIColor
     let activeColor: UIColor
     let activeTextColor: UIColor
+    /// The highlight behind the long-press key under the finger, and its text.
     let longPressActiveColor: UIColor
+    let longPressActiveTextColor: UIColor
     let altKeyTextColor: UIColor
 
     // Metrics
     let keyCornerRadius: CGFloat
+    /// The corner radius of the iOS 18 popup, which is joined to its key.
     let popupCornerRadius: CGFloat
+    /// How the bubble for a pressed key is drawn and placed.
+    let popupStyle: PopupStyle
+    /// The corner radius of the highlight behind the long-press key under the finger.
+    var longpressHighlightCornerRadius: CGFloat {
+        if case let .floating(metrics) = popupStyle { return metrics.longpressHighlightCornerRadius }
+        return keyCornerRadius
+    }
     let keyHorizontalMargin: CGFloat
     /// Key heights, the gap between rows and the space above and below them.
     let keyArea: KeyAreaMetrics
@@ -108,6 +118,69 @@ enum KeyboardDesign {
     }
 }
 
+// MARK: - Popup Style
+
+/// How the bubble for a pressed key, holding its magnified letter or long-press keys, is drawn and placed.
+enum PopupStyle: Equatable {
+    /// iOS 18: the bubble grows out of the key, joined to it by curves.
+    case joinedToKey
+    /// iOS 26: a rounded bubble floating just above the key, which stays in sight beneath it.
+    case floating(FloatingPopupMetrics)
+}
+
+/// The sizes of a floating popup.
+struct FloatingPopupMetrics: Equatable {
+    /// The space between the bubble's bottom and the top of its key.
+    let gapAboveKey: CGFloat
+    let cornerRadius: CGFloat
+    /// A magnified letter's bubble is `widthBeyondKey` wider than its key, and at least `minimumWidth` wide.
+    let minimumWidth: CGFloat
+    let widthBeyondKey: CGFloat
+    /// A magnified letter's bubble height, when there's room for it above the key.
+    let height: CGFloat
+    /// The shortest a magnified letter's bubble gets where there isn't room above its key, as over the top row.
+    let minimumHeight: CGFloat
+
+    /// The panel of long-press keys: its corner radius and the space around its keys.
+    let longpressCornerRadius: CGFloat
+    let longpressPadding: UIEdgeInsets
+    /// A long-press key is `longpressCellNarrowing` narrower than the space between the keyboard's keys.
+    let longpressCellNarrowing: CGFloat
+    /// A long-press key's height in a single row, and in each of two rows.
+    let longpressCellHeight: CGFloat
+    let longpressStackedCellHeight: CGFloat
+    let longpressHighlightCornerRadius: CGFloat
+
+    /// The size of one long-press key, for a keyboard whose keys are `keyPitch` apart.
+    func longpressCellSize(keyPitch: CGFloat, rowCount: Int) -> CGSize {
+        CGSize(width: keyPitch - longpressCellNarrowing,
+               height: rowCount > 1 ? longpressStackedCellHeight : longpressCellHeight)
+    }
+
+    /// The system keyboard's, measured on a 402 pt-wide iPhone running iOS 26: 57.3 × 65 pt in portrait over a
+    /// 33.5 pt-wide key, 90 × 57 pt in landscape over a 78 pt-wide key. Long-press keys are 37.5 pt apart in portrait
+    /// and 70.2 pt in landscape, where the keys are 39.5 and 72.2 pt apart, and 47.7 pt tall in both.
+    static func iPhone(landscape: Bool) -> FloatingPopupMetrics {
+        FloatingPopupMetrics(
+            gapAboveKey: 10.0 / 3.0,
+            cornerRadius: 14.0,
+            minimumWidth: 172.0 / 3.0,
+            widthBeyondKey: 12.0,
+            height: landscape ? 57.0 : 65.0,
+            // Room for the 37 pt letters' 43.6 pt line, descenders included, and 4 pt above and below.
+            minimumHeight: 52.0,
+            // Concentric with the highlights' 8 pt corners, 10 pt in from the panel's edges.
+            longpressCornerRadius: 18.0,
+            longpressPadding: UIEdgeInsets(top: 10.0, left: 9.0, bottom: 10.0, right: 9.0),
+            longpressCellNarrowing: 2.0,
+            longpressCellHeight: 143.0 / 3.0,
+            // The system keyboard's two rows are as tall as its single one, 20 pt apart, and rise above the keyboard,
+            // which an extension can't do. Stacked like this, they cover only the row above the key, as on iOS 18.
+            longpressStackedCellHeight: 32.0,
+            longpressHighlightCornerRadius: 8.0
+        )
+    }
+}
 
 // MARK: - Theme Factory
 
@@ -138,11 +211,13 @@ struct ThemeFactory {
             activeColor: colors.active,
             activeTextColor: colors.activeText,
             longPressActiveColor: colors.longPressActive,
+            longPressActiveTextColor: colors.longPressActiveText,
             altKeyTextColor: colors.altKeyText,
 
             // Metrics
             keyCornerRadius: metrics.keyCornerRadius,
             popupCornerRadius: 12.0,
+            popupStyle: metrics.popupStyle,
             keyHorizontalMargin: metrics.keyHorizontalMargin,
             keyArea: KeyboardHeightProvider.keyArea(for: device, traitCollection: traits, design: design),
 
@@ -155,7 +230,7 @@ struct ThemeFactory {
             numberRowKeyFont: fonts.numberRowKey,
             popupLowerKeyFont: fonts.popupLowerKey,
             popupCapitalKeyFont: fonts.popupCapitalKey,
-            popupLongpressLowerKeyFont: fonts.lowerKey,
+            popupLongpressLowerKeyFont: fonts.longpressLowerKey,
             popupLongpressCapitalKeyFont: fonts.capitalKey,
             bannerFont: fonts.banner,
 
@@ -188,6 +263,7 @@ struct ThemeFactory {
         let altLabelBottom: CGFloat
         let popupLongpressKeysPerRow: Int
         let sfSymbolConfiguration: UIImage.SymbolConfiguration
+        let popupStyle: PopupStyle
     }
 
     private static func makeMetrics(for device: DeviceContext, traits: UITraitCollection,
@@ -214,7 +290,8 @@ struct ThemeFactory {
             altLabelTop: 0.0,
             altLabelBottom: 0.0,
             popupLongpressKeysPerRow: 10,
-            sfSymbolConfiguration: sfSymbolConfiguration
+            sfSymbolConfiguration: sfSymbolConfiguration,
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPhone(landscape: device.isLandscape))
         )
     }
 
@@ -262,7 +339,9 @@ struct ThemeFactory {
             altLabelTop: altLabelTop,
             altLabelBottom: altLabelBottom,
             popupLongpressKeysPerRow: 4,
-            sfSymbolConfiguration: sfSymbolConfiguration
+            sfSymbolConfiguration: sfSymbolConfiguration,
+            // The iPad layout has no typing popups, and its long-press popups haven't been measured on iOS 26.
+            popupStyle: .joinedToKey
         )
     }
 
@@ -277,6 +356,7 @@ struct ThemeFactory {
         let numberRowKey: UIFont
         let popupLowerKey: UIFont
         let popupCapitalKey: UIFont
+        let longpressLowerKey: UIFont
         let banner: UIFont
     }
 
@@ -305,6 +385,7 @@ struct ThemeFactory {
                 numberRowKey: UIFont.systemFont(ofSize: device.isLandscape ? 19.0 : 14.0),
                 popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
                 popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
+                longpressLowerKey: lowerKey,
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         } else {
@@ -333,6 +414,8 @@ struct ThemeFactory {
                 numberRowKey: UIFont.systemFont(ofSize: altKeySize),
                 popupLowerKey: popupLowerKey,
                 popupCapitalKey: popupCapitalKey,
+                // iOS 26 draws long-press keys smaller than the keys, about 22 pt in portrait and landscape.
+                longpressLowerKey: design == .iOS18 ? lowerKey : UIFont.systemFont(ofSize: 22.0),
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         }
@@ -356,6 +439,7 @@ struct ThemeFactory {
         let active: UIColor
         let activeText: UIColor
         let longPressActive: UIColor
+        let longPressActiveText: UIColor
         let altKeyText: UIColor
         let bannerSeparator: UIColor
         let bannerText: UIColor
@@ -415,6 +499,8 @@ struct ThemeFactory {
             active: activeKeyColor,
             activeText: .white,
             longPressActive: longPressActive,
+            // Not yet measured on the iOS 26 system keyboard in dark mode.
+            longPressActiveText: .white,
             altKeyText: device.isLargeIPad ? UIColor.white : UIColor.lightGray,
             bannerSeparator: UIColor(r: 56, g: 56, b: 57),
             bannerText: UIColor(r: 233, g: 233, b: 233)
@@ -439,9 +525,10 @@ struct ThemeFactory {
             ? blueLegacy
             : UIColor(r: 231, g: 232, b: 236)
         
+        // iOS 26 highlights the long-press key under the finger in grey, the pressed key's colour, with black text.
         let longPressActive = design == .iOS18
             ? blueLegacy
-            : UIColor(r: 0, g: 136, b: 255)
+            : UIColor(r: 220, g: 219, b: 222)
 
         return Colors(
             regularKey: .white,
@@ -459,6 +546,7 @@ struct ThemeFactory {
             active: activeKeyColor,
             activeText: .white,
             longPressActive: longPressActive,
+            longPressActiveText: design == .iOS18 ? .white : .black,
             altKeyText: device.isLargeIPad ? UIColor.black : UIColor(white: 0.0, alpha: 0.3),
             // The system keyboard's separators: black at 6.6%, (211, 212, 217) over the keyboard's background
             bannerSeparator: design == .iOS18 ? UIColor(r: 188, g: 191, b: 195) : UIColor(white: 0, alpha: 0.066),

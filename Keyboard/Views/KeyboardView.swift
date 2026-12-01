@@ -153,7 +153,7 @@ final internal class KeyboardView: UIView,
 
     // MARK: - Overlay handling
 
-    private(set) var overlays: [KeyType: KeyOverlayView] = [:]
+    private(set) var overlays: [KeyType: KeyPopup] = [:]
 
     override var bounds: CGRect {
         didSet {
@@ -179,47 +179,6 @@ final internal class KeyboardView: UIView,
         return true
     }
 
-    private func applyOverlayConstraints(to overlay: KeyOverlayView, ghostKeyView: GhostKeyView) {
-        guard let superview = superview else {
-            return
-//            fatalError("superview not found for overlay constraints")
-        }
-
-        overlay.heightAnchor
-            .constraint(greaterThanOrEqualTo: ghostKeyView.heightAnchor)
-            .enable(priority: .defaultHigh)
-
-        overlay.widthAnchor.constraint(
-            greaterThanOrEqualTo: ghostKeyView.widthAnchor,
-            constant: theme.popupCornerRadius * 2)
-            .enable(priority: .required)
-
-        overlay.topAnchor
-            .constraint(greaterThanOrEqualTo: superview.topAnchor)
-            .enable(priority: .defaultLow)
-
-        let offset: CGFloat = 0.5 // Without this small offset, the overlay appears slightly above the key
-        overlay.bottomAnchor.constraint(equalTo: ghostKeyView.contentView.bottomAnchor, constant: offset)
-            .enable(priority: .defaultHigh)
-
-        overlay.centerXAnchor.constraint(equalTo: ghostKeyView.centerXAnchor)
-            .enable(priority: .defaultHigh)
-
-        // Handle the left and right sides not getting crushed on the edges of the screen
-
-        overlay.leftAnchor.constraint(greaterThanOrEqualTo: ghostKeyView.leftAnchor)
-            .enable(priority: .defaultHigh)
-        overlay.leftAnchor
-            .constraint(greaterThanOrEqualTo: superview.leftAnchor)
-            .enable(priority: .required)
-
-        overlay.rightAnchor.constraint(lessThanOrEqualTo: ghostKeyView.rightAnchor)
-            .enable(priority: .defaultHigh)
-        overlay.rightAnchor
-            .constraint(lessThanOrEqualTo: superview.rightAnchor)
-            .enable(priority: .required)
-    }
-
     private func showOverlay(forKeyAtIndexPath indexPath: IndexPath) {
         guard let keyCell = collectionView.cellForItem(at: indexPath) as? KeyCell,
               let keyView = keyCell.keyView,
@@ -242,14 +201,13 @@ final internal class KeyboardView: UIView,
         ghostKeyView.widthAnchor.constraint(equalToConstant: ghostKeyView.frame.width).enable(priority: .required)
         ghostKeyView.heightAnchor.constraint(equalToConstant: ghostKeyView.frame.height).enable(priority: .required)
 
-        let overlay = KeyOverlayView(ghostKeyView: ghostKeyView, key: key, theme: theme)
-        overlay.translatesAutoresizingMaskIntoConstraints = false
+        let overlay = makePopup(for: ghostKeyView)
         self.addSubview(overlay)
-
-        applyOverlayConstraints(to: overlay, ghostKeyView: ghostKeyView)
+        if let area = superview {
+            overlay.attach(within: area)
+        }
         overlays[key.type] = overlay
-
-        overlay.clipsToBounds = false
+        popupShownAt = CACurrentMediaTime()
 
         let keyLabelContainerView = UIView()
         keyLabelContainerView.backgroundColor = .clear
@@ -270,16 +228,20 @@ final internal class KeyboardView: UIView,
         }
         keyLabel.textAlignment = .center
         keyLabel.translatesAutoresizingMaskIntoConstraints = false
-        let keyLabelHeight = longpressKeySize().height
-        overlay.overlayContentView.addSubview(keyLabelContainerView)
-
         keyLabelContainerView.addSubview(keyLabel)
         keyLabel.centerIn(superview: keyLabelContainerView)
-
-        keyLabelContainerView.heightAnchor.constraint(equalToConstant: keyLabelHeight).enable(priority: .required)
-        keyLabelContainerView.fill(superview: overlay.overlayContentView)
+        overlay.show(keyLabelContainerView, size: nil)
 
         superview?.setNeedsLayout()
+    }
+
+    private func makePopup(for ghostKeyView: GhostKeyView) -> KeyPopup {
+        switch theme.popupStyle {
+        case .joinedToKey:
+            return KeyOverlayView(ghostKeyView: ghostKeyView, theme: theme, contentHeight: longpressKeySize().height)
+        case let .floating(metrics):
+            return FloatingKeyPopup(ghostKeyView: ghostKeyView, theme: theme, metrics: metrics)
+        }
     }
 
     func removeOverlay(forKey key: KeyDefinition) {
@@ -303,49 +265,25 @@ final internal class KeyboardView: UIView,
     func longpress(didCreateOverlayContentView contentView: UIView) {
         hapticFeedback.impactOccurred()
 
-        if overlays.first?.value.overlayContentView == nil {
-            if let activeKey = activeKey {
-                showOverlay(forKeyAtIndexPath: activeKey.indexPath)
-            }
+        if overlays.isEmpty, let activeKey = activeKey {
+            showOverlay(forKeyAtIndexPath: activeKey.indexPath)
         }
 
-        guard let overlayContentView = self.overlays.first?.value.overlayContentView else {
+        guard let popup = overlays.first?.value else {
             return
         }
 
-        overlayContentView.subviews.forEach { $0.removeFromSuperview() }
-        overlayContentView.addSubview(contentView)
-        contentView.setContentCompressionResistancePriority(.required, for: .vertical)
-        contentView.fill(superview: overlayContentView)
-
         // HACK: Because uicollectionview's intrinsic size just isn't enough
 
-        if activeKey != nil,
-            let longpressValues = (self.longpressController as? LongPressOverlayController)?.longpressValues {
-            let count = longpressValues.count
-
-            let widthConstant: CGFloat
-            if count > theme.popupLongpressKeysPerRow {
-                widthConstant = longpressKeySize().width * ceil(CGFloat(count) / 2.0) + theme.keyHorizontalMargin
-            } else {
-                widthConstant = longpressKeySize().width * CGFloat(count) + theme.keyHorizontalMargin
-            }
-
-            let heightConstant: CGFloat
-
-            if count > theme.popupLongpressKeysPerRow {
-                heightConstant = longpressKeySize().height * 2
-            } else {
-                heightConstant = longpressKeySize().height
-            }
-
-            contentView.widthAnchor.constraint(equalToConstant: widthConstant).enable(priority: .required)
-            contentView.heightAnchor.constraint(equalToConstant: heightConstant).enable(priority: .required)
-        } else {
-            let constant = longpressKeySize().height
-            contentView.heightAnchor.constraint(equalToConstant: constant).enable(priority: .required)
+        guard activeKey != nil, let controller = longpressController as? LongPressOverlayController else {
+            popup.show(contentView, size: nil)
+            return
         }
-        contentView.layoutIfNeeded()
+        let cell = longpressKeySize()
+        let columns = CGFloat(controller.rows.map(\.count).max() ?? 0)
+        let rowCount = CGFloat(controller.rows.count)
+        let size = CGSize(width: cell.width * columns, height: cell.height * rowCount)
+        popup.show(contentView, size: size)
     }
 
     func longpressDidCancel() {
@@ -384,6 +322,12 @@ final internal class KeyboardView: UIView,
             break
         }
 
+        if case let .floating(metrics) = theme.popupStyle {
+            let keyPitch = (bounds.width - theme.keyArea.sideInset * 2) / CGFloat(currentPage.first?.count ?? 10)
+            let rowCount = (longpressController as? LongPressOverlayController)?.rows.count ?? 1
+            return metrics.longpressCellSize(keyPitch: keyPitch, rowCount: rowCount)
+        }
+
         let width = bounds.size.width / CGFloat(currentPage.first?.count ?? 10)
         var height = (bounds.size.height / CGFloat(currentPage.count)) - theme.popupCornerRadius * 2
         height = max(32.0, height)
@@ -412,6 +356,8 @@ final internal class KeyboardView: UIView,
     var keyTriggerTiming: KeyTriggerTiming?
     var keyRepeatTimer: Timer?
     var dismissOverlayTimer: Timer?
+    var popupShownAt: CFTimeInterval?
+    static let minimumPopupDuration: CFTimeInterval = 0.05
 
     struct ActiveKey: Hashable {
         static func == (lhs: KeyboardView.ActiveKey, rhs: KeyboardView.ActiveKey) -> Bool {
@@ -428,7 +374,9 @@ final internal class KeyboardView: UIView,
 
     var activeKey: ActiveKey? {
         willSet {
-            dismissOverlayTimer?.invalidate()
+            // A quick tap's popup is still waiting to go. Remove it now: pressing a key without a popup of its own
+            // wouldn't replace it, and letting go of that key only removes that key's popup.
+            dismissOverlayTimer?.fire()
             dismissOverlayTimer = nil
 
             if let activeKey = activeKey,
@@ -437,9 +385,17 @@ final internal class KeyboardView: UIView,
                 cell.keyView?.active = false
             }
             if newValue == nil, let activeKey = activeKey {
-                dismissOverlayTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: false, block: { [weak self] _ in
-                    self?.removeOverlay(forKey: activeKey.key)
-                })
+                // Like the system keyboard, the popup goes when the key is let go, so quick taps on a key show it going
+                // and coming back. Only a tap shorter than the popup's minimum time on screen leaves it up a moment.
+                let shownFor = popupShownAt.map { CACurrentMediaTime() - $0 } ?? .infinity
+                let remaining = KeyboardView.minimumPopupDuration - shownFor
+                if remaining > 0 {
+                    dismissOverlayTimer = Timer.scheduledTimer(withTimeInterval: remaining, repeats: false) { [weak self] _ in
+                        self?.removeOverlay(forKey: activeKey.key)
+                    }
+                } else {
+                    removeOverlay(forKey: activeKey.key)
+                }
                 keyRepeatTimer?.invalidate()
                 keyRepeatTimer = nil
             }
@@ -612,8 +568,8 @@ final internal class KeyboardView: UIView,
     }
 
     private func showKeyboardModeOverlay(_ longpressGestureRecognizer: UILongPressGestureRecognizer, key: KeyDefinition) {
-        let longpressValues = keyboardModeDefinitions()
-        let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, longpressValues: longpressValues)
+        let rows = LongpressRows.split(keyboardModeDefinitions(), perRow: theme.popupLongpressKeysPerRow)
+        let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, rows: rows)
         longpressController.delegate = self
 
         self.longpressController = longpressController
@@ -649,11 +605,8 @@ final internal class KeyboardView: UIView,
                     longpressGestureRecognizer.state == .began else {
                         break
                 }
-                let longpressController = LongPressOverlayController(
-                    key: key,
-                    page: page,
-                    theme: theme,
-                    longpressValues: longpressValues)
+                let rows = LongpressRows.split(longpressValues, perRow: theme.popupLongpressKeysPerRow)
+                let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, rows: rows)
                 longpressController.delegate = self
 
                 self.longpressController = longpressController

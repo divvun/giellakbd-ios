@@ -76,6 +76,76 @@ final class KeyboardViewTests: XCTestCase {
 
     // MARK: - Theme and size changes still apply
 
+    // MARK: - Popups
+
+    func test_pressingAKey_showsAJoinedPopup_onIOS18() throws {
+        try press(IndexPath(row: 1, section: 1), design: .iOS18)
+        XCTAssertTrue(try XCTUnwrap(sut.overlays.values.first) is KeyOverlayView)
+    }
+
+    func test_pressingAKey_showsAFloatingPopupJustAboveIt_onIOS26() throws {
+        // The bottom row's "z", with room above it.
+        let indexPath = IndexPath(row: 1, section: 2)
+        try press(indexPath, design: .iOS26)
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let key = keyFrame(at: indexPath)
+        XCTAssertTrue(popup is FloatingKeyPopup)
+        XCTAssertEqual(popup.frame.midX, key.midX, accuracy: 0.5)
+        XCTAssertEqual(popup.frame.maxY, key.minY - 10.0 / 3.0, accuracy: 0.5)
+    }
+
+    func test_lettingGoOfAKey_removesItsPopupAtOnce() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.popupShownAt = CACurrentMediaTime() - 0.1
+        sut.activeKey = nil
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
+    func test_lettingGoOfAKey_keepsItsPopupForTheMinimumTime_afterAVeryQuickTap() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.activeKey = nil
+        XCTAssertFalse(sut.overlays.isEmpty)
+
+        let gone = expectation(description: "popup removed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + KeyboardView.minimumPopupDuration + 0.05) { gone.fulfill() }
+        wait(for: [gone], timeout: 1)
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
+    func test_pressingAKeyWithoutAPopup_removesAVeryQuickTapsPopup() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        sut.activeKey = nil
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .shift), indexPath: IndexPath(row: 0, section: 1))
+        XCTAssertTrue(sut.overlays.isEmpty)
+    }
+
+    func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
+        // Northern Sámi: 11 keys a row make long-press keys (395 / 11) - 2 pt wide, and o has two rows of six.
+        let top = ["á", "š", "e", "r", "t", "y", "u", "i", "o", "p", "ŋ"]
+        let definition = try makeDefinition(
+            normal: [top, ["a", "s", "d"], ["_keyboard", "z"]],
+            longPress: ["o": ["ø", "ö", "ó", "ò", "ô", "õ", "ō", "ọ", "ȯ", "ő", "œ"]])
+        show(definition, theme: iPhoneTheme(.iOS26), width: 402, top: 200)
+
+        let indexPath = IndexPath(row: 8, section: 0)
+        let cell = try XCTUnwrap(collectionView.cellForItem(at: indexPath))
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .input(key: "o", alternate: nil)),
+                                               indexPath: indexPath)
+        let gesture = LongPressStub()
+        gesture.point = CGPoint(x: cell.frame.midX, y: cell.frame.midY)
+        sut.touchesFoundLongpress(gesture)
+
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        XCTAssertEqual(popup.frame.height, 2 * 32 + 20, accuracy: 0.001, "two tightly stacked rows")
+        let keys = try XCTUnwrap(descendants(UICollectionView.self, in: popup).first)
+        keys.layoutIfNeeded()
+        for section in 0..<2 {
+            let frames = (0..<6).compactMap { keys.layoutAttributesForItem(at: IndexPath(row: $0, section: section))?.frame }
+            XCTAssertEqual(Set(frames.map(\.minY)).count, 1, "row \(section) is on one line")
+            XCTAssertTrue(frames.allSatisfy { keys.bounds.contains($0.insetBy(dx: 0.01, dy: 0.01)) }, "row \(section)")
+        }
+    }
+
     func test_updateTheme_rebuildsKeysOnSamePage() {
         let before = keyViewIDs()
         sut.updateTheme(theme: Theme.current(for: traits, device: .current))
@@ -283,28 +353,40 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     private func showNumberRowLayout(theme: Theme) throws {
+        show(try makeDefinition(normal: [["1", "2", "3"], ["q", "w", "e"], ["a", "s"]]), theme: theme, width: 390)
+    }
+
+    /// Replaces `sut` with a 216 pt-tall keyboard for `definition`, `top` points below the window's top.
+    private func show(_ definition: KeyboardDefinition, theme: Theme, width: CGFloat, top: CGFloat = 0) {
         sut.removeFromSuperview()
-        sut = KeyboardView(definition: try makeDefinition(normal: [["1", "2", "3"], ["q", "w", "e"], ["a", "s"]]),
-                           theme: theme)
+        sut = KeyboardView(definition: definition, theme: theme)
         sut.translatesAutoresizingMaskIntoConstraints = false
         window.addSubview(sut)
         NSLayoutConstraint.activate([
-            sut.topAnchor.constraint(equalTo: window.topAnchor),
+            sut.topAnchor.constraint(equalTo: window.topAnchor, constant: top),
             sut.leftAnchor.constraint(equalTo: window.leftAnchor),
             sut.heightAnchor.constraint(equalToConstant: 216),
-            sut.widthAnchor.constraint(equalToConstant: 390)
+            sut.widthAnchor.constraint(equalToConstant: width)
         ])
         layout()
     }
 
+    /// A light theme for an iPhone 17 Pro in portrait.
+    private func iPhoneTheme(_ design: KeyboardDesign) -> Theme {
+        ThemeFactory.make(appearance: .light, design: design,
+                          device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: traits)
+    }
+
+    /// Every view of type `T` inside `view`, not looking inside those it finds.
+    private func descendants<T: UIView>(_: T.Type, in view: UIView) -> [T] {
+        view.subviews.flatMap { ($0 as? T).map { [$0] } ?? descendants(T.self, in: $0) }
+    }
+
     /// Fonts of the labels on the input keys in a row.
     private func labelFonts(inRow row: Int) -> [UIFont] {
-        func labels(in view: UIView) -> [UILabel] {
-            view.subviews.flatMap { ($0 as? UILabel).map { [$0] } ?? labels(in: $0) }
-        }
         return collectionView.indexPathsForVisibleItems.filter { $0.section == row }
             .compactMap { (collectionView.cellForItem(at: $0) as? KeyboardView.KeyCell)?.keyView }
-            .flatMap(labels(in:)).map(\.font)
+            .flatMap { descendants(UILabel.self, in: $0) }.map(\.font)
     }
 
     private func keyFrame(at indexPath: IndexPath) -> CGRect {
@@ -330,6 +412,16 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Presses the input key at `indexPath` with a theme for `design`, as a touch would.
+    private func press(_ indexPath: IndexPath, design: KeyboardDesign) throws {
+        sut.updateTheme(theme: iPhoneTheme(design))
+        layout()
+        let label = try XCTUnwrap(
+            (collectionView.cellForItem(at: indexPath) as? KeyboardView.KeyCell)?.keyView?.accessibilityLabel)
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .input(key: label, alternate: nil)),
+                                               indexPath: indexPath)
+    }
 
     private var collectionView: UICollectionView {
         sut.subviews.compactMap { $0 as? UICollectionView }.first!
@@ -370,8 +462,10 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     private func makeDefinition(normal: [[String]] = [["q", "w", "e"], ["_shift", "a", "_backspace"],
-                                                      ["_keyboard", "z"]]) throws -> KeyboardDefinition {
+                                                      ["_keyboard", "z"]],
+                                longPress: [String: [String]] = [:]) throws -> KeyboardDefinition {
         let normalJSON = String(decoding: try JSONEncoder().encode(normal), as: UTF8.self)
+        let longPressJSON = String(decoding: try JSONEncoder().encode(longPress), as: UTF8.self)
         let json = """
         {
             "name": "Test",
@@ -383,11 +477,22 @@ final class KeyboardViewTests: XCTestCase {
                 "shifted": [["Q", "W", "E"], ["_shift", "A", "_backspace"], ["_keyboard", "Z"]],
                 "symbols-1": [["1", "2", "3"]],
                 "symbols-2": [["[", "]", "{"]]
-            }
+            },
+            "longPress": \(longPressJSON)
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
         return try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
+    }
+
+    /// A long press that has just begun at a fixed point.
+    private final class LongPressStub: UILongPressGestureRecognizer {
+        var point: CGPoint = .zero
+        override var state: UIGestureRecognizer.State {
+            get { .began }
+            set {}
+        }
+        override func location(in _: UIView?) -> CGPoint { point }
     }
 }
 
