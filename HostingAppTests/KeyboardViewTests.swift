@@ -119,6 +119,15 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertTrue(sut.overlays.isEmpty)
     }
 
+    func test_draggingFromALetterOntoAKeyWithoutAPopup_removesTheLettersPopup() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        // As touchesMoved does when the finger slides onto the bottom row's keyboard key, then lifts.
+        sut.activeKey = KeyboardView.ActiveKey(key: KeyDefinition(type: .keyboard), indexPath: IndexPath(row: 0, section: 2))
+        XCTAssertTrue(sut.overlays.isEmpty, "while over the key")
+        sut.activeKey = nil
+        XCTAssertTrue(sut.overlays.isEmpty, "after letting go")
+    }
+
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
         // Northern Sámi: 11 keys a row make long-press keys (395 / 11) - 2 pt wide, and o has two rows of six.
         let top = ["á", "š", "e", "r", "t", "y", "u", "i", "o", "p", "ŋ"]

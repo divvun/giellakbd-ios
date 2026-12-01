@@ -406,13 +406,16 @@ final internal class KeyboardView: UIView,
             }
         }
         didSet {
-            // Should show overlay?
+            // Show the new key's popup, which replaces the last key's. A key without one, as the finger slides onto
+            // the bottom row, still removes the last key's: letting go only removes the key's own.
             if let activeKey = activeKey,
                 let cell = collectionView.cellForItem(at: activeKey.indexPath) as? KeyCell,
                 activeKey.indexPath != oldValue?.indexPath {
                 cell.keyView?.active = true
                 if case .input = activeKey.key.type, !shouldUseiPadLayout {
                     showOverlay(forKeyAtIndexPath: activeKey.indexPath)
+                } else {
+                    removeAllOverlays()
                 }
             }
         }
