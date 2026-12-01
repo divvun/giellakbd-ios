@@ -357,7 +357,7 @@ final internal class KeyboardView: UIView,
     var keyRepeatTimer: Timer?
     var dismissOverlayTimer: Timer?
     var popupShownAt: CFTimeInterval?
-    static let minimumPopupDuration: CFTimeInterval = 0.05
+    static let minimumPopupDuration: CFTimeInterval = 0.1
 
     struct ActiveKey: Hashable {
         static func == (lhs: KeyboardView.ActiveKey, rhs: KeyboardView.ActiveKey) -> Bool {
