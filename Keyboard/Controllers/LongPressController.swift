@@ -389,7 +389,8 @@ class LongPressOverlayController: NSObject,
 
         func deselect(theme: Theme) {
             label.textColor = theme.textColor
-            label.backgroundColor = theme.popupColor
+            // The popup behind shows through: on iOS 26 its fill is translucent, and a second layer would double it.
+            label.backgroundColor = .clear
             imageView.tintColor = theme.textColor
             isSelectedKey = false
         }

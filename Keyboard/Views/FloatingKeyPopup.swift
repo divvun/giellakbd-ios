@@ -9,20 +9,26 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     /// The long-press keys' size, or `nil` while the popup shows a magnified letter.
     private var contentSize: CGSize?
     private var pressedKeyCentre: CGFloat?
+    /// The keys, which a translucent popup hides beneath it.
+    private weak var keys: UIView?
 
-    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics) {
+    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics, keys: UIView? = nil) {
         self.pressedKey = pressedKey
         self.metrics = metrics
+        self.keys = keys
         super.init(frame: .zero)
 
         isUserInteractionEnabled = false
         backgroundColor = theme.popupColor
         layer.cornerRadius = metrics.cornerRadius
-        // A faint, wide shadow, estimated from the system keyboard in light mode.
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.08
-        layer.shadowRadius = 10.0
-        layer.shadowOffset = .zero
+        // A faint, wide shadow, estimated from the system keyboard in light mode. A translucent popup (dark mode)
+        // has none: the system keyboard's shows none, and it would darken the popup from behind.
+        if theme.popupColor.cgColor.alpha == 1 {
+            layer.shadowColor = UIColor.black.cgColor
+            layer.shadowOpacity = 0.08
+            layer.shadowRadius = 10.0
+            layer.shadowOffset = .zero
+        }
 
         addSubview(contentView)
     }
@@ -34,6 +40,13 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     func attach(within area: UIView) {
         self.area = area
         updateFrame()
+    }
+
+    override func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        if newSuperview == nil {
+            keys?.layer.mask = nil
+        }
     }
 
     func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?) {
@@ -51,6 +64,7 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         frame = FloatingPopupLayout.frame(over: pressedKey.key, within: allowed, contentSize: contentSize,
                                           pressedKeyCentre: pressedKeyCentre, metrics: metrics)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        hideKeysBeneath()
         if contentSize == nil {
             contentView.frame = bounds
         } else {
@@ -61,6 +75,24 @@ final class FloatingKeyPopup: UIView, KeyPopup {
             keysFrame.size.width += 1
             contentView.frame = keysFrame
         }
+    }
+}
+
+// MARK: - Hiding the keys beneath
+
+extension FloatingKeyPopup {
+    /// A translucent popup, like the system keyboard's in dark mode, shows the keyboard's backdrop through it as the
+    /// keys do, but not the keys under it. So the keys are masked around it while it's up. The banner isn't: only a top
+    /// row key's popup reaches it, and the suggestions show faintly through that.
+    fileprivate func hideKeysBeneath() {
+        guard let keys = keys, backgroundColor?.cgColor.alpha ?? 1 < 1 else { return }
+        // Everything the keys draw, however far beyond their bounds, except the popup's shape.
+        let path = UIBezierPath(rect: keys.bounds.insetBy(dx: -10_000, dy: -10_000))
+        path.append(UIBezierPath(roundedRect: convert(bounds, to: keys), cornerRadius: layer.cornerRadius))
+        let mask = CAShapeLayer()
+        mask.fillRule = .evenOdd
+        mask.path = path.cgPath
+        keys.layer.mask = mask
     }
 }
 

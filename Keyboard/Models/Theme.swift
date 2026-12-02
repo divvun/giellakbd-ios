@@ -471,17 +471,25 @@ struct ThemeFactory {
             ? UIColor.gray.withAlphaComponent(0.3)
             : regularKey
         
+        // iOS 26: the popup is translucent like the keys, but more opaque, so it follows the backdrop as they do. The
+        // system keyboard's is about 100 over a white page, where the keys are 87 and the background 55, and about 75
+        // over a black one. Its popup hides the keys under it; ours does by masking them (see FloatingKeyPopup). The
+        // iPad still draws the iOS 18 popup joined to its key, which needs to be opaque.
         let popup = design == .iOS18
             ? UIColor(r: 109, g: 109, b: 109)
-            : UIColor(r: 83, g: 83, b: 83)
+            : device.isPad ? UIColor(r: 83, g: 83, b: 83) : UIColor(r: 188, g: 188, b: 188, a: 0.33)
 
+        // iOS 26: a pressed key lightens, from 58 to 93 over a background of 28 in the system keyboard, so it lifts about
+        // twice as far from the background as an unpressed key.
         let activeKeyColor = design == .iOS18
             ? blueLegacy
-            : UIColor(r: 38, g: 38, b: 38)
-        
+            : UIColor(r: 188, g: 188, b: 188, a: 0.5)
+
+        // iOS 26: a faint, slightly blue lightening of the popup, (106, 106, 109) over the system keyboard's 97 panel
+        // on a white page, with white text. The iPad's long press isn't measured on iOS 26 and keeps the blue.
         let longPressActive = design == .iOS18
             ? blueLegacy
-            : UIColor(r: 0, g: 145, b: 255)
+            : device.isPad ? UIColor(r: 0, g: 145, b: 255) : UIColor(r: 188, g: 188, b: 220, a: 0.1)
 
         return Colors(
             regularKey: regularKey,
@@ -499,7 +507,6 @@ struct ThemeFactory {
             active: activeKeyColor,
             activeText: .white,
             longPressActive: longPressActive,
-            // Not yet measured on the iOS 26 system keyboard in dark mode.
             longPressActiveText: .white,
             altKeyText: device.isLargeIPad ? UIColor.white : UIColor.lightGray,
             bannerSeparator: UIColor(r: 56, g: 56, b: 57),

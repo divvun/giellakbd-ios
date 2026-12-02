@@ -223,7 +223,7 @@ final internal class KeyboardView: UIView,
         case .joinedToKey:
             return KeyOverlayView(pressedKey: pressedKey, theme: theme, contentHeight: longpressKeySize().height)
         case let .floating(metrics):
-            return FloatingKeyPopup(pressedKey: pressedKey, theme: theme, metrics: metrics)
+            return FloatingKeyPopup(pressedKey: pressedKey, theme: theme, metrics: metrics, keys: collectionView)
         }
     }
 

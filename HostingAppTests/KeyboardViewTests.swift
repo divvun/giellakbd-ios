@@ -128,6 +128,29 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertTrue(sut.overlays.isEmpty, "after letting go")
     }
 
+    func test_aTranslucentPopup_hidesTheKeysUnderIt_untilItGoes() throws {
+        // Dark mode's popup is translucent, so the keys must not draw under it.
+        let indexPath = IndexPath(row: 1, section: 2)
+        try press(indexPath, theme: iPhoneTheme(.iOS26, appearance: .dark))
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let mask = try XCTUnwrap(collectionView.layer.mask as? CAShapeLayer)
+        let path = try XCTUnwrap(mask.path)
+        let inPopup = popup.convert(CGPoint(x: popup.bounds.midX, y: popup.bounds.midY), to: collectionView)
+        XCTAssertFalse(path.contains(inPopup, using: .evenOdd), "under the popup")
+        let key = keyFrame(at: indexPath)
+        XCTAssertTrue(path.contains(CGPoint(x: key.midX, y: key.midY), using: .evenOdd), "the pressed key")
+
+        sut.popupShownAt = CACurrentMediaTime() - 1
+        sut.activeKey = nil
+        XCTAssertNil(collectionView.layer.mask)
+    }
+
+    func test_anOpaquePopup_leavesTheKeysUncut() throws {
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        XCTAssertNotNil(sut.overlays.values.first)
+        XCTAssertNil(collectionView.layer.mask)
+    }
+
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
         // Northern Sámi: 11 keys a row make long-press keys (395 / 11) - 2 pt wide, and o has two rows of six.
         let top = ["á", "š", "e", "r", "t", "y", "u", "i", "o", "p", "ŋ"]
@@ -387,8 +410,8 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     /// A light theme for an iPhone 17 Pro in portrait.
-    private func iPhoneTheme(_ design: KeyboardDesign) -> Theme {
-        ThemeFactory.make(appearance: .light, design: design,
+    private func iPhoneTheme(_ design: KeyboardDesign, appearance: KeyboardAppearance = .light) -> Theme {
+        ThemeFactory.make(appearance: appearance, design: design,
                           device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: traits)
     }
 
@@ -430,7 +453,11 @@ final class KeyboardViewTests: XCTestCase {
 
     /// Presses the input key at `indexPath` with a theme for `design`, as a touch would.
     private func press(_ indexPath: IndexPath, design: KeyboardDesign) throws {
-        sut.updateTheme(theme: iPhoneTheme(design))
+        try press(indexPath, theme: iPhoneTheme(design))
+    }
+
+    private func press(_ indexPath: IndexPath, theme: Theme) throws {
+        sut.updateTheme(theme: theme)
         layout()
         let label = try XCTUnwrap(
             (collectionView.cellForItem(at: indexPath) as? KeyboardView.KeyCell)?.keyView?.accessibilityLabel)
