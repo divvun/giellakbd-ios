@@ -14,6 +14,15 @@ protocol KeyPopup: UIView {
     func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?)
 }
 
+/// Where a pressed key is, in the keyboard view's coordinates. It's taken when the key is pressed, so its popup stays
+/// put while the collection view lays its cells out again or reuses them.
+struct PressedKeyFrame: Equatable {
+    /// The key's whole cell, with its share of the gaps around it.
+    let cell: CGRect
+    /// The key as drawn, inside its cell.
+    let key: CGRect
+}
+
 extension KeyPopup {
     func show(_ content: UIView, size: CGSize?) {
         show(content, size: size, pressedKeyCentre: nil)

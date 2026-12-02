@@ -31,10 +31,6 @@ final internal class KeyboardView: UIView,
 
     weak var delegate: (KeyboardViewDelegate & KeyboardViewKeyboardKeyDelegate)?
 
-    // For each touch of a cell, we create a view in exactly that place so it can be known where
-    // to present the overlayView. Otherwise the collectionView changes this and things behave erratically
-    private var ghostKeyView: GhostKeyView?
-
     private var currentPage: [[KeyDefinition]] {
         return keyDefinitionsForPage(page)
     }
@@ -171,37 +167,14 @@ final internal class KeyboardView: UIView,
         }
     }
 
-    private func ensureValidKeyView(at indexPath: IndexPath) -> Bool {
-        guard collectionView.cellForItem(at: indexPath)?.subviews.first?.subviews.first?.subviews.first != nil else {
-            return false
-        }
-
-        return true
-    }
-
     private func showOverlay(forKeyAtIndexPath indexPath: IndexPath) {
-        guard let keyCell = collectionView.cellForItem(at: indexPath) as? KeyCell,
-              let keyView = keyCell.keyView,
-              ensureValidKeyView(at: indexPath) else {
+        guard let pressedKey = pressedKeyFrame(at: indexPath) else {
             return
         }
         let key = currentPage[indexPath.section][indexPath.row]
         removeAllOverlays()
 
-        ghostKeyView = GhostKeyView(keyView: keyView, in: self)
-        guard let ghostKeyView = ghostKeyView else {
-            return
-        }
-
-        ghostKeyView.translatesAutoresizingMaskIntoConstraints = false
-        self.addSubview(ghostKeyView)
-
-        ghostKeyView.leftAnchor.constraint(equalTo: self.leftAnchor, constant: ghostKeyView.frame.minX).enable(priority: .required)
-        ghostKeyView.topAnchor.constraint(equalTo: self.topAnchor, constant: ghostKeyView.frame.minY).enable(priority: .required)
-        ghostKeyView.widthAnchor.constraint(equalToConstant: ghostKeyView.frame.width).enable(priority: .required)
-        ghostKeyView.heightAnchor.constraint(equalToConstant: ghostKeyView.frame.height).enable(priority: .required)
-
-        let overlay = makePopup(for: ghostKeyView)
+        let overlay = makePopup(for: pressedKey)
         self.addSubview(overlay)
         if let area = superview {
             overlay.attach(within: area)
@@ -235,25 +208,31 @@ final internal class KeyboardView: UIView,
         superview?.setNeedsLayout()
     }
 
-    private func makePopup(for ghostKeyView: GhostKeyView) -> KeyPopup {
+    /// Where the key at `indexPath` is, from the collection view's layout rather than its cell, which the collection
+    /// view may lay out again or reuse while the popup is up.
+    private func pressedKeyFrame(at indexPath: IndexPath) -> PressedKeyFrame? {
+        guard let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
+            return nil
+        }
+        let cell = collectionView.convert(attributes.frame, to: self)
+        return PressedKeyFrame(cell: cell, key: cell.inset(by: keyMargins(at: indexPath)))
+    }
+
+    private func makePopup(for pressedKey: PressedKeyFrame) -> KeyPopup {
         switch theme.popupStyle {
         case .joinedToKey:
-            return KeyOverlayView(ghostKeyView: ghostKeyView, theme: theme, contentHeight: longpressKeySize().height)
+            return KeyOverlayView(pressedKey: pressedKey, theme: theme, contentHeight: longpressKeySize().height)
         case let .floating(metrics):
-            return FloatingKeyPopup(ghostKeyView: ghostKeyView, theme: theme, metrics: metrics)
+            return FloatingKeyPopup(pressedKey: pressedKey, theme: theme, metrics: metrics)
         }
     }
 
     func removeOverlay(forKey key: KeyDefinition) {
-        ghostKeyView?.removeFromSuperview()
-        ghostKeyView = nil
         overlays[key.type]?.removeFromSuperview()
         overlays[key.type] = nil
     }
 
     func removeAllOverlays() {
-        ghostKeyView?.removeFromSuperview()
-        ghostKeyView = nil
         for overlay in overlays.values {
             overlay.removeFromSuperview()
         }
@@ -292,7 +271,7 @@ final internal class KeyboardView: UIView,
                                          at indexPath: IndexPath) -> LongPressOverlayController {
         let perRow = theme.popupLongpressKeysPerRow
         guard case let .floating(metrics) = theme.popupStyle,
-              let keyCell = collectionView.layoutAttributesForItem(at: indexPath) else {
+              let pressedKey = pressedKeyFrame(at: indexPath) else {
             return LongPressOverlayController(key: key, page: page, theme: theme,
                                               rows: LongpressRows.split(keys, perRow: perRow))
         }
@@ -303,9 +282,8 @@ final internal class KeyboardView: UIView,
            let index = keys.firstIndex(where: { $0.type.inputText == pressed }) {
             keys.insert(keys.remove(at: index), at: 0)
         }
-        let keyFrame = collectionView.convert(keyCell.frame, to: self)
         let area = superview.map { $0.convert($0.bounds, to: self) } ?? bounds
-        let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: keyFrame.midX,
+        let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: pressedKey.key.midX,
                                                   area: area.minX...area.maxX, cellWidth: longpressKeySize().width,
                                                   sidePadding: metrics.longpressPadding.left)
         return LongPressOverlayController(key: key, page: page, theme: theme, rows: arrangement.rows,
@@ -759,12 +737,7 @@ final internal class KeyboardView: UIView,
         }
         let key = currentPage[indexPath.section][indexPath.row]
 
-        let vertical = rowLayout.keyMargins(forRow: indexPath.section)
-        let sides = sideInsets(forItemAt: indexPath)
-        let margins = UIEdgeInsets(top: vertical.top,
-                                   left: theme.keyHorizontalMargin + sides.left,
-                                   bottom: vertical.bottom,
-                                   right: theme.keyHorizontalMargin + sides.right)
+        let margins = keyMargins(at: indexPath)
         let isNumberRow = indexPath.section == 0 && rowLayout.hasShortNumberRow
         cell.configure(page: page, key: key, theme: theme, traits: self.traitCollection, margins: margins,
                        isNumberRow: isNumberRow)
@@ -815,6 +788,17 @@ final internal class KeyboardView: UIView,
 
     /// The key area's side inset on the outer side of a row's first and last keys, and 0 elsewhere. Those keys' cells
     /// take the inset, so touches near the edges still land on a key.
+    /// Space around the key at `indexPath` inside its cell: the row's share of the gaps above and below, the theme's
+    /// margin at the sides, and at the ends of the row the side inset too.
+    private func keyMargins(at indexPath: IndexPath) -> UIEdgeInsets {
+        let vertical = rowLayout.keyMargins(forRow: indexPath.section)
+        let sides = sideInsets(forItemAt: indexPath)
+        return UIEdgeInsets(top: vertical.top,
+                            left: theme.keyHorizontalMargin + sides.left,
+                            bottom: vertical.bottom,
+                            right: theme.keyHorizontalMargin + sides.right)
+    }
+
     private func sideInsets(forItemAt indexPath: IndexPath) -> (left: CGFloat, right: CGFloat) {
         let sideInset = theme.keyArea.sideInset
         return (left: indexPath.item == 0 ? sideInset : 0,
@@ -885,35 +869,6 @@ final internal class KeyboardView: UIView,
         required init?(coder _: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
-    }
-}
-
-// This class is used to remember the position of a key that was tapped on the keyboard
-// It's needed because the collectionView forgets the position of keys after they've been tapped,
-// and the overlay view needs this to be accurately drawn
-final class GhostKeyView: UIView {
-    let contentView: UIView
-
-    init(keyView: KeyView, in parentView: UIView) {
-        let translatedFrame = keyView.convert(keyView.frame, to: parentView)
-        contentView = UIView(frame: keyView.contentView.convert(keyView.contentView.frame, to: parentView))
-
-        contentView.translatesAutoresizingMaskIntoConstraints = false
-
-        super.init(frame: translatedFrame)
-
-        self.addSubview(contentView)
-
-        contentView.centerXAnchor.constraint(equalTo: self.centerXAnchor).enable(priority: .required)
-        contentView.centerYAnchor.constraint(equalTo: self.centerYAnchor).enable(priority: .required)
-        contentView.widthAnchor.constraint(equalToConstant: contentView.frame.width).enable(priority: .required)
-        contentView.heightAnchor.constraint(equalToConstant: contentView.frame.height).enable(priority: .required)
-
-        isUserInteractionEnabled = false
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("sad days ahead")
     }
 }
 

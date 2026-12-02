@@ -4,7 +4,7 @@ import UIKit
 final class KeyOverlayView: UIView, KeyPopup {
     private class KeyOverlayShadowView: UIView {}
 
-    private let ghostKeyView: GhostKeyView
+    private let pressedKey: PressedKeyFrame
     private let theme: Theme
     /// The height of a magnified letter's content.
     private let contentHeight: CGFloat
@@ -16,16 +16,17 @@ final class KeyOverlayView: UIView, KeyPopup {
 
     private var path: CGPath!
 
-    init(ghostKeyView: GhostKeyView, theme: Theme, contentHeight: CGFloat) {
-        self.ghostKeyView = ghostKeyView
+    init(pressedKey: PressedKeyFrame, theme: Theme, contentHeight: CGFloat) {
+        self.pressedKey = pressedKey
 
         self.theme = theme
         self.contentHeight = contentHeight
-        overlayContentView = UIView(frame: ghostKeyView.bounds)
+        let cell = pressedKey.cell
+        overlayContentView = UIView(frame: CGRect(origin: .zero, size: cell.size))
         overlayContentView.clipsToBounds = false
         overlayContentView.translatesAutoresizingMaskIntoConstraints = false
 
-        super.init(frame: CGRect(x: 0, y: 0, width: ghostKeyView.frame.width, height: ghostKeyView.frame.height * 2))
+        super.init(frame: CGRect(x: 0, y: 0, width: cell.width, height: cell.height * 2))
         self.translatesAutoresizingMaskIntoConstraints = false
         backgroundColor = .clear
         addSubview(overlayContentView)
@@ -36,7 +37,7 @@ final class KeyOverlayView: UIView, KeyPopup {
             .enable(priority: .required)
 
         overlayContentView.bottomAnchor
-            .constraint(greaterThanOrEqualTo: bottomAnchor, constant: -ghostKeyView.frame.height - theme.popupCornerRadius)
+            .constraint(greaterThanOrEqualTo: bottomAnchor, constant: -cell.height - theme.popupCornerRadius)
             .enable(priority: .defaultHigh)
 
         overlayContentView.leftAnchor
@@ -48,11 +49,11 @@ final class KeyOverlayView: UIView, KeyPopup {
             .enable(priority: .required)
 
         overlayContentView.heightAnchor
-            .constraint(greaterThanOrEqualToConstant: ghostKeyView.frame.height - theme.popupCornerRadius * 2)
+            .constraint(greaterThanOrEqualToConstant: cell.height - theme.popupCornerRadius * 2)
             .enable(priority: .defaultHigh)
 
         overlayContentView.widthAnchor
-            .constraint(greaterThanOrEqualToConstant: ghostKeyView.frame.width)
+            .constraint(greaterThanOrEqualToConstant: cell.width)
             .enable(priority: .required)
 
         overlayContentView.backgroundColor = .clear
@@ -60,15 +61,17 @@ final class KeyOverlayView: UIView, KeyPopup {
     }
 
     func attach(within area: UIView) {
+        // The popup sits in the keyboard view, whose coordinates the pressed key's frame is in.
+        guard let keyboard = superview else { return }
+        let cell = pressedKey.cell
         clipsToBounds = false
 
         heightAnchor
-            .constraint(greaterThanOrEqualTo: ghostKeyView.heightAnchor)
+            .constraint(greaterThanOrEqualToConstant: cell.height)
             .enable(priority: .defaultHigh)
 
-        widthAnchor.constraint(
-            greaterThanOrEqualTo: ghostKeyView.widthAnchor,
-            constant: theme.popupCornerRadius * 2)
+        widthAnchor
+            .constraint(greaterThanOrEqualToConstant: cell.width + theme.popupCornerRadius * 2)
             .enable(priority: .required)
 
         topAnchor
@@ -76,21 +79,21 @@ final class KeyOverlayView: UIView, KeyPopup {
             .enable(priority: .defaultLow)
 
         let offset: CGFloat = 0.5 // Without this small offset, the overlay appears slightly above the key
-        bottomAnchor.constraint(equalTo: ghostKeyView.contentView.bottomAnchor, constant: offset)
+        bottomAnchor.constraint(equalTo: keyboard.topAnchor, constant: pressedKey.key.maxY + offset)
             .enable(priority: .defaultHigh)
 
-        centerXAnchor.constraint(equalTo: ghostKeyView.centerXAnchor)
+        centerXAnchor.constraint(equalTo: keyboard.leftAnchor, constant: cell.midX)
             .enable(priority: .defaultHigh)
 
         // Handle the left and right sides not getting crushed on the edges of the screen
 
-        leftAnchor.constraint(greaterThanOrEqualTo: ghostKeyView.leftAnchor)
+        leftAnchor.constraint(greaterThanOrEqualTo: keyboard.leftAnchor, constant: cell.minX)
             .enable(priority: .defaultHigh)
         leftAnchor
             .constraint(greaterThanOrEqualTo: area.leftAnchor)
             .enable(priority: .required)
 
-        rightAnchor.constraint(lessThanOrEqualTo: ghostKeyView.rightAnchor)
+        rightAnchor.constraint(lessThanOrEqualTo: keyboard.leftAnchor, constant: cell.maxX)
             .enable(priority: .defaultHigh)
         rightAnchor
             .constraint(lessThanOrEqualTo: area.rightAnchor)
@@ -203,9 +206,9 @@ final class KeyOverlayView: UIView, KeyPopup {
         let topRight = CGPoint(x: self.frame.width, y: 0.0).withRadius(theme.popupCornerRadius)
 
         let shouldShowRoundedRect = self.bounds.maxY < bubbleHeight
-        let shouldShowRegularBubble = bounds.width < ghostKeyView.frame.width * 2
+        let shouldShowRegularBubble = bounds.width < pressedKey.cell.width * 2
 
-        let contentViewFrameInKeyboardView = ghostKeyView.convert(ghostKeyView.contentView.frame, to: superview)
+        let contentViewFrameInKeyboardView = pressedKey.key
 
         if shouldShowRoundedRect {
             return [

@@ -2,7 +2,7 @@ import UIKit
 
 /// The iOS 26 popup: a rounded bubble floating just above the pressed key, which stays in sight beneath it.
 final class FloatingKeyPopup: UIView, KeyPopup {
-    private let ghostKeyView: GhostKeyView
+    private let pressedKey: PressedKeyFrame
     private let metrics: FloatingPopupMetrics
     private let contentView = UIView()
     private weak var area: UIView?
@@ -10,8 +10,8 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     private var contentSize: CGSize?
     private var pressedKeyCentre: CGFloat?
 
-    init(ghostKeyView: GhostKeyView, theme: Theme, metrics: FloatingPopupMetrics) {
-        self.ghostKeyView = ghostKeyView
+    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics) {
+        self.pressedKey = pressedKey
         self.metrics = metrics
         super.init(frame: .zero)
 
@@ -46,11 +46,9 @@ final class FloatingKeyPopup: UIView, KeyPopup {
 
     private func updateFrame() {
         guard let superview = superview, let area = area else { return }
-        // The ghost key is placed with constraints, so lay it out before reading where its key is.
-        ghostKeyView.layoutIfNeeded()
-        let key = ghostKeyView.contentView.convert(ghostKeyView.contentView.bounds, to: superview)
+        // The popup sits in the keyboard view, whose coordinates the pressed key's frame is in.
         let allowed = area.convert(area.bounds, to: superview)
-        frame = FloatingPopupLayout.frame(over: key, within: allowed, contentSize: contentSize,
+        frame = FloatingPopupLayout.frame(over: pressedKey.key, within: allowed, contentSize: contentSize,
                                           pressedKeyCentre: pressedKeyCentre, metrics: metrics)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
         if contentSize == nil {
