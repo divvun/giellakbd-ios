@@ -75,8 +75,8 @@ class LongPressOverlayController: NSObject,
     let rows: [[KeyDefinition]]
     /// Where the pressed key's own option is in the bottom row, for popups that put it over the key.
     let pressedKeyColumn: Int?
-    /// For keys arranged around the pressed key, found on the first touch.
-    private struct AroundKeyLayout {
+    /// Where the keys are, for keys arranged around the pressed key. Found on the first touch.
+    private struct KeyPositions {
         /// What to add to the finger's position so it starts on the pressed key's option.
         let touchOffset: CGPoint
         /// Each row's vertical centre, top row first, as in `rows`.
@@ -84,7 +84,7 @@ class LongPressOverlayController: NSObject,
         /// Each key's horizontal centre, row by row, as in `rows`.
         let keyCentres: [[CGFloat]]
     }
-    private var aroundKeyLayout: AroundKeyLayout?
+    private var keyPositions: KeyPositions?
 
     private var baselinePoint: CGPoint?
     private var collectionView: UICollectionView?
@@ -234,8 +234,8 @@ class LongPressOverlayController: NSObject,
 
         if let pressedKeyColumn = pressedKeyColumn {
             let touch = wholeView.convert(point, to: collectionView)
-            selectedKey = keyAroundPressedKey(at: touch, pressedKeyColumn: pressedKeyColumn, cellSize: cellSize,
-                                              in: collectionView)
+            selectedKey = nearestKey(to: touch, pressedKeyColumn: pressedKeyColumn, cellSize: cellSize,
+                                     in: collectionView)
             return
         }
 
@@ -253,26 +253,26 @@ class LongPressOverlayController: NSObject,
         }
     }
 
-    /// The key under the finger for keys arranged around the pressed key. The finger starts on the pressed key's
+    /// The key nearest the finger, for keys arranged around the pressed key. The finger starts on the pressed key's
     /// option, and the nearest key stays selected while it's within a key's size of them.
-    private func keyAroundPressedKey(at touch: CGPoint, pressedKeyColumn: Int, cellSize: CGSize,
-                                     in collectionView: UICollectionView) -> KeyDefinition? {
+    private func nearestKey(to touch: CGPoint, pressedKeyColumn: Int, cellSize: CGSize,
+                            in collectionView: UICollectionView) -> KeyDefinition? {
         // The keys don't move while the popup is up, so find them once.
-        let layout = aroundKeyLayout
-            ?? makeAroundKeyLayout(firstTouch: touch, pressedKeyColumn: pressedKeyColumn, in: collectionView)
-        aroundKeyLayout = layout
+        let positions = keyPositions
+            ?? makeKeyPositions(firstTouch: touch, pressedKeyColumn: pressedKeyColumn, in: collectionView)
+        keyPositions = positions
 
-        let point = CGPoint(x: touch.x + layout.touchOffset.x, y: touch.y + layout.touchOffset.y)
+        let point = CGPoint(x: touch.x + positions.touchOffset.x, y: touch.y + positions.touchOffset.y)
         let reach = collectionView.bounds.insetBy(dx: -cellSize.width, dy: -cellSize.height)
         guard reach.contains(point) else { return nil }
 
-        let row = indexOfNearest(to: point.y, in: layout.rowCentres)
-        let column = indexOfNearest(to: point.x, in: layout.keyCentres[row])
+        let row = indexOfNearest(to: point.y, in: positions.rowCentres)
+        let column = indexOfNearest(to: point.x, in: positions.keyCentres[row])
         return rows[row][column]
     }
 
-    private func makeAroundKeyLayout(firstTouch: CGPoint, pressedKeyColumn: Int,
-                                     in collectionView: UICollectionView) -> AroundKeyLayout {
+    private func makeKeyPositions(firstTouch: CGPoint, pressedKeyColumn: Int,
+                                  in collectionView: UICollectionView) -> KeyPositions {
         // The popup has only just been shown, so lay it out first: without that the keys have no positions yet.
         collectionView.superview?.layoutIfNeeded()
         collectionView.layoutIfNeeded()
@@ -286,7 +286,7 @@ class LongPressOverlayController: NSObject,
 
         let pressedKey = centre(row: rows.count - 1, column: pressedKeyColumn)
         let offset = CGPoint(x: pressedKey.x - firstTouch.x, y: pressedKey.y - firstTouch.y)
-        return AroundKeyLayout(touchOffset: offset, rowCentres: rowCentres, keyCentres: keyCentres)
+        return KeyPositions(touchOffset: offset, rowCentres: rowCentres, keyCentres: keyCentres)
     }
 
     /// The index of the value in `values` nearest `target`.
