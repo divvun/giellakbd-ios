@@ -131,11 +131,6 @@ class LongPressOverlayController: NSObject,
         if baselinePoint == nil {
             baselinePoint = point
             setup()
-            if pressedKeyColumn != nil {
-                // The pressed key's option is under the finger, so lay the keys out to select it straight away.
-                collectionView?.superview?.layoutIfNeeded()
-                collectionView?.layoutIfNeeded()
-            }
         }
         pointUpdated(point)
     }
@@ -255,7 +250,10 @@ class LongPressOverlayController: NSObject,
     private func keyAroundPressedKey(at touch: CGPoint, cellSize: CGSize,
                                      in collectionView: UICollectionView) -> KeyDefinition? {
         if aroundKeyLayout == nil {
-            // The keys don't move while the popup is up, so find them once.
+            // The keys don't move while the popup is up, so find them once. The popup has only just been shown, so
+            // lay it out first: without that the keys have no positions yet.
+            collectionView.superview?.layoutIfNeeded()
+            collectionView.layoutIfNeeded()
             let cells = rows.indices.flatMap { section in
                 rows[section].indices.compactMap {
                     collectionView.layoutAttributesForItem(at: IndexPath(row: $0, section: section))
