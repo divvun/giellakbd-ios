@@ -298,8 +298,8 @@ final internal class KeyboardView: UIView,
         }
         // The layout may list the pressed key's letter anywhere among its long-press keys; its option goes over the key.
         var keys = keys
-        if case let .input(pressed, _) = key.type,
-           let index = keys.firstIndex(where: { if case let .input(text, _) = $0.type { return text == pressed }; return false }) {
+        if let pressed = key.type.inputText,
+           let index = keys.firstIndex(where: { $0.type.inputText == pressed }) {
             keys.insert(keys.remove(at: index), at: 0)
         }
         let keyFrame = collectionView.convert(cell.frame, to: self)
