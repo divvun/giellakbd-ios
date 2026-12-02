@@ -5,8 +5,7 @@ final class FloatingKeyPopupTests: XCTestCase {
     private let iOS26Theme = ThemeFactory.make(appearance: .light, design: .iOS26,
                                                device: DeviceContext(device: .iPhone17Pro, isLandscape: false),
                                                traits: UITraitCollection(userInterfaceIdiom: .phone))
-    private let portrait = FloatingPopupMetrics.iPhone(landscape: false)
-    private let landscape = FloatingPopupMetrics.iPhone(landscape: true)
+    private let phoneMetrics = FloatingPopupMetrics.iPhone
     /// A 402 pt-wide keyboard whose area reaches 47⅓ pt above the top row: the banner and the inset above the keys.
     private let area = CGRect(x: 0, y: -(118.0 / 3.0 + 8), width: 402, height: 270)
 
@@ -16,7 +15,7 @@ final class FloatingKeyPopupTests: XCTestCase {
 
     private func frame(over key: CGRect, content: CGSize? = nil,
                        metrics: FloatingPopupMetrics? = nil) -> CGRect {
-        FloatingPopupLayout.frame(over: key, within: area, contentSize: content, metrics: metrics ?? portrait)
+        FloatingPopupLayout.frame(over: key, within: area, contentSize: content, metrics: metrics ?? phoneMetrics)
     }
 
     // MARK: - Magnified letters
@@ -31,9 +30,10 @@ final class FloatingKeyPopupTests: XCTestCase {
     }
 
     func test_letter_isWiderThanAWideKey() {
-        let sut = frame(over: key(x: 300, width: 78, height: 32), metrics: landscape)
-        XCTAssertEqual(sut.width, 90, accuracy: 0.001)
-        XCTAssertEqual(sut.height, 57, accuracy: 0.001)
+        // A landscape key, as on a 402 pt-wide iPhone, where the system keyboard's bubble is 89.7 × 65 pt.
+        let sut = frame(over: key(x: 300, width: 66.3, height: 32))
+        XCTAssertEqual(sut.width, 89.8, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 65, accuracy: 0.001)
     }
 
     func test_letter_staysInsideTheArea_atItsEdges() {
@@ -52,7 +52,7 @@ final class FloatingKeyPopupTests: XCTestCase {
     func test_letter_shrinksWithoutCoveringTheKey_whenThereIsRoomForTheMinimum() {
         let roomy = CGRect(x: 0, y: -60, width: 402, height: 300)
         let q = key(x: 3, y: 0)
-        let sut = FloatingPopupLayout.frame(over: q, within: roomy, contentSize: nil, metrics: portrait)
+        let sut = FloatingPopupLayout.frame(over: q, within: roomy, contentSize: nil, metrics: phoneMetrics)
         XCTAssertEqual(sut.minY, roomy.minY, accuracy: 0.001)
         XCTAssertEqual(sut.maxY, q.minY - 10.0 / 3.0, accuracy: 0.001)
     }
@@ -78,26 +78,26 @@ final class FloatingKeyPopupTests: XCTestCase {
     func test_longpressKeys_putThePressedKeysOptionOverTheKey() {
         let g = key(x: 184.25)
         let sut = FloatingPopupLayout.frame(over: g, within: area, contentSize: CGSize(width: 112.5, height: 47.7),
-                                            pressedKeyCentre: 18.75, metrics: portrait)
-        XCTAssertEqual(sut.minX + portrait.longpressPadding.left + 18.75, g.midX, accuracy: 0.001)
+                                            pressedKeyCentre: 18.75, metrics: phoneMetrics)
+        XCTAssertEqual(sut.minX + phoneMetrics.longpressPadding.left + 18.75, g.midX, accuracy: 0.001)
     }
 
     func test_longpressKeys_putThePressedKeysOptionOverTheKey_untilTheyReachTheEdge() {
         let sut = FloatingPopupLayout.frame(over: key(x: 365.5), within: area, contentSize: CGSize(width: 112.5, height: 47.7),
-                                            pressedKeyCentre: 18.75, metrics: portrait)
+                                            pressedKeyCentre: 18.75, metrics: phoneMetrics)
         XCTAssertEqual(sut.maxX, 402, accuracy: 0.001)
     }
 
     func test_longpressPanel_isTheSystemKeyboardsSize() {
         // The system keyboard's panel for g, ğ and ġ is 130.3 × 67.7 pt.
-        let cell = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 1)
+        let cell = phoneMetrics.longpressCellSize(keyPitch: 39.5, rowCount: 1)
         let sut = frame(over: key(x: 184.25), content: CGSize(width: cell.width * 3, height: cell.height))
         XCTAssertEqual(sut.width, 130.5, accuracy: 0.001)
         XCTAssertEqual(sut.height, 67.67, accuracy: 0.01)
     }
 
     func test_longpressRows_areStackedTightly_whenThereAreTwo() {
-        XCTAssertEqual(portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2), CGSize(width: 37.5, height: 32))
+        XCTAssertEqual(phoneMetrics.longpressCellSize(keyPitch: 39.5, rowCount: 2), CGSize(width: 37.5, height: 32))
     }
 
     func test_longpressKeys_widerThanTheArea_fillIt() {
@@ -110,7 +110,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         // The keys are 64 pt tall, the panel's padding and gap reach 13⅓ pt below them, and the key's centre 21½ pt
         // further.
         let keyboard = UIView(frame: area)
-        let cellSize = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 2)
+        let cellSize = phoneMetrics.longpressCellSize(keyPitch: 39.5, rowCount: 2)
         let delegate = LongpressDelegateSpy(frameOfReference: keyboard.bounds, cellSize: cellSize) { keys in
             let panel = UIView(frame: CGRect(x: 100, y: 0, width: cellSize.width * 6, height: cellSize.height * 2))
             keyboard.addSubview(panel)
@@ -187,8 +187,8 @@ final class FloatingKeyPopupTests: XCTestCase {
         func style(_ design: KeyboardDesign, _ device: DeviceContext, _ traits: UITraitCollection) -> PopupStyle {
             ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits).popupStyle
         }
-        XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(portrait))
-        XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(landscape))
+        XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(phoneMetrics))
+        XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
         XCTAssertEqual(style(.iOS26, iPad, pad), .joinedToKey)
     }
@@ -198,6 +198,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         let phone = UITraitCollection(userInterfaceIdiom: .phone)
         let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phone)
         XCTAssertEqual(iOS26.popupLongpressLowerKeyFont, UIFont.systemFont(ofSize: 22))
+        XCTAssertEqual(iOS26.popupLongpressCapitalKeyFont, UIFont.systemFont(ofSize: 21))
         XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 220, g: 219, b: 222))
         XCTAssertEqual(iOS26.longPressActiveTextColor, .black)
 

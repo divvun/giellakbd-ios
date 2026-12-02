@@ -157,29 +157,28 @@ struct FloatingPopupMetrics: Equatable {
                height: rowCount > 1 ? longpressStackedCellHeight : longpressCellHeight)
     }
 
-    /// The system keyboard's, measured on a 402 pt-wide iPhone running iOS 26: 57.3 × 65 pt in portrait over a
-    /// 33.5 pt-wide key, 90 × 57 pt in landscape over a 78 pt-wide key. Long-press keys are 37.5 pt apart in portrait
-    /// and 70.2 pt in landscape, where the keys are 39.5 and 72.2 pt apart, and 47.7 pt tall in both.
-    static func iPhone(landscape: Bool) -> FloatingPopupMetrics {
-        FloatingPopupMetrics(
-            gapAboveKey: 10.0 / 3.0,
-            cornerRadius: 14.0,
-            minimumWidth: 172.0 / 3.0,
-            widthBeyondKey: 12.0,
-            height: landscape ? 57.0 : 65.0,
-            // Room for the 37 pt letters' 43.6 pt line, descenders included, and 4 pt above and below.
-            minimumHeight: 52.0,
-            // Concentric with the highlights' 8 pt corners, 10 pt in from the panel's edges.
-            longpressCornerRadius: 18.0,
-            longpressPadding: UIEdgeInsets(top: 10.0, left: 9.0, bottom: 10.0, right: 9.0),
-            longpressCellNarrowing: 2.0,
-            longpressCellHeight: 143.0 / 3.0,
-            // The system keyboard's two rows are as tall as its single one, 20 pt apart, and rise above the keyboard,
-            // which an extension can't do. Stacked like this, they cover only the row above the key, as on iOS 18.
-            longpressStackedCellHeight: 32.0,
-            longpressHighlightCornerRadius: 8.0
-        )
-    }
+    /// The system keyboard's, measured on 402 pt-wide iPhones running iOS 26 and 27: a letter's bubble is 65 pt tall
+    /// and about 23.5 pt wider than its key in both orientations, 57.3 pt over a 33.5 pt-wide key in portrait and
+    /// 89.7 pt over a 66.3 pt-wide key in landscape. Long-press keys are 37.5 pt apart in portrait and 70.2 pt in
+    /// landscape, where the keys are 39.5 and 72.2 pt apart, and 47.7 pt tall in both.
+    static let iPhone = FloatingPopupMetrics(
+        gapAboveKey: 10.0 / 3.0,
+        cornerRadius: 14.0,
+        minimumWidth: 172.0 / 3.0,
+        widthBeyondKey: 23.5,
+        height: 65.0,
+        // Room for the 37 pt letters' 43.6 pt line, descenders included, and 4 pt above and below.
+        minimumHeight: 52.0,
+        // Concentric with the highlights' 8 pt corners, 10 pt in from the panel's edges.
+        longpressCornerRadius: 18.0,
+        longpressPadding: UIEdgeInsets(top: 10.0, left: 9.0, bottom: 10.0, right: 9.0),
+        longpressCellNarrowing: 2.0,
+        longpressCellHeight: 143.0 / 3.0,
+        // The system keyboard's two rows are as tall as its single one, 20 pt apart, and rise above the keyboard,
+        // which an extension can't do. Stacked like this, they cover only the row above the key, as on iOS 18.
+        longpressStackedCellHeight: 32.0,
+        longpressHighlightCornerRadius: 8.0
+    )
 }
 
 // MARK: - Theme Factory
@@ -231,7 +230,7 @@ struct ThemeFactory {
             popupLowerKeyFont: fonts.popupLowerKey,
             popupCapitalKeyFont: fonts.popupCapitalKey,
             popupLongpressLowerKeyFont: fonts.longpressLowerKey,
-            popupLongpressCapitalKeyFont: fonts.capitalKey,
+            popupLongpressCapitalKeyFont: fonts.longpressCapitalKey,
             bannerFont: fonts.banner,
 
             // SF Symbols
@@ -291,7 +290,7 @@ struct ThemeFactory {
             altLabelBottom: 0.0,
             popupLongpressKeysPerRow: 10,
             sfSymbolConfiguration: sfSymbolConfiguration,
-            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPhone(landscape: device.isLandscape))
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPhone)
         )
     }
 
@@ -357,6 +356,7 @@ struct ThemeFactory {
         let popupLowerKey: UIFont
         let popupCapitalKey: UIFont
         let longpressLowerKey: UIFont
+        let longpressCapitalKey: UIFont
         let banner: UIFont
     }
 
@@ -386,6 +386,7 @@ struct ThemeFactory {
                 popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
                 popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
                 longpressLowerKey: lowerKey,
+                longpressCapitalKey: capitalKey,
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         } else {
@@ -416,6 +417,8 @@ struct ThemeFactory {
                 popupCapitalKey: popupCapitalKey,
                 // iOS 26 draws long-press keys smaller than the keys, about 22 pt in portrait and landscape.
                 longpressLowerKey: design == .iOS18 ? lowerKey : UIFont.systemFont(ofSize: 22.0),
+                // Its capitals are about 21 pt: 44 px tall at 3x, where the keys' 22 pt capitals are 46 px.
+                longpressCapitalKey: design == .iOS18 ? capitalKey : UIFont.systemFont(ofSize: 21.0),
                 banner: UIFont.systemFont(ofSize: 17.0)
             )
         }
