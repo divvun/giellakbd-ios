@@ -154,6 +154,16 @@ public enum KeyType: Codable, Hashable {
             return false
         }
     }
+
+    /// The text an input key types, or `nil` for other keys.
+    var inputText: String? {
+        switch self {
+        case let .input(text, _):
+            return text
+        default:
+            return nil
+        }
+    }
 }
 
 public struct KeyDefinition: Codable {

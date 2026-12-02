@@ -153,6 +153,12 @@ final class KeyboardViewTests: XCTestCase {
             XCTAssertEqual(Set(frames.map(\.minY)).count, 1, "row \(section) is on one line")
             XCTAssertTrue(frames.allSatisfy { keys.bounds.contains($0.insetBy(dx: 0.01, dy: 0.01)) }, "row \(section)")
         }
+
+        // There's no room above the top row, so the keys cover the pressed key; the finger still starts on its option.
+        let selected = keys.visibleCells.compactMap { $0 as? LongPressOverlayController.LongpressKeyCell }
+            .filter(\.isSelectedKey)
+        XCTAssertEqual(selected.map { $0.label.text }, ["o"])
+        XCTAssertEqual(selected.first.flatMap { keys.indexPath(for: $0) }, IndexPath(row: 5, section: 1))
     }
 
     func test_updateTheme_rebuildsKeysOnSamePage() {

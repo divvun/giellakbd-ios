@@ -73,6 +73,18 @@ class LongPressOverlayController: NSObject,
     private let theme: Theme
     /// The keys to choose from, top row first.
     let rows: [[KeyDefinition]]
+    /// Where the pressed key's own option is in the bottom row, for popups that put it over the key.
+    let pressedKeyColumn: Int?
+    /// Where the keys are, for keys arranged around the pressed key. Found on the first touch.
+    private struct KeyPositions {
+        /// What to add to the finger's position so it starts on the pressed key's option.
+        let touchOffset: CGPoint
+        /// Each row's vertical centre, top row first, as in `rows`.
+        let rowCentres: [CGFloat]
+        /// Each key's horizontal centre, row by row, as in `rows`.
+        let keyCentres: [[CGFloat]]
+    }
+    private var keyPositions: KeyPositions?
 
     private var baselinePoint: CGPoint?
     private var collectionView: UICollectionView?
@@ -90,10 +102,12 @@ class LongPressOverlayController: NSObject,
     weak var delegate: LongPressOverlayDelegate?
     private let labelFont: UIFont
 
-    init(key: KeyDefinition, page: KeyboardPage, theme: Theme, rows: [[KeyDefinition]]) {
+    init(key: KeyDefinition, page: KeyboardPage, theme: Theme, rows: [[KeyDefinition]],
+         pressedKeyColumn: Int? = nil) {
         self.key = key
         self.theme = theme
         self.rows = rows
+        self.pressedKeyColumn = pressedKeyColumn
         switch page {
         case .normal:
             labelFont = theme.popupLongpressLowerKeyFont
@@ -218,6 +232,13 @@ class LongPressOverlayController: NSObject,
         guard let wholeView = superView else { return }
         guard let collectionView = self.collectionView else { return }
 
+        if let pressedKeyColumn = pressedKeyColumn {
+            let touch = wholeView.convert(point, to: collectionView)
+            selectedKey = nearestKey(to: touch, pressedKeyColumn: pressedKeyColumn, cellSize: cellSize,
+                                     in: collectionView)
+            return
+        }
+
         let point = longPressTouchPoint(at: point, cellSize: cellSize, view: collectionView, parentView: wholeView)
 
         if let indexPath = collectionView.indexPathForItem(at: point) {
@@ -230,6 +251,47 @@ class LongPressOverlayController: NSObject,
 //                delegate?.longpressDidCancel()
 //            }
         }
+    }
+
+    /// The key nearest the finger, for keys arranged around the pressed key. The finger starts on the pressed key's
+    /// option, and the nearest key stays selected while it's within a key's size of them.
+    private func nearestKey(to touch: CGPoint, pressedKeyColumn: Int, cellSize: CGSize,
+                            in collectionView: UICollectionView) -> KeyDefinition? {
+        // The keys don't move while the popup is up, so find them once.
+        let positions = keyPositions
+            ?? makeKeyPositions(firstTouch: touch, pressedKeyColumn: pressedKeyColumn, in: collectionView)
+        keyPositions = positions
+
+        let point = CGPoint(x: touch.x + positions.touchOffset.x, y: touch.y + positions.touchOffset.y)
+        let reach = collectionView.bounds.insetBy(dx: -cellSize.width, dy: -cellSize.height)
+        guard reach.contains(point) else { return nil }
+
+        let row = indexOfNearest(to: point.y, in: positions.rowCentres)
+        let column = indexOfNearest(to: point.x, in: positions.keyCentres[row])
+        return rows[row][column]
+    }
+
+    private func makeKeyPositions(firstTouch: CGPoint, pressedKeyColumn: Int,
+                                  in collectionView: UICollectionView) -> KeyPositions {
+        // The popup has only just been shown, so lay it out first: without that the keys have no positions yet.
+        collectionView.superview?.layoutIfNeeded()
+        collectionView.layoutIfNeeded()
+
+        func centre(row: Int, column: Int) -> CGPoint {
+            let indexPath = IndexPath(row: column, section: row)
+            return collectionView.layoutAttributesForItem(at: indexPath)?.center ?? .zero
+        }
+        let rowCentres = rows.indices.map { centre(row: $0, column: 0).y }
+        let keyCentres = rows.indices.map { row in rows[row].indices.map { centre(row: row, column: $0).x } }
+
+        let pressedKey = centre(row: rows.count - 1, column: pressedKeyColumn)
+        let offset = CGPoint(x: pressedKey.x - firstTouch.x, y: pressedKey.y - firstTouch.y)
+        return KeyPositions(touchOffset: offset, rowCentres: rowCentres, keyCentres: keyCentres)
+    }
+
+    /// The index of the value in `values` nearest `target`.
+    private func indexOfNearest(to target: CGFloat, in values: [CGFloat]) -> Int {
+        return values.indices.min { abs(values[$0] - target) < abs(values[$1] - target) } ?? 0
     }
 
     func numberOfSections(in _: UICollectionView) -> Int {
@@ -363,10 +425,41 @@ class LongPressOverlayController: NSObject,
 
 /// How long-press keys are arranged in rows.
 enum LongpressRows {
-    /// The keys in order, split into two rows, top first, when there are more than fit in one.
+    /// The iOS 18 arrangement: the keys in order, split into two rows, top first, when there are more than fit in one.
     static func split<Key>(_ keys: [Key], perRow: Int) -> [[Key]] {
         guard keys.count > perRow else { return [keys] }
         let topCount = Int(ceil(Double(keys.count) / 2.0))
         return [Array(keys[..<topCount]), Array(keys[topCount...])]
+    }
+
+    /// The iOS 26 arrangement, as the system keyboard does it: the pressed key's own option, first in `keys`, sits over
+    /// the key, and the other keys run from it towards the wider side of the keyboard, nearest first. Those that don't
+    /// fit on that side continue on the other. With more than `perRow` keys, the row with the pressed key's option is
+    /// at the bottom, next to the key, and the rest go in a row above.
+    /// - Parameters:
+    ///   - area: The horizontal extent the popup must stay inside.
+    ///   - sidePadding: The space between the popup's sides and its keys.
+    /// - Returns: The rows, top first, and the column of the pressed key's option in the bottom row.
+    static func aroundKey<Key>(_ keys: [Key], perRow: Int, keyCentre: CGFloat, area: ClosedRange<CGFloat>,
+                               cellWidth: CGFloat, sidePadding: CGFloat) -> (rows: [[Key]], pressedKeyColumn: Int) {
+        guard let pressed = keys.first else { return ([], 0) }
+        let halves = split(keys, perRow: perRow)
+        let restOfBottomRow = Array(halves[0].dropFirst())
+        let topRow = halves.count > 1 ? halves[1] : []
+
+        // A key in the middle, as g is, runs right like the system keyboard's.
+        let roundingTolerance: CGFloat = 0.5
+        let towardsRight = keyCentre <= (area.lowerBound + area.upperBound) / 2 + roundingTolerance
+        let room = towardsRight
+            ? area.upperBound - sidePadding - (keyCentre + cellWidth / 2)
+            : (keyCentre - cellWidth / 2) - sidePadding - area.lowerBound
+        let fitting = max(0, Int((room / cellWidth).rounded(.down)))
+        let near = Array(restOfBottomRow.prefix(fitting))
+        let far = Array(restOfBottomRow.dropFirst(fitting))
+
+        let (before, after) = towardsRight ? (far, near) : (near, far)
+        let bottomRow = before.reversed() + [pressed] + after
+        let rows = topRow.isEmpty ? [bottomRow] : [towardsRight ? topRow : topRow.reversed(), bottomRow]
+        return (rows, before.count)
     }
 }

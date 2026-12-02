@@ -283,7 +283,33 @@ final internal class KeyboardView: UIView,
         let columns = CGFloat(controller.rows.map(\.count).max() ?? 0)
         let rowCount = CGFloat(controller.rows.count)
         let size = CGSize(width: cell.width * columns, height: cell.height * rowCount)
-        popup.show(contentView, size: size)
+        let pressedKeyCentre = controller.pressedKeyColumn.map { (CGFloat($0) + 0.5) * cell.width }
+        popup.show(contentView, size: size, pressedKeyCentre: pressedKeyCentre)
+    }
+
+    /// Arranges long-press keys, the pressed key's own option first, in rows as the theme's popups show them.
+    private func makeLongpressController(for key: KeyDefinition, keys: [KeyDefinition],
+                                         at indexPath: IndexPath) -> LongPressOverlayController {
+        let perRow = theme.popupLongpressKeysPerRow
+        guard case let .floating(metrics) = theme.popupStyle,
+              let keyCell = collectionView.layoutAttributesForItem(at: indexPath) else {
+            return LongPressOverlayController(key: key, page: page, theme: theme,
+                                              rows: LongpressRows.split(keys, perRow: perRow))
+        }
+        // The layout may list the pressed key's letter anywhere among its long-press keys; its option goes over the key.
+        // A layout that leaves the letter out gets its first long-press key there instead.
+        var keys = keys
+        if let pressed = key.type.inputText,
+           let index = keys.firstIndex(where: { $0.type.inputText == pressed }) {
+            keys.insert(keys.remove(at: index), at: 0)
+        }
+        let keyFrame = collectionView.convert(keyCell.frame, to: self)
+        let area = superview.map { $0.convert($0.bounds, to: self) } ?? bounds
+        let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: keyFrame.midX,
+                                                  area: area.minX...area.maxX, cellWidth: longpressKeySize().width,
+                                                  sidePadding: metrics.longpressPadding.left)
+        return LongPressOverlayController(key: key, page: page, theme: theme, rows: arrangement.rows,
+                                          pressedKeyColumn: arrangement.pressedKeyColumn)
     }
 
     func longpressDidCancel() {
@@ -608,8 +634,7 @@ final internal class KeyboardView: UIView,
                     longpressGestureRecognizer.state == .began else {
                         break
                 }
-                let rows = LongpressRows.split(longpressValues, perRow: theme.popupLongpressKeysPerRow)
-                let longpressController = LongPressOverlayController(key: key, page: page, theme: theme, rows: rows)
+                let longpressController = makeLongpressController(for: key, keys: longpressValues, at: indexPath)
                 longpressController.delegate = self
 
                 self.longpressController = longpressController

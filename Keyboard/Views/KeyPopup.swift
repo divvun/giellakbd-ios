@@ -10,5 +10,12 @@ protocol KeyPopup: UIView {
 
     /// Shows `content` in the popup, replacing what it showed before. `size` is the size the content needs, such as
     /// the long-press keys'; without one the popup gives the content its usual size for a magnified letter.
-    func show(_ content: UIView, size: CGSize?)
+    /// `pressedKeyCentre` is the x position in `content` of the pressed key's option, to place over the key.
+    func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?)
+}
+
+extension KeyPopup {
+    func show(_ content: UIView, size: CGSize?) {
+        show(content, size: size, pressedKeyCentre: nil)
+    }
 }

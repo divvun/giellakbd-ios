@@ -75,6 +75,19 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertGreaterThan(sut.maxY, q.minY)
     }
 
+    func test_longpressKeys_putThePressedKeysOptionOverTheKey() {
+        let g = key(x: 184.25)
+        let sut = FloatingPopupLayout.frame(over: g, within: area, contentSize: CGSize(width: 112.5, height: 47.7),
+                                            pressedKeyCentre: 18.75, metrics: portrait)
+        XCTAssertEqual(sut.minX + portrait.longpressPadding.left + 18.75, g.midX, accuracy: 0.001)
+    }
+
+    func test_longpressKeys_putThePressedKeysOptionOverTheKey_untilTheyReachTheEdge() {
+        let sut = FloatingPopupLayout.frame(over: key(x: 365.5), within: area, contentSize: CGSize(width: 112.5, height: 47.7),
+                                            pressedKeyCentre: 18.75, metrics: portrait)
+        XCTAssertEqual(sut.maxX, 402, accuracy: 0.001)
+    }
+
     func test_longpressPanel_isTheSystemKeyboardsSize() {
         // The system keyboard's panel for g, ğ and ġ is 130.3 × 67.7 pt.
         let cell = portrait.longpressCellSize(keyPitch: 39.5, rowCount: 1)
@@ -117,9 +130,48 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertNotNil(delegate.selectedKey)
     }
 
-    // MARK: - Splitting long-press keys into rows
+    // MARK: - Arranging long-press keys
 
-    func test_longpressKeys_splitIntoTwoRows_whenThereAreMoreThanFitInOne() {
+    private func arrange(_ keys: [String], keyCentre: CGFloat, perRow: Int = 10) -> ([[String]], Int) {
+        let result = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: keyCentre, area: 0...402,
+                                             cellWidth: 37.5, sidePadding: 9)
+        return (result.rows, result.pressedKeyColumn)
+    }
+
+    func test_arrangement_runsRight_fromAKeyLeftOfCentre() {
+        let (rows, column) = arrange(["g", "ğ", "ġ"], keyCentre: 201)
+        XCTAssertEqual(rows, [["g", "ğ", "ġ"]])
+        XCTAssertEqual(column, 0)
+    }
+
+    func test_arrangement_runsLeft_fromAKeyRightOfCentre() {
+        let (rows, column) = arrange(["l", "ł", "ļ", "ľ"], keyCentre: 359)
+        XCTAssertEqual(rows, [["ľ", "ļ", "ł", "l"]])
+        XCTAssertEqual(column, 3)
+    }
+
+    func test_arrangement_continuesOnTheOtherSide_whenTheKeysDontFit() {
+        // As the system keyboard's e: seven alternates fit to its right, the other two go to its left.
+        let (rows, column) = arrange(["e", "1", "2", "3", "4", "5", "6", "7", "8", "9"], keyCentre: 102.25)
+        XCTAssertEqual(rows, [["9", "8", "e", "1", "2", "3", "4", "5", "6", "7"]])
+        XCTAssertEqual(column, 2)
+    }
+
+    func test_arrangement_putsThePressedKeysRowAtTheBottom_whenThereAreTwo() {
+        let keys = ["a", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]
+        let (rows, column) = arrange(keys, keyCentre: 43)
+        XCTAssertEqual(rows, [["6", "7", "8", "9", "10", "11"], ["a", "1", "2", "3", "4", "5"]])
+        XCTAssertEqual(column, 0)
+    }
+
+    func test_arrangement_mirrorsBothRows_fromAKeyRightOfCentre() {
+        let keys = ["l", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+        let (rows, column) = arrange(keys, keyCentre: 359)
+        XCTAssertEqual(rows, [["10", "9", "8", "7", "6"], ["5", "4", "3", "2", "1", "l"]])
+        XCTAssertEqual(column, 5)
+    }
+
+    func test_iOS18Arrangement_splitsInOrder_topRowFirst() {
         XCTAssertEqual(LongpressRows.split(["a", "b", "c"], perRow: 10), [["a", "b", "c"]])
         XCTAssertEqual(LongpressRows.split(Array("abcde").map(String.init), perRow: 4), [["a", "b", "c"], ["d", "e"]])
     }
