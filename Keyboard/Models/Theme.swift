@@ -528,9 +528,10 @@ struct ThemeFactory {
             ? UIColor(hue: 0.595, saturation: 0.04, brightness: 0.65, alpha: 1.0)
             : .clear
 
+        // iOS 26: the system keyboard's pressed key, measured in light mode.
         let activeKeyColor = design == .iOS18
             ? blueLegacy
-            : UIColor(r: 231, g: 232, b: 236)
+            : UIColor(r: 218, g: 219, b: 222)
         
         // iOS 26 highlights the long-press key under the finger in grey, the pressed key's colour, with black text.
         let longPressActive = design == .iOS18
