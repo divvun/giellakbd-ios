@@ -79,7 +79,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         let g = key(x: 184.25)
         let sut = FloatingPopupLayout.frame(over: g, within: area, contentSize: CGSize(width: 112.5, height: 47.7),
                                             pressedKeyCentre: 18.75, metrics: portrait)
-        XCTAssertEqual(sut.minX + 9 + 18.75, g.midX, accuracy: 0.001)
+        XCTAssertEqual(sut.minX + portrait.longpressPadding.left + 18.75, g.midX, accuracy: 0.001)
     }
 
     func test_longpressKeys_putThePressedKeysOptionOverTheKey_untilTheyReachTheEdge() {
@@ -171,7 +171,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(column, 5)
     }
 
-    func test_iOS18Arrangement_isUnchanged() {
+    func test_iOS18Arrangement_splitsInOrder_topRowFirst() {
         XCTAssertEqual(LongpressRows.split(["a", "b", "c"], perRow: 10), [["a", "b", "c"]])
         XCTAssertEqual(LongpressRows.split(Array("abcde").map(String.init), perRow: 4), [["a", "b", "c"], ["d", "e"]])
     }
