@@ -297,6 +297,7 @@ final internal class KeyboardView: UIView,
                                               rows: LongpressRows.split(keys, perRow: perRow))
         }
         // The layout may list the pressed key's letter anywhere among its long-press keys; its option goes over the key.
+        // A layout that leaves the letter out gets its first long-press key there instead.
         var keys = keys
         if let pressed = key.type.inputText,
            let index = keys.firstIndex(where: { $0.type.inputText == pressed }) {
