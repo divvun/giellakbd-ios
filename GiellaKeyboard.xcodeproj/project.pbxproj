@@ -70,7 +70,6 @@
 		C0FFEE0000000000000000A2 /* KeyboardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A1 /* KeyboardViewTests.swift */; };
 		C0FFEE0000000000000000B2 /* SpellBannerViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000B1 /* SpellBannerViewTests.swift */; };
 		C0FFEE0000000000000000C2 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000C1 /* ThemeTests.swift */; };
-		C0FFEE000000000000000106 /* FloatingKeyPopupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */; };
 		C0FFEE0000000000000000D2 /* SpellBannerSuggestionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000D1 /* SpellBannerSuggestionsTests.swift */; };
 		C0FFEE0000000000000000E2 /* KeyViewShadowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000E1 /* KeyViewShadowTests.swift */; };
 		C0FFEE0000000000000000F2 /* FolderWatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000F1 /* FolderWatcherTests.swift */; };
@@ -80,6 +79,9 @@
 		C0FFEE0000000000000000J2 /* KeyViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000J1 /* KeyViewTests.swift */; };
 		C0FFEE0000000000000000K2 /* ScrollEdgeEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000K1 /* ScrollEdgeEffectTests.swift */; };
 		C0FFEE0000000000000000L2 /* KeyboardDefinitionLoadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000L1 /* KeyboardDefinitionLoadingTests.swift */; };
+		C0FFEE000000000000000102 /* KeyPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000101 /* KeyPopup.swift */; };
+		C0FFEE000000000000000104 /* FloatingKeyPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000103 /* FloatingKeyPopup.swift */; };
+		C0FFEE000000000000000106 /* FloatingKeyPopupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */; };
 		C61829B8254225B100620D6F /* KeyboardLocale+AllLocales.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997021042416DF8C00A81A27 /* KeyboardLocale+AllLocales.swift */; };
 		C63EE0FF2361D86800A1E15A /* MenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C63EE0FE2361D86800A1E15A /* MenuButton.swift */; };
 		C63EE1012362F7E500A1E15A /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = C63EE1002362F7E500A1E15A /* Settings.bundle */; };
@@ -132,8 +134,6 @@
 		FDAF59A722F9CCE100F7C9FC /* KeyDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59A322F9CCE100F7C9FC /* KeyDefinition.swift */; };
 		FDAF59A922F9CCF200F7C9FC /* LongPressController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59A822F9CCF200F7C9FC /* LongPressController.swift */; };
 		FDAF59AF22F9CD0700F7C9FC /* KeyOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59AC22F9CD0700F7C9FC /* KeyOverlayView.swift */; };
-		C0FFEE000000000000000104 /* FloatingKeyPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000103 /* FloatingKeyPopup.swift */; };
-		C0FFEE000000000000000102 /* KeyPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000101 /* KeyPopup.swift */; };
 		FDBD09C52333A56800303152 /* SplitKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBD09C32333A50E00303152 /* SplitKeyboard.swift */; };
 /* End PBXBuildFile section */
 
@@ -258,7 +258,6 @@
 		C0FFEE0000000000000000A1 /* KeyboardViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000B1 /* SpellBannerViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellBannerViewTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000C1 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
-		C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyPopupTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000D1 /* SpellBannerSuggestionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellBannerSuggestionsTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000E1 /* KeyViewShadowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyViewShadowTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000F1 /* FolderWatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderWatcherTests.swift; sourceTree = "<group>"; };
@@ -268,6 +267,9 @@
 		C0FFEE0000000000000000J1 /* KeyViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyViewTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000K1 /* ScrollEdgeEffectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollEdgeEffectTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000L1 /* KeyboardDefinitionLoadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardDefinitionLoadingTests.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000101 /* KeyPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPopup.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000103 /* FloatingKeyPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyPopup.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyPopupTests.swift; sourceTree = "<group>"; };
 		C2E22B38A38E2FF1A8DD92DD /* Pods-HostingApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HostingApp.release.xcconfig"; path = "Target Support Files/Pods-HostingApp/Pods-HostingApp.release.xcconfig"; sourceTree = "<group>"; };
 		C610DA4720D3E40E00C84945 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = HostingApp/fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C61CC29120C8A5C000B213B8 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = HostingApp/sv.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -329,8 +331,6 @@
 		FDAF59AA22F9CD0600F7C9FC /* SpellBannerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpellBannerView.swift; sourceTree = "<group>"; };
 		FDAF59AB22F9CD0600F7C9FC /* KeyboardView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		FDAF59AC22F9CD0700F7C9FC /* KeyOverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyOverlayView.swift; sourceTree = "<group>"; };
-		C0FFEE000000000000000103 /* FloatingKeyPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyPopup.swift; sourceTree = "<group>"; };
-		C0FFEE000000000000000101 /* KeyPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPopup.swift; sourceTree = "<group>"; };
 		FDBD09C32333A50E00303152 /* SplitKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitKeyboard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
