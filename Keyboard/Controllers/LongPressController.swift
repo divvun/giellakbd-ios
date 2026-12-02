@@ -437,31 +437,29 @@ enum LongpressRows {
     /// fit on that side continue on the other. With more than `perRow` keys, the row with the pressed key's option is
     /// at the bottom, next to the key, and the rest go in a row above.
     /// - Parameters:
-    ///   - keyCentre: The pressed key's horizontal centre.
     ///   - area: The horizontal extent the popup must stay inside.
-    ///   - cellWidth: The width of one long-press key.
     ///   - sidePadding: The space between the popup's sides and its keys.
     /// - Returns: The rows, top first, and the column of the pressed key's option in the bottom row.
     static func aroundKey<Key>(_ keys: [Key], perRow: Int, keyCentre: CGFloat, area: ClosedRange<CGFloat>,
                                cellWidth: CGFloat, sidePadding: CGFloat) -> (rows: [[Key]], pressedKeyColumn: Int) {
         guard let pressed = keys.first else { return ([], 0) }
-        // The same split as iOS 18's, but the half with the pressed key's option goes at the bottom.
         let halves = split(keys, perRow: perRow)
-        let alternates = Array(halves[0].dropFirst())
-        let top = halves.count > 1 ? halves[1] : []
+        let restOfBottomRow = Array(halves[0].dropFirst())
+        let topRow = halves.count > 1 ? halves[1] : []
 
-        // A key in the middle, as g is, runs right like the system keyboard's; allow for rounding.
-        let towardsRight = keyCentre <= (area.lowerBound + area.upperBound) / 2 + 0.5
+        // A key in the middle, as g is, runs right like the system keyboard's.
+        let roundingTolerance: CGFloat = 0.5
+        let towardsRight = keyCentre <= (area.lowerBound + area.upperBound) / 2 + roundingTolerance
         let room = towardsRight
             ? area.upperBound - sidePadding - (keyCentre + cellWidth / 2)
             : (keyCentre - cellWidth / 2) - sidePadding - area.lowerBound
         let fitting = max(0, Int((room / cellWidth).rounded(.down)))
-        let near = Array(alternates.prefix(fitting))
-        let far = Array(alternates.dropFirst(fitting))
+        let near = Array(restOfBottomRow.prefix(fitting))
+        let far = Array(restOfBottomRow.dropFirst(fitting))
 
         let (before, after) = towardsRight ? (far, near) : (near, far)
-        let bottom = before.reversed() + [pressed] + after
-        let rows = top.isEmpty ? [bottom] : [towardsRight ? top : top.reversed(), bottom]
+        let bottomRow = before.reversed() + [pressed] + after
+        let rows = topRow.isEmpty ? [bottomRow] : [towardsRight ? topRow : topRow.reversed(), bottomRow]
         return (rows, before.count)
     }
 }
