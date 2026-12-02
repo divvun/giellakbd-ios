@@ -230,7 +230,7 @@ final internal class KeyboardView: UIView,
         keyLabel.translatesAutoresizingMaskIntoConstraints = false
         keyLabelContainerView.addSubview(keyLabel)
         keyLabel.centerIn(superview: keyLabelContainerView)
-        overlay.show(keyLabelContainerView, size: nil, pressedKeyCentre: nil)
+        overlay.show(keyLabelContainerView, size: nil)
 
         superview?.setNeedsLayout()
     }
@@ -276,7 +276,7 @@ final internal class KeyboardView: UIView,
         // HACK: Because uicollectionview's intrinsic size just isn't enough
 
         guard activeKey != nil, let controller = longpressController as? LongPressOverlayController else {
-            popup.show(contentView, size: nil, pressedKeyCentre: nil)
+            popup.show(contentView, size: nil)
             return
         }
         let cell = longpressKeySize()

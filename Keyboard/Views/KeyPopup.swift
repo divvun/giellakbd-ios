@@ -13,3 +13,9 @@ protocol KeyPopup: UIView {
     /// `pressedKeyCentre` is where in the content the pressed key's own option is, for popups that put it over the key.
     func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?)
 }
+
+extension KeyPopup {
+    func show(_ content: UIView, size: CGSize?) {
+        show(content, size: size, pressedKeyCentre: nil)
+    }
+}
