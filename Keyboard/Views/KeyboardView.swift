@@ -292,7 +292,7 @@ final internal class KeyboardView: UIView,
                                          at indexPath: IndexPath) -> LongPressOverlayController {
         let perRow = theme.popupLongpressKeysPerRow
         guard case let .floating(metrics) = theme.popupStyle,
-              let cell = collectionView.cellForItem(at: indexPath) else {
+              let keyCell = collectionView.layoutAttributesForItem(at: indexPath) else {
             return LongPressOverlayController(key: key, page: page, theme: theme,
                                               rows: LongpressRows.split(keys, perRow: perRow))
         }
@@ -303,7 +303,7 @@ final internal class KeyboardView: UIView,
            let index = keys.firstIndex(where: { $0.type.inputText == pressed }) {
             keys.insert(keys.remove(at: index), at: 0)
         }
-        let keyFrame = collectionView.convert(cell.frame, to: self)
+        let keyFrame = collectionView.convert(keyCell.frame, to: self)
         let area = superview.map { $0.convert($0.bounds, to: self) } ?? bounds
         let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: keyFrame.midX,
                                                   area: area.minX...area.maxX, cellWidth: longpressKeySize().width,
