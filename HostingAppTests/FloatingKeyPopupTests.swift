@@ -96,6 +96,18 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(sut.height, 67.67, accuracy: 0.01)
     }
 
+    func test_iPadLongpressPanel_isTheSystemKeyboardsSize() {
+        // The system keyboard's panel for t, þ, ţ and ť is 111 × 73.5 pt, whatever its keys' spacing.
+        let cell = FloatingPopupMetrics.iPad.longpressCellSize(keyPitch: 65, rowCount: 1)
+        let sut = FloatingPopupLayout.frame(over: CGRect(x: 350, y: 200, width: 55, height: 55),
+                                            within: CGRect(x: 0, y: 0, width: 820, height: 400),
+                                            contentSize: CGSize(width: cell.width * 3, height: cell.height),
+                                            metrics: .iPad)
+        XCTAssertEqual(sut.width, 111.5, accuracy: 0.001)
+        XCTAssertEqual(sut.height, 73)
+        XCTAssertEqual(sut.maxY, 197)
+    }
+
     func test_longpressRows_areStackedTightly_whenThereAreTwo() {
         XCTAssertEqual(phoneMetrics.longpressCellSize(keyPitch: 39.5, rowCount: 2), CGSize(width: 37.5, height: 32))
     }
@@ -178,7 +190,7 @@ final class FloatingKeyPopupTests: XCTestCase {
 
     // MARK: - Theme
 
-    func test_theme_floatsPopupsOnIOS26IPhones_only() {
+    func test_theme_floatsPopupsOnIOS26_only() {
         let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
         let iPhoneLandscape = DeviceContext(device: .iPhone17Pro, isLandscape: true)
         let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
@@ -190,7 +202,8 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
-        XCTAssertEqual(style(.iOS26, iPad, pad), .joinedToKey)
+        XCTAssertEqual(style(.iOS26, iPad, pad), .floating(.iPad))
+        XCTAssertEqual(style(.iOS18, iPad, pad), .joinedToKey)
     }
 
     func test_theme_styleLongpressKeysAsTheSystemKeyboard() {
