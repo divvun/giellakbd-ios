@@ -98,14 +98,16 @@ final class FloatingKeyPopupTests: XCTestCase {
 
     func test_iPadLongpressPanel_isTheSystemKeyboardsSize() {
         // The system keyboard's panel for t, þ, ţ and ť is 111 × 73.5 pt, whatever its keys' spacing.
-        let cell = FloatingPopupMetrics.iPad.longpressCellSize(keyPitch: 65, rowCount: 1)
+        let cell = FloatingPopupMetrics.iPad(landscape: false).longpressCellSize(keyPitch: 65, rowCount: 1)
         let sut = FloatingPopupLayout.frame(over: CGRect(x: 350, y: 200, width: 55, height: 55),
                                             within: CGRect(x: 0, y: 0, width: 820, height: 400),
                                             contentSize: CGSize(width: cell.width * 3, height: cell.height),
-                                            metrics: .iPad)
+                                            metrics: .iPad(landscape: false))
         XCTAssertEqual(sut.width, 111.5, accuracy: 0.001)
         XCTAssertEqual(sut.height, 73)
         XCTAssertEqual(sut.maxY, 197)
+        // And 42.5 pt apart in landscape.
+        XCTAssertEqual(FloatingPopupMetrics.iPad(landscape: true).longpressCellSize(keyPitch: 93, rowCount: 1).width, 42.5)
     }
 
     func test_longpressRows_areStackedTightly_whenThereAreTwo() {
@@ -202,7 +204,9 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS18, iPhone, phone), .joinedToKey)
-        XCTAssertEqual(style(.iOS26, iPad, pad), .floating(.iPad))
+        XCTAssertEqual(style(.iOS26, iPad, pad), .floating(.iPad(landscape: false)))
+        XCTAssertEqual(style(.iOS26, DeviceContext(device: .iPadPro11M4, isLandscape: true), pad),
+                       .floating(.iPad(landscape: true)))
         XCTAssertEqual(style(.iOS18, iPad, pad), .joinedToKey)
     }
 

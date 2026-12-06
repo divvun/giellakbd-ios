@@ -182,10 +182,10 @@ struct FloatingPopupMetrics: Equatable {
         longpressHighlightCornerRadius: 8.0
     )
 
-    /// The system keyboard's on an 820 pt-wide iPad running iOS 26: no letter bubbles, and long-press keys 30.5 pt
-    /// apart, however far apart its keys are, and 53 pt tall, with 10 pt around them. Its panel is 3 pt above the key.
-    /// The letter bubble's sizes are the iPhone's, as the iPad shows none.
-    static let iPad = FloatingPopupMetrics(
+    /// The system keyboard's on an 11-inch iPad running iOS 26: no letter bubbles, and long-press keys 30.5 pt apart
+    /// in portrait and 42.5 pt in landscape, where its keys are 65 and 93 pt apart, 53 pt tall, with 10 pt around them.
+    /// Its panel is 3 pt above the key. The letter bubble's sizes are the iPhone's, as the iPad shows none.
+    static func iPad(landscape: Bool) -> FloatingPopupMetrics { FloatingPopupMetrics(
         gapAboveKey: 3.0,
         cornerRadius: iPhone.cornerRadius,
         minimumWidth: iPhone.minimumWidth,
@@ -196,14 +196,14 @@ struct FloatingPopupMetrics: Equatable {
         longpressCornerRadius: 20.0,
         longpressPadding: UIEdgeInsets(top: 10.0, left: 10.0, bottom: 10.0, right: 10.0),
         longpressCellNarrowing: 0,
-        longpressCellWidth: 30.5,
+        longpressCellWidth: landscape ? 42.5 : 30.5,
         longpressCellHeight: 53.0,
         // The system keyboard's two rows are as tall as its single one, 19.5 pt apart, and rise above the keyboard,
         // which an extension can't do. Stacked in proportion to the iPhone's, over the top row they cover a little
         // over half its keys.
         longpressStackedCellHeight: 36.0,
         longpressHighlightCornerRadius: 10.0
-    )
+    ) }
 }
 
 // MARK: - Theme Factory
@@ -366,7 +366,7 @@ struct ThemeFactory {
             popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
             sfSymbolConfiguration: sfSymbolConfiguration,
             // The iPad layout has no typing popups, only long-press ones.
-            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad)
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
         )
     }
 
