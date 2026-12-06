@@ -144,8 +144,10 @@ struct FloatingPopupMetrics: Equatable {
     /// The panel of long-press keys: its corner radius and the space around its keys.
     let longpressCornerRadius: CGFloat
     let longpressPadding: UIEdgeInsets
-    /// A long-press key is `longpressCellNarrowing` narrower than the space between the keyboard's keys.
+    /// A long-press key is `longpressCellNarrowing` narrower than the space between the keyboard's keys, or
+    /// `longpressCellWidth` wide whatever their spacing.
     let longpressCellNarrowing: CGFloat
+    var longpressCellWidth: CGFloat?
     /// A long-press key's height in a single row, and in each of two rows.
     let longpressCellHeight: CGFloat
     let longpressStackedCellHeight: CGFloat
@@ -153,7 +155,7 @@ struct FloatingPopupMetrics: Equatable {
 
     /// The size of one long-press key, for a keyboard whose keys are `keyPitch` apart.
     func longpressCellSize(keyPitch: CGFloat, rowCount: Int) -> CGSize {
-        CGSize(width: keyPitch - longpressCellNarrowing,
+        CGSize(width: longpressCellWidth ?? keyPitch - longpressCellNarrowing,
                height: rowCount > 1 ? longpressStackedCellHeight : longpressCellHeight)
     }
 
@@ -179,6 +181,29 @@ struct FloatingPopupMetrics: Equatable {
         longpressStackedCellHeight: 32.0,
         longpressHighlightCornerRadius: 8.0
     )
+
+    /// The system keyboard's on an 11-inch iPad running iOS 26: no letter bubbles, and long-press keys 30.5 pt apart
+    /// in portrait and 42.5 pt in landscape, where its keys are 65 and 93 pt apart, 53 pt tall, with 10 pt around them.
+    /// Its panel is 3 pt above the key. The letter bubble's sizes are the iPhone's, as the iPad shows none.
+    static func iPad(landscape: Bool) -> FloatingPopupMetrics { FloatingPopupMetrics(
+        gapAboveKey: 3.0,
+        cornerRadius: iPhone.cornerRadius,
+        minimumWidth: iPhone.minimumWidth,
+        widthBeyondKey: iPhone.widthBeyondKey,
+        height: iPhone.height,
+        minimumHeight: iPhone.minimumHeight,
+        // Concentric with the highlights' 10 pt corners, 10 pt in from the panel's edges.
+        longpressCornerRadius: 20.0,
+        longpressPadding: UIEdgeInsets(top: 10.0, left: 10.0, bottom: 10.0, right: 10.0),
+        longpressCellNarrowing: 0,
+        longpressCellWidth: landscape ? 42.5 : 30.5,
+        longpressCellHeight: 53.0,
+        // The system keyboard's two rows are as tall as its single one, 19.5 pt apart, and rise above the keyboard,
+        // which an extension can't do. Stacked in proportion to the iPhone's, over the top row they cover a little
+        // over half its keys.
+        longpressStackedCellHeight: 36.0,
+        longpressHighlightCornerRadius: 10.0
+    ) }
 }
 
 // MARK: - Theme Factory
@@ -337,10 +362,11 @@ struct ThemeFactory {
             keyHorizontalMargin: keyHorizontalMargin,
             altLabelTop: altLabelTop,
             altLabelBottom: altLabelBottom,
-            popupLongpressKeysPerRow: 4,
+            // The system keyboard's iOS 26 long press shows up to 5 keys in a row.
+            popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
             sfSymbolConfiguration: sfSymbolConfiguration,
-            // The iPad layout has no typing popups, and its long-press popups haven't been measured on iOS 26.
-            popupStyle: .joinedToKey
+            // The iPad layout has no typing popups, only long-press ones.
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
         )
     }
 
@@ -477,10 +503,10 @@ struct ThemeFactory {
         // iOS 26: the popup is translucent like the keys, but more opaque, so it follows the backdrop as they do. The
         // system keyboard's is about 100 over a white page, where the keys are 87 and the background 55, and about 75
         // over a black one. Its popup hides the keys under it; ours does by masking them (see FloatingKeyPopup). The
-        // iPad still draws the iOS 18 popup joined to its key, which needs to be opaque.
+        // iPad's long press is about the same: 73 over a black page's 30 background, where ours gives 82.
         let popup = design == .iOS18
             ? UIColor(r: 109, g: 109, b: 109)
-            : device.isPad ? UIColor(r: 83, g: 83, b: 83) : UIColor(r: 188, g: 188, b: 188, a: 0.33)
+            : UIColor(r: 188, g: 188, b: 188, a: 0.33)
 
         // iOS 26: a pressed key lightens, from 58 to 93 over a background of 28 in the system keyboard, so it lifts about
         // twice as far from the background as an unpressed key.
@@ -489,10 +515,10 @@ struct ThemeFactory {
             : UIColor(r: 188, g: 188, b: 188, a: 0.5)
 
         // iOS 26: a faint, slightly blue lightening of the popup, (106, 106, 109) over the system keyboard's 97 panel
-        // on a white page, with white text. The iPad's long press isn't measured on iOS 26 and keeps the blue.
+        // on a white page, with white text. The iPad's is about twice as light, 24 over its panel on a black page.
         let longPressActive = design == .iOS18
             ? blueLegacy
-            : device.isPad ? UIColor(r: 0, g: 145, b: 255) : UIColor(r: 188, g: 188, b: 220, a: 0.1)
+            : UIColor(r: 188, g: 188, b: 220, a: device.isPad ? 0.2 : 0.1)
 
         return Colors(
             regularKey: regularKey,
@@ -540,15 +566,15 @@ struct ThemeFactory {
         // iOS 26: the popup is translucent, as in dark mode, so it greys over a dark page. The system keyboard's is 253
         // over a white page and 230 over a black one, where the keyboard's background behind ours is 223 and 190. It
         // follows the page itself, which ours can't see, so no fill matches both: white at 80% gives 249 and 240. The
-        // iPad still draws the iOS 18 popup joined to its key, which needs to be opaque.
-        let popup = design == .iOS26 && !device.isPad ? UIColor(white: 1, alpha: 0.8) : .white
+        // iPad's long press is the same, 253 over a white page.
+        let popup = design == .iOS26 ? UIColor(white: 1, alpha: 0.8) : .white
 
         // iOS 26 highlights the long-press key under the finger in light grey with black text: (226, 226, 229) over a
         // white page and 202 over a black one. A faint, slightly blue darkening of the translucent popup follows the
-        // page as it does, giving about (226, 226, 229) and 218.
+        // page as it does, giving about (226, 226, 229) and 218. The iPad's is the same over a white page.
         let longPressActive = design == .iOS18
             ? blueLegacy
-            : device.isPad ? UIColor(r: 228, g: 228, b: 231) : UIColor(r: 0, g: 0, b: 30, a: 0.09)
+            : UIColor(r: 0, g: 0, b: 30, a: 0.09)
 
         return Colors(
             regularKey: .white,

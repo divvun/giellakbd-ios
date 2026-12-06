@@ -357,9 +357,19 @@ class LongPressOverlayController: NSObject,
 
     func collectionView(_ collectionView: UICollectionView,
                         layout _: UICollectionViewLayout,
-                        insetForSectionAt _: Int) -> UIEdgeInsets {
+                        insetForSectionAt section: Int) -> UIEdgeInsets {
         let cellSize = delegate?.longpressKeySize() ?? CGSize(width: 20.0, height: 30.0)
         let cellWidth = cellSize.width
+
+        if pressedKeyColumn != nil {
+            // Keys arranged around the pressed key: a shorter row is centred over the longer one, as the system
+            // keyboard's is, rather than leaving its gap at one end. Inset on both sides, or the layout spreads the row
+            // across the width.
+            let longest = rows.map(\.count).max() ?? 0
+            let inset = CGFloat(longest - rows[section].count) * cellWidth / 2
+            return UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
+        }
+
         let numberOfCells = CGFloat(rows.joined().count)
 
         guard numberOfCells <= 1 else { return .zero }
