@@ -144,6 +144,33 @@ final class FloatingKeyPopupTests: XCTestCase {
         XCTAssertNotNil(delegate.selectedKey)
     }
 
+    func test_aShorterRowOfLongpressKeys_isCentredOverTheLongerOne() {
+        // As the system keyboard's are: ı ī ĩ į over ǐ î ì í ï, half a key in from each side.
+        let keyboard = UIView(frame: area)
+        let cellSize = CGSize(width: 30, height: 36)
+        var keys: UICollectionView?
+        let delegate = LongpressDelegateSpy(frameOfReference: keyboard.bounds, cellSize: cellSize) { view in
+            let panel = UIView(frame: CGRect(x: 100, y: 0, width: cellSize.width * 5, height: cellSize.height * 2))
+            keyboard.addSubview(panel)
+            panel.addSubview(view)
+            view.fill(superview: panel)
+            keys = view as? UICollectionView
+        }
+        let options = (0..<9).map { KeyDefinition(type: .input(key: String($0), alternate: nil)) }
+        let sut = LongPressOverlayController(key: options[0], page: .normal, theme: iOS26Theme,
+                                             rows: [Array(options[5...]), Array(options[..<5])], pressedKeyColumn: 2)
+        sut.delegate = delegate
+
+        sut.touchesBegan(CGPoint(x: 175, y: 60))
+        keyboard.layoutIfNeeded()
+        keys?.layoutIfNeeded()
+
+        let top = (0..<4).compactMap { keys?.layoutAttributesForItem(at: IndexPath(row: $0, section: 0))?.center.x }
+        let bottom = (0..<5).compactMap { keys?.layoutAttributesForItem(at: IndexPath(row: $0, section: 1))?.center.x }
+        XCTAssertEqual(top, [30, 60, 90, 120])
+        XCTAssertEqual(bottom, [15, 45, 75, 105, 135])
+    }
+
     // MARK: - Arranging long-press keys
 
     private func arrange(_ keys: [String], keyCentre: CGFloat, perRow: Int = 10) -> ([[String]], Int) {
