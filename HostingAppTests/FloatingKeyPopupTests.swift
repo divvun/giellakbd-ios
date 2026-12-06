@@ -199,7 +199,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phone)
         XCTAssertEqual(iOS26.popupLongpressLowerKeyFont, UIFont.systemFont(ofSize: 22))
         XCTAssertEqual(iOS26.popupLongpressCapitalKeyFont, UIFont.systemFont(ofSize: 21))
-        XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 220, g: 219, b: 222))
+        XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 228, g: 228, b: 231))
         XCTAssertEqual(iOS26.longPressActiveTextColor, .black)
 
         let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone, traits: phone)
