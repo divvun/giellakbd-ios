@@ -21,13 +21,15 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         isUserInteractionEnabled = false
         backgroundColor = theme.popupColor
         layer.cornerRadius = metrics.cornerRadius
-        // A faint, wide shadow, estimated from the system keyboard in light mode. A translucent popup (dark mode)
-        // has none: the system keyboard's shows none, and it would darken the popup from behind.
+        // A faint, wide shadow, a little lower than the popup, fitted to the system keyboard's in light mode: about 10
+        // levels deep just below its edge over the keyboard's background, 7 above it over a white page, and gone by
+        // 25 pt out. A translucent popup (dark mode) has none: the system keyboard's shows none, and it would darken
+        // the popup from behind.
         if theme.popupColor.cgColor.alpha == 1 {
             layer.shadowColor = UIColor.black.cgColor
-            layer.shadowOpacity = 0.08
-            layer.shadowRadius = 10.0
-            layer.shadowOffset = .zero
+            layer.shadowOpacity = 0.075
+            layer.shadowRadius = 15.0
+            layer.shadowOffset = CGSize(width: 0, height: 4)
         }
 
         addSubview(contentView)
