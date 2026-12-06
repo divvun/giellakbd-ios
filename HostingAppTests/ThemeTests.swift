@@ -44,6 +44,17 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func test_keyLetters_areSmallerInLandscape_onIOS26IPhones() {
+        let phone = UITraitCollection(userInterfaceIdiom: .phone)
+        func font(_ design: KeyboardDesign, landscape: Bool) -> UIFont {
+            ThemeFactory.make(appearance: .light, design: design,
+                              device: DeviceContext(device: .iPhone17Pro, isLandscape: landscape), traits: phone).lowerKeyFont
+        }
+        XCTAssertEqual(font(.iOS26, landscape: false).pointSize, 25)
+        XCTAssertEqual(font(.iOS26, landscape: true).pointSize, 22)
+        XCTAssertEqual(font(.iOS18, landscape: true).pointSize, 25)
+    }
+
     func test_popupFonts_areTheSameInLightAndDark() {
         let cases: [(String, DeviceContext, UITraitCollection)] = [
             ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits),
