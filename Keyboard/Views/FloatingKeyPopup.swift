@@ -9,20 +9,33 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     /// The long-press keys' size, or `nil` while the popup shows a magnified letter.
     private var contentSize: CGSize?
     private var pressedKeyCentre: CGFloat?
+    /// The keys and banner, which a translucent popup hides beneath it.
+    private let viewsBeneath: [UIView]
+    /// The shadow, drawn only outside the popup so it never darkens a translucent one from behind.
+    private let shadowLayer = CALayer()
+    private let shadowMask = CAShapeLayer()
 
-    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics) {
+    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics, hiding viewsBeneath: [UIView] = []) {
         self.pressedKey = pressedKey
         self.metrics = metrics
+        self.viewsBeneath = viewsBeneath
         super.init(frame: .zero)
 
         isUserInteractionEnabled = false
         backgroundColor = theme.popupColor
         layer.cornerRadius = metrics.cornerRadius
-        // A faint, wide shadow, estimated from the system keyboard in light mode.
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.08
-        layer.shadowRadius = 10.0
-        layer.shadowOffset = .zero
+        // A faint, wide shadow, a little lower than the popup, fitted to the system keyboard's in light mode: about 10
+        // levels deep just below its edge over the keyboard's background, 7 above it over a white page, and gone by
+        // 25 pt out. The system keyboard shows none in dark mode.
+        if theme.appearance == .light {
+            shadowLayer.shadowColor = UIColor.black.cgColor
+            shadowLayer.shadowOpacity = 0.075
+            shadowLayer.shadowRadius = 15.0
+            shadowLayer.shadowOffset = CGSize(width: 0, height: 4)
+            shadowMask.fillRule = .evenOdd
+            shadowLayer.mask = shadowMask
+            layer.addSublayer(shadowLayer)
+        }
 
         addSubview(contentView)
     }
@@ -34,6 +47,13 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     func attach(within area: UIView) {
         self.area = area
         updateFrame()
+    }
+
+    override func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        if newSuperview == nil {
+            viewsBeneath.forEach { $0.layer.mask = nil }
+        }
     }
 
     func show(_ content: UIView, size: CGSize?, pressedKeyCentre: CGFloat?) {
@@ -50,7 +70,16 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         let allowed = area.convert(area.bounds, to: superview)
         frame = FloatingPopupLayout.frame(over: pressedKey.key, within: allowed, contentSize: contentSize,
                                           pressedKeyCentre: pressedKeyCentre, metrics: metrics)
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        let shape = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shadowLayer.frame = bounds
+        shadowLayer.shadowPath = shape.cgPath
+        let outside = UIBezierPath(rect: bounds.insetBy(dx: -100, dy: -100))
+        outside.append(shape)
+        shadowMask.path = outside.cgPath
+        CATransaction.commit()
+        hideViewsBeneath()
         if contentSize == nil {
             contentView.frame = bounds
         } else {
@@ -60,6 +89,25 @@ final class FloatingKeyPopup: UIView, KeyPopup {
             var keysFrame = bounds.inset(by: metrics.longpressPadding)
             keysFrame.size.width += 1
             contentView.frame = keysFrame
+        }
+    }
+}
+
+// MARK: - Hiding what's beneath
+
+extension FloatingKeyPopup {
+    /// A translucent popup, like the system keyboard's in dark mode, shows the keyboard's backdrop through it as the
+    /// keys do, but not the keys or banner under it. So they're masked around it while it's up.
+    fileprivate func hideViewsBeneath() {
+        guard backgroundColor?.cgColor.alpha ?? 1 < 1 else { return }
+        for view in viewsBeneath {
+            // Everything the view draws, however far beyond its bounds, except the popup's shape.
+            let path = UIBezierPath(rect: view.bounds.insetBy(dx: -10_000, dy: -10_000))
+            path.append(UIBezierPath(roundedRect: convert(bounds, to: view), cornerRadius: layer.cornerRadius))
+            let mask = CAShapeLayer()
+            mask.fillRule = .evenOdd
+            mask.path = path.cgPath
+            view.layer.mask = mask
         }
     }
 }

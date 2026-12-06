@@ -84,8 +84,8 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     func test_pressingAKey_showsAFloatingPopupJustAboveIt_onIOS26() throws {
-        // The bottom row's "z", with room above it.
-        let indexPath = IndexPath(row: 1, section: 2)
+        // The middle row's "a", with room above it and away from the edges.
+        let indexPath = IndexPath(row: 1, section: 1)
         try press(indexPath, design: .iOS26)
         let popup = try XCTUnwrap(sut.overlays.values.first)
         let key = keyFrame(at: indexPath)
@@ -126,6 +126,44 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertTrue(sut.overlays.isEmpty, "while over the key")
         sut.activeKey = nil
         XCTAssertTrue(sut.overlays.isEmpty, "after letting go")
+    }
+
+    func test_aTranslucentPopup_hidesTheKeysAndBannerUnderIt_untilItGoes() throws {
+        // Dark mode's popup is translucent, so the keys, and the banner beside the keyboard, must not draw under it.
+        let banner = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 40))
+        window.addSubview(banner)
+        let indexPath = IndexPath(row: 1, section: 2)
+        try press(indexPath, theme: iPhoneTheme(.iOS26, appearance: .dark))
+        XCTAssertNotNil(banner.layer.mask)
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let mask = try XCTUnwrap(collectionView.layer.mask as? CAShapeLayer)
+        let path = try XCTUnwrap(mask.path)
+        let inPopup = popup.convert(CGPoint(x: popup.bounds.midX, y: popup.bounds.midY), to: collectionView)
+        XCTAssertFalse(path.contains(inPopup, using: .evenOdd), "under the popup")
+        let key = keyFrame(at: indexPath)
+        XCTAssertTrue(path.contains(CGPoint(x: key.midX, y: key.midY), using: .evenOdd), "the pressed key")
+
+        sut.popupShownAt = CACurrentMediaTime() - 1
+        sut.activeKey = nil
+        XCTAssertNil(collectionView.layer.mask)
+        XCTAssertNil(banner.layer.mask)
+    }
+
+    func test_aLightPopupsShadow_staysOutsideIt() throws {
+        // The popup is translucent, so a shadow drawn under it would darken it.
+        try press(IndexPath(row: 1, section: 2), design: .iOS26)
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let shadow = try XCTUnwrap(popup.layer.sublayers?.first { $0.shadowOpacity > 0 })
+        let path = try XCTUnwrap((shadow.mask as? CAShapeLayer)?.path)
+        XCTAssertFalse(path.contains(CGPoint(x: popup.bounds.midX, y: popup.bounds.midY), using: .evenOdd), "inside")
+        XCTAssertTrue(path.contains(CGPoint(x: popup.bounds.midX, y: popup.bounds.maxY + 5), using: .evenOdd), "below")
+    }
+
+    func test_aDarkPopup_hasNoShadow() throws {
+        try press(IndexPath(row: 1, section: 2), theme: iPhoneTheme(.iOS26, appearance: .dark))
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        XCTAssertEqual(popup.layer.shadowOpacity, 0)
+        XCTAssertFalse(popup.layer.sublayers?.contains { $0.shadowOpacity > 0 } ?? false)
     }
 
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
@@ -387,8 +425,8 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     /// A light theme for an iPhone 17 Pro in portrait.
-    private func iPhoneTheme(_ design: KeyboardDesign) -> Theme {
-        ThemeFactory.make(appearance: .light, design: design,
+    private func iPhoneTheme(_ design: KeyboardDesign, appearance: KeyboardAppearance = .light) -> Theme {
+        ThemeFactory.make(appearance: appearance, design: design,
                           device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: traits)
     }
 
@@ -430,7 +468,11 @@ final class KeyboardViewTests: XCTestCase {
 
     /// Presses the input key at `indexPath` with a theme for `design`, as a touch would.
     private func press(_ indexPath: IndexPath, design: KeyboardDesign) throws {
-        sut.updateTheme(theme: iPhoneTheme(design))
+        try press(indexPath, theme: iPhoneTheme(design))
+    }
+
+    private func press(_ indexPath: IndexPath, theme: Theme) throws {
+        sut.updateTheme(theme: theme)
         layout()
         let label = try XCTUnwrap(
             (collectionView.cellForItem(at: indexPath) as? KeyboardView.KeyCell)?.keyView?.accessibilityLabel)

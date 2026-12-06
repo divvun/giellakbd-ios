@@ -389,7 +389,7 @@ class LongPressOverlayController: NSObject,
 
         func deselect(theme: Theme) {
             label.textColor = theme.textColor
-            label.backgroundColor = theme.popupColor
+            label.backgroundColor = .clear
             imageView.tintColor = theme.textColor
             isSelectedKey = false
         }
