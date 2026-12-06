@@ -28,6 +28,22 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .unspecified)), .light)
     }
 
+    func test_lightKeys_letTheBackdropThrough_onIOS26() {
+        // As the system keyboard's do, greying over a dark page; the shift key when on looks like the others.
+        for (device, idiom) in [(DeviceContext(device: .iPhone17Pro, isLandscape: false), UIUserInterfaceIdiom.phone),
+                                (DeviceContext(device: .iPadPro11M4, isLandscape: false), .pad)] {
+            let traits = UITraitCollection(userInterfaceIdiom: idiom)
+            let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: device, traits: traits)
+            XCTAssertEqual(iOS26.regularKeyColor, UIColor(white: 1, alpha: 0.88))
+            XCTAssertEqual(iOS26.specialKeyColor, iOS26.regularKeyColor)
+            XCTAssertEqual(iOS26.shiftActiveColor, iOS26.regularKeyColor)
+
+            let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: device, traits: traits)
+            XCTAssertEqual(iOS18.regularKeyColor, .white)
+            XCTAssertEqual(iOS18.shiftActiveColor, .white)
+        }
+    }
+
     func test_popupFonts_areTheSameInLightAndDark() {
         let cases: [(String, DeviceContext, UITraitCollection)] = [
             ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits),

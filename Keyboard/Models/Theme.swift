@@ -548,10 +548,17 @@ struct ThemeFactory {
             ? UIColor(r: 136, g: 138, b: 141)
             : .clear
 
+        // iOS 26: the system keyboard's keys let its backdrop show through, as in dark mode, so they grey over a dark
+        // page and tint over a coloured one: 253 over a white page's (223, 225, 229) background, (245, 245, 249) over a
+        // black page's (190, 193, 196), and (253, 239, 243) over a red page's (243, 188, 193). Its blend isn't a plain
+        // fill: matching both white and black would need a fill whiter than white. White at 88% gives 249, 246 and
+        // (252, 245, 246).
+        let regularKey = design == .iOS18 ? UIColor.white : UIColor(white: 1, alpha: 0.88)
+
         // iOS 26: Special keys look the same as regular keys
         let specialKeyColor = design == .iOS18
             ? UIColor(r: 171, g: 177, b: 186)
-            : .white
+            : regularKey
         
         let popupBorder = design == .iOS18
             ? UIColor(hue: 0.595, saturation: 0.04, brightness: 0.65, alpha: 1.0)
@@ -577,7 +584,7 @@ struct ThemeFactory {
             : UIColor(r: 0, g: 0, b: 30, a: 0.09)
 
         return Colors(
-            regularKey: .white,
+            regularKey: regularKey,
             specialKey: specialKeyColor,
             popup: popup,
             background: UIColor(r: 209, g: 212, b: 217, a: 0.0),
@@ -586,7 +593,7 @@ struct ThemeFactory {
             border: .clear,
             specialKeyBorder: .clear,
             keyShadow: keyShadow,
-            shiftActive: .white,
+            shiftActive: regularKey,
             shiftTint: .black,
             popupBorder: popupBorder,
             active: activeKeyColor,
