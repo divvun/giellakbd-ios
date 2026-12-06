@@ -149,10 +149,21 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertNil(banner.layer.mask)
     }
 
-    func test_anOpaquePopup_leavesTheKeysUncut() throws {
+    func test_aLightPopupsShadow_staysOutsideIt() throws {
+        // The popup is translucent, so a shadow drawn under it would darken it.
         try press(IndexPath(row: 1, section: 2), design: .iOS26)
-        XCTAssertNotNil(sut.overlays.values.first)
-        XCTAssertNil(collectionView.layer.mask)
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        let shadow = try XCTUnwrap(popup.layer.sublayers?.first { $0.shadowOpacity > 0 })
+        let path = try XCTUnwrap((shadow.mask as? CAShapeLayer)?.path)
+        XCTAssertFalse(path.contains(CGPoint(x: popup.bounds.midX, y: popup.bounds.midY), using: .evenOdd), "inside")
+        XCTAssertTrue(path.contains(CGPoint(x: popup.bounds.midX, y: popup.bounds.maxY + 5), using: .evenOdd), "below")
+    }
+
+    func test_aDarkPopup_hasNoShadow() throws {
+        try press(IndexPath(row: 1, section: 2), theme: iPhoneTheme(.iOS26, appearance: .dark))
+        let popup = try XCTUnwrap(sut.overlays.values.first)
+        XCTAssertEqual(popup.layer.shadowOpacity, 0)
+        XCTAssertFalse(popup.layer.sublayers?.contains { $0.shadowOpacity > 0 } ?? false)
     }
 
     func test_longpressKeys_keepEachRowOnOneLine_whenTheKeysAreAFractionalWidth() throws {
