@@ -418,11 +418,11 @@ struct ThemeFactory {
         } else {
             let altKeySize: CGFloat = 13.0
             // iOS 26 draws the keys' letters smaller in landscape: an h or k 46 px tall at 3x, where ours at 25 pt
-            // were 53 px, as they are in portrait.
+            // were 53 px, as they are in portrait, and an H or K 40 px, where ours at 22 pt were 46 px.
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
                 : UIFont.systemFont(ofSize: device.isLandscape ? 22.0 : 25.0)
-            let capitalKey = UIFont.systemFont(ofSize: 22.0)
+            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.isLandscape ? 19.0 : 22.0)
 
             // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
             // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'
