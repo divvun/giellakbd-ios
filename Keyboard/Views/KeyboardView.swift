@@ -223,7 +223,10 @@ final internal class KeyboardView: UIView,
         case .joinedToKey:
             return KeyOverlayView(pressedKey: pressedKey, theme: theme, contentHeight: longpressKeySize().height)
         case let .floating(metrics):
-            return FloatingKeyPopup(pressedKey: pressedKey, theme: theme, metrics: metrics, keys: collectionView)
+            // A top row key's popup reaches into the banner, beside this view, so it hides that as well as the keys.
+            let besideKeyboard = superview?.subviews.filter { $0 !== self } ?? []
+            return FloatingKeyPopup(pressedKey: pressedKey, theme: theme, metrics: metrics,
+                                    hiding: [collectionView] + besideKeyboard)
         }
     }
 

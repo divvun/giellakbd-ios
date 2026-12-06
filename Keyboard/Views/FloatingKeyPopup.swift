@@ -9,13 +9,13 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     /// The long-press keys' size, or `nil` while the popup shows a magnified letter.
     private var contentSize: CGSize?
     private var pressedKeyCentre: CGFloat?
-    /// The keys, which a translucent popup hides beneath it.
-    private weak var keys: UIView?
+    /// The keys and banner, which a translucent popup hides beneath it.
+    private let viewsBeneath: [UIView]
 
-    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics, keys: UIView? = nil) {
+    init(pressedKey: PressedKeyFrame, theme: Theme, metrics: FloatingPopupMetrics, hiding viewsBeneath: [UIView] = []) {
         self.pressedKey = pressedKey
         self.metrics = metrics
-        self.keys = keys
+        self.viewsBeneath = viewsBeneath
         super.init(frame: .zero)
 
         isUserInteractionEnabled = false
@@ -47,7 +47,7 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     override func willMove(toSuperview newSuperview: UIView?) {
         super.willMove(toSuperview: newSuperview)
         if newSuperview == nil {
-            keys?.layer.mask = nil
+            viewsBeneath.forEach { $0.layer.mask = nil }
         }
     }
 
@@ -66,7 +66,7 @@ final class FloatingKeyPopup: UIView, KeyPopup {
         frame = FloatingPopupLayout.frame(over: pressedKey.key, within: allowed, contentSize: contentSize,
                                           pressedKeyCentre: pressedKeyCentre, metrics: metrics)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
-        hideKeysBeneath()
+        hideViewsBeneath()
         if contentSize == nil {
             contentView.frame = bounds
         } else {
@@ -80,21 +80,22 @@ final class FloatingKeyPopup: UIView, KeyPopup {
     }
 }
 
-// MARK: - Hiding the keys beneath
+// MARK: - Hiding what's beneath
 
 extension FloatingKeyPopup {
     /// A translucent popup, like the system keyboard's in dark mode, shows the keyboard's backdrop through it as the
-    /// keys do, but not the keys under it. So the keys are masked around it while it's up. The banner isn't: only a top
-    /// row key's popup reaches it, and the suggestions show faintly through that.
-    fileprivate func hideKeysBeneath() {
-        guard let keys = keys, backgroundColor?.cgColor.alpha ?? 1 < 1 else { return }
-        // Everything the keys draw, however far beyond their bounds, except the popup's shape.
-        let path = UIBezierPath(rect: keys.bounds.insetBy(dx: -10_000, dy: -10_000))
-        path.append(UIBezierPath(roundedRect: convert(bounds, to: keys), cornerRadius: layer.cornerRadius))
-        let mask = CAShapeLayer()
-        mask.fillRule = .evenOdd
-        mask.path = path.cgPath
-        keys.layer.mask = mask
+    /// keys do, but not the keys or banner under it. So they're masked around it while it's up.
+    fileprivate func hideViewsBeneath() {
+        guard backgroundColor?.cgColor.alpha ?? 1 < 1 else { return }
+        for view in viewsBeneath {
+            // Everything the view draws, however far beyond its bounds, except the popup's shape.
+            let path = UIBezierPath(rect: view.bounds.insetBy(dx: -10_000, dy: -10_000))
+            path.append(UIBezierPath(roundedRect: convert(bounds, to: view), cornerRadius: layer.cornerRadius))
+            let mask = CAShapeLayer()
+            mask.fillRule = .evenOdd
+            mask.path = path.cgPath
+            view.layer.mask = mask
+        }
     }
 }
 

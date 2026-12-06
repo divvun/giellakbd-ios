@@ -128,10 +128,13 @@ final class KeyboardViewTests: XCTestCase {
         XCTAssertTrue(sut.overlays.isEmpty, "after letting go")
     }
 
-    func test_aTranslucentPopup_hidesTheKeysUnderIt_untilItGoes() throws {
-        // Dark mode's popup is translucent, so the keys must not draw under it.
+    func test_aTranslucentPopup_hidesTheKeysAndBannerUnderIt_untilItGoes() throws {
+        // Dark mode's popup is translucent, so the keys, and the banner beside the keyboard, must not draw under it.
+        let banner = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 40))
+        window.addSubview(banner)
         let indexPath = IndexPath(row: 1, section: 2)
         try press(indexPath, theme: iPhoneTheme(.iOS26, appearance: .dark))
+        XCTAssertNotNil(banner.layer.mask)
         let popup = try XCTUnwrap(sut.overlays.values.first)
         let mask = try XCTUnwrap(collectionView.layer.mask as? CAShapeLayer)
         let path = try XCTUnwrap(mask.path)
@@ -143,6 +146,7 @@ final class KeyboardViewTests: XCTestCase {
         sut.popupShownAt = CACurrentMediaTime() - 1
         sut.activeKey = nil
         XCTAssertNil(collectionView.layer.mask)
+        XCTAssertNil(banner.layer.mask)
     }
 
     func test_anOpaquePopup_leavesTheKeysUncut() throws {
