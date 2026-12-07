@@ -333,7 +333,7 @@ final class KeyView: UIView {
         case .fullStop:
             setupFullStop(traits, page)
         case .caps:
-            sfSymbol(named: "capslock", traits: traits)
+            setupCaps(page, traits, theme)
         case .tab:
             sfSymbol(named: "arrow.right.to.line", traits: traits)
         }
@@ -380,6 +380,14 @@ final class KeyView: UIView {
         }
     }
 
+    private func setupCaps(_ page: KeyboardPage, _ traits: UITraitCollection, _ theme: Theme) {
+        if page == .capslock {
+            sfSymbol(named: "capslock.fill", traits: traits, tintColor: theme.shiftTintColor)
+        } else {
+            sfSymbol(named: "capslock", traits: traits)
+        }
+    }
+
     private func setupComma(_ traits: UITraitCollection, _ page: KeyboardPage) {
         if device.isPad {
             if device.isLargeIPad {
@@ -407,6 +415,9 @@ final class KeyView: UIView {
     private func backgroundColor(for key: KeyDefinition, page: KeyboardPage) -> UIColor {
         if key.type == .shift,
             (page == .shifted || page == .capslock) {
+            return theme.shiftActiveColor
+        }
+        if key.type == .caps, page == .capslock {
             return theme.shiftActiveColor
         }
 

@@ -379,14 +379,18 @@ public enum KeyboardPage {
 
     /// The page a key on this page comes from, and shows as. Auto-shift and caps lock shift only the letters and the
     /// shift key, taking them from the shifted page, and take every other key from the normal page.
-    func page(for key: KeyDefinition) -> KeyboardPage {
+    /// As on the system keyboard, a layout with a caps lock key shows caps lock on that key, leaving the shift keys
+    /// as on the normal page.
+    func page(for key: KeyDefinition, hasCapsKey: Bool = false) -> KeyboardPage {
         guard self == .autoShifted || self == .capslock else {
             return self
         }
         let lettersPage: KeyboardPage = self == .capslock ? .capslock : .shifted
         switch key.type {
         case .shift:
-            return lettersPage
+            return self == .capslock && hasCapsKey ? .normal : lettersPage
+        case .caps:
+            return self == .capslock ? .capslock : .normal
         case let .input(string, _):
             return KeyboardPage.isLetter(string) ? lettersPage : .normal
         default:

@@ -53,6 +53,16 @@ final internal class KeyboardView: UIView,
         }
     }
 
+    /// Whether the layout has a caps lock key, which then shows caps lock instead of the shift keys.
+    private lazy var hasCapsKey: Bool = {
+        definition.currentDeviceLayout?.normal.joined().contains { $0.type == .caps } ?? false
+    }()
+
+    /// The page a key shows as on the page showing.
+    private func keyPage(for key: KeyDefinition) -> KeyboardPage {
+        page.page(for: key, hasCapsKey: hasCapsKey)
+    }
+
     private lazy var lettersShiftedRows: [[KeyDefinition]] = {
         guard let layout = definition.currentDeviceLayout else {
             return []
@@ -202,7 +212,7 @@ final internal class KeyboardView: UIView,
         }
         keyLabel.textColor = theme.textColor
 
-        switch page.page(for: key) {
+        switch keyPage(for: key) {
         case .normal:
             keyLabel.font = theme.popupLowerKeyFont
         default:
@@ -284,7 +294,7 @@ final internal class KeyboardView: UIView,
         let perRow = theme.popupLongpressKeysPerRow
         guard case let .floating(metrics) = theme.popupStyle,
               let pressedKey = pressedKeyFrame(at: indexPath) else {
-            return LongPressOverlayController(key: key, page: page.page(for: key), theme: theme,
+            return LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme,
                                               rows: LongpressRows.split(keys, perRow: perRow))
         }
         // The layout may list the pressed key's letter anywhere among its long-press keys; its option goes over the key.
@@ -298,7 +308,7 @@ final internal class KeyboardView: UIView,
         let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: pressedKey.key.midX,
                                                   area: area.minX...area.maxX, cellWidth: longpressKeySize().width,
                                                   sidePadding: metrics.longpressPadding.left)
-        return LongPressOverlayController(key: key, page: page.page(for: key), theme: theme, rows: arrangement.rows,
+        return LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme, rows: arrangement.rows,
                                           pressedKeyColumn: arrangement.pressedKeyColumn)
     }
 
@@ -588,7 +598,7 @@ final internal class KeyboardView: UIView,
 
     private func showKeyboardModeOverlay(_ longpressGestureRecognizer: UILongPressGestureRecognizer, key: KeyDefinition) {
         let rows = LongpressRows.split(keyboardModeDefinitions(), perRow: theme.popupLongpressKeysPerRow)
-        let longpressController = LongPressOverlayController(key: key, page: page.page(for: key), theme: theme, rows: rows)
+        let longpressController = LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme, rows: rows)
         longpressController.delegate = self
 
         self.longpressController = longpressController
@@ -751,7 +761,7 @@ final internal class KeyboardView: UIView,
 
         let margins = keyMargins(at: indexPath)
         let isNumberRow = indexPath.section == 0 && rowLayout.hasShortNumberRow
-        cell.configure(page: page.page(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
+        cell.configure(page: keyPage(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
                        isNumberRow: isNumberRow)
 
         if let swipeKeyView = cell.keyView, swipeKeyView.isSwipeKey {

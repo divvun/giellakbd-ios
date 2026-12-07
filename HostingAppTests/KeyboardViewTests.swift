@@ -711,6 +711,16 @@ final class AutoShiftTests: XCTestCase {
         XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: "-", alternate: nil))), .normal)
     }
 
+    func test_capsLock_showsOnTheCapsKey_andLeavesTheShiftKeysNormal_whenTheLayoutHasACapsKey() {
+        let caps = KeyDefinition(type: .caps)
+        let shift = KeyDefinition(type: .shift)
+        XCTAssertEqual(KeyboardPage.capslock.page(for: caps, hasCapsKey: true), .capslock)
+        XCTAssertEqual(KeyboardPage.capslock.page(for: shift, hasCapsKey: true), .normal)
+        XCTAssertEqual(KeyboardPage.capslock.page(for: shift, hasCapsKey: false), .capslock)
+        XCTAssertEqual(KeyboardPage.autoShifted.page(for: caps, hasCapsKey: true), .normal)
+        XCTAssertEqual(KeyboardPage.autoShifted.page(for: shift, hasCapsKey: true), .shifted)
+    }
+
     func test_deadKeys_whenAutoShiftedOrCapsLocked_areTheShiftedPagesForLetters_andTheNormalPagesOtherwise() throws {
         let json = """
         {
