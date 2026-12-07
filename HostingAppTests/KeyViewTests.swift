@@ -1,4 +1,5 @@
 @testable import BaseKeyboard
+import DeviceKit
 import XCTest
 
 final class KeyViewTests: XCTestCase {
@@ -150,5 +151,118 @@ final class KeyViewTests: XCTestCase {
             (subview as? UILabel).map { [$0] } ?? labels(in: subview)
         }
         .sorted { ($0.text ?? "") < ($1.text ?? "") }
+    }
+}
+
+/// From iOS 26, 11- and 13-inch iPads put special keys' symbols and text in the bottom corner on their side of the
+/// keyboard. The iPad mini and earlier versions centre them.
+final class KeyLabelCornerTests: XCTestCase {
+    private let padTraits = UITraitCollection(userInterfaceIdiom: .pad)
+    private var window: UIWindow!
+
+    override func setUp() {
+        super.setUp()
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 834, height: 1194))
+        window.isHidden = false
+    }
+
+    override func tearDown() {
+        window = nil
+        super.tearDown()
+    }
+
+    func test_symbolOnTheLeft_isDrawnInTheBottomLeftCorner() throws {
+        // The 11-inch iPad's symbols are 7 by 5 points from the corner, less 2.5 by 1.75 points of padding.
+        let sut = makeKey(.shift, side: .left, theme: theme(DeviceContext(device: .iPadPro11M4, isLandscape: false)))
+        let image = try symbolImageView(in: sut)
+        XCTAssertEqual(image.view.contentMode, .bottomLeft)
+        XCTAssertEqual(image.frame.minX - sut.contentView.frame.minX, 4.5, accuracy: Self.tolerance)
+        XCTAssertEqual(sut.contentView.frame.maxY - image.frame.maxY, 3.25, accuracy: Self.tolerance)
+    }
+
+    func test_symbolOnTheRight_isDrawnInTheBottomRightCorner() throws {
+        // The 13-inch iPad's symbols are 14 by 10 points from the corner, less 2.25 by 1.5 points of padding.
+        let sut = makeKey(.backspace, side: .right,
+                          theme: theme(DeviceContext(device: .iPadPro13M4, isLandscape: false)))
+        let image = try symbolImageView(in: sut)
+        XCTAssertEqual(image.view.contentMode, .bottomRight)
+        XCTAssertEqual(sut.contentView.frame.maxX - image.frame.maxX, 11.75, accuracy: Self.tolerance)
+        XCTAssertEqual(sut.contentView.frame.maxY - image.frame.maxY, 8.5, accuracy: Self.tolerance)
+    }
+
+    func test_someSymbols_areHigherOrLower_on13InchIPads() throws {
+        let theme = theme(DeviceContext(device: .iPadPro13M4, isLandscape: false))
+        let cases: [(String, KeyType, KeyView.Side, CGFloat)] = [
+            ("globe", .keyboard, .left, 9.5),
+            ("return", .returnkey(name: "return"), .right, 10.5),
+            ("dismiss", .keyboardMode, .right, 5.5)
+        ]
+        for (name, type, side, bottom) in cases {
+            let sut = makeKey(type, side: side, theme: theme)
+            let image = try symbolImageView(in: sut)
+            XCTAssertEqual(sut.contentView.frame.maxY - image.frame.maxY, bottom, accuracy: Self.tolerance, name)
+        }
+    }
+
+    func test_text_isInTheBottomCorner_onItsBaseline() throws {
+        let sut = makeKey(.symbols, side: .right, theme: theme(DeviceContext(device: .iPadPro11M4, isLandscape: false)))
+        let label = try XCTUnwrap(descendants(UILabel.self, in: sut).first)
+        let frame = label.convert(label.bounds, to: sut)
+        let key = sut.contentView.frame
+        XCTAssertEqual(label.textAlignment, .right)
+        XCTAssertEqual(key.maxX - frame.maxX, 7, accuracy: Self.tolerance)
+        XCTAssertEqual(key.maxY - (frame.minY + label.font.ascender), 8, accuracy: 0.5)
+    }
+
+    func test_symbols_areCentred_onTheIPadMini_beforeIOS26_andOnLetterKeys() throws {
+        let cases: [(String, KeyType, Theme)] = [
+            ("iPad mini", .shift, theme(DeviceContext(device: .iPadMini6, isLandscape: false))),
+            ("before iOS 26", .shift, theme(DeviceContext(device: .iPadPro11M4, isLandscape: false), design: .iOS18))
+        ]
+        for (name, type, theme) in cases {
+            let sut = makeKey(type, side: .left, theme: theme)
+            let image = try XCTUnwrap(sut.imageView, name)
+            let centre = image.convert(CGPoint(x: image.bounds.midX, y: image.bounds.midY), to: sut)
+            XCTAssertEqual(centre.x, sut.contentView.frame.midX, accuracy: Self.tolerance, name)
+            XCTAssertEqual(centre.y, sut.contentView.frame.midY, accuracy: Self.tolerance, name)
+        }
+        let letter = makeKey(.input(key: "a", alternate: nil), side: .left, theme: theme(DeviceContext(device: .iPadPro11M4, isLandscape: false)))
+        let label = try XCTUnwrap(descendants(UILabel.self, in: letter).first)
+        XCTAssertEqual(label.convert(label.bounds, to: letter).midX, letter.contentView.frame.midX, accuracy: Self.tolerance)
+    }
+
+    // MARK: - Helpers
+
+    /// Views are laid out on whole pixels, a third of a point at 3x.
+    private static let tolerance: CGFloat = 0.34
+
+    private func theme(_ device: DeviceContext, design: KeyboardDesign = .iOS26) -> Theme {
+        ThemeFactory.make(appearance: .light, design: design, device: device, traits: padTraits)
+    }
+
+    private func makeKey(_ type: KeyType, side: KeyView.Side, theme: Theme, width: CGFloat = 120) -> KeyView {
+        let sut = KeyView(page: .normal, key: KeyDefinition(type: type), theme: theme, traits: padTraits, side: side)
+        sut.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(sut)
+        NSLayoutConstraint.activate([
+            sut.topAnchor.constraint(equalTo: window.topAnchor),
+            sut.leftAnchor.constraint(equalTo: window.leftAnchor),
+            sut.widthAnchor.constraint(equalToConstant: width),
+            sut.heightAnchor.constraint(equalToConstant: 64)
+        ])
+        window.layoutIfNeeded()
+        sut.layoutIfNeeded()
+        return sut
+    }
+
+    /// The key's symbol image view, and its frame in the key view's coordinates.
+    private func symbolImageView(in sut: KeyView) throws -> (view: UIImageView, frame: CGRect) {
+        let imageView = try XCTUnwrap(sut.imageView)
+        XCTAssertNotNil(imageView.image)
+        return (imageView, imageView.convert(imageView.bounds, to: sut))
+    }
+
+    private func descendants<T: UIView>(_: T.Type, in view: UIView) -> [T] {
+        view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + descendants(T.self, in: $0) }
     }
 }

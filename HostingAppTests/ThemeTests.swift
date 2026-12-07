@@ -280,6 +280,27 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func test_specialKeyLabels_goInABottomCorner_onLargerIPads_fromIOS26() {
+        let cases: [(String, DeviceContext, UITraitCollection, KeyboardDesign, SpecialKeyLabelCorner?)] = [
+            ("11-inch iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits, .iOS26,
+             SpecialKeyLabelCorner(inset: UIOffset(horizontal: 7, vertical: 5), textInset: 7, textBaseline: 8,
+                                   symbolPadding: UIOffset(horizontal: 2.5, vertical: 1.75))),
+            ("13-inch iPad", DeviceContext(device: .iPadPro13M4, isLandscape: false), padTraits, .iOS26,
+             SpecialKeyLabelCorner(inset: UIOffset(horizontal: 14, vertical: 10), textInset: 13, textBaseline: 13.5,
+                                   symbolPadding: UIOffset(horizontal: 2.25, vertical: 1.5),
+                                   symbolRaise: ["globe": 1, "return": 2, "keyboard.chevron.compact.down": -3])),
+            ("iPad mini", DeviceContext(device: .iPadMini6, isLandscape: false), padTraits, .iOS26, nil),
+            ("11-inch iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits, .iOS18,
+             nil),
+            ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits, .iOS26, nil),
+            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits, .iOS26, nil)
+        ]
+        for (name, context, traits, design, expected) in cases {
+            let theme = ThemeFactory.make(appearance: .light, design: design, device: context, traits: traits)
+            XCTAssertEqual(theme.specialKeyLabelCorner, expected, name)
+        }
+    }
+
     func test_iPadSpecialKeyText_matchesTheSystemKeyboards_fromIOS26() {
         let cases: [(String, DeviceContext, KeyboardDesign, CGFloat)] = [
             ("11-inch iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), .iOS26, 15),

@@ -62,6 +62,9 @@ struct Theme {
 
     // SF Symbols
     let sfSymbolConfiguration: UIImage.SymbolConfiguration
+    /// Where special keys' symbols and text sit in a bottom corner, the left one on the left of the keyboard and the
+    /// right one on the right, as on 11- and 13-inch iPads from iOS 26. `nil` centres them.
+    let specialKeyLabelCorner: SpecialKeyLabelCorner?
 
     // Banner
     let bannerBackgroundColor: UIColor
@@ -86,6 +89,27 @@ struct Theme {
     ///   come from it, so pass `DeviceContext.current(in:)` with the view the theme is for.
     static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
         ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device, traits: traits)
+    }
+}
+
+/// Where special keys' symbols and text sit in a bottom corner of the key.
+struct SpecialKeyLabelCorner: Equatable {
+    /// How far a symbol's drawn part is from the key's side and from its bottom.
+    let inset: UIOffset
+    /// How far text is from the key's side.
+    let textInset: CGFloat
+    /// How far text's baseline is above the key's bottom.
+    let textBaseline: CGFloat
+    /// The space SF Symbols leave around their drawn part at the theme's size, about the same for every symbol, at
+    /// the side and at the bottom.
+    let symbolPadding: UIOffset
+    /// How much higher than `inset` puts them the system keyboard draws some symbols, by symbol name.
+    var symbolRaise: [String: CGFloat] = [:]
+
+    /// How far the image of the symbol named `name` is from the key's side and from its bottom.
+    func symbolImageInset(named name: String) -> UIOffset {
+        UIOffset(horizontal: inset.horizontal - symbolPadding.horizontal,
+                 vertical: inset.vertical + (symbolRaise[name] ?? 0) - symbolPadding.vertical)
     }
 }
 
@@ -260,6 +284,7 @@ struct ThemeFactory {
 
             // SF Symbols
             sfSymbolConfiguration: metrics.sfSymbolConfiguration,
+            specialKeyLabelCorner: metrics.specialKeyLabelCorner,
 
             // Banner
             bannerBackgroundColor: colors.background,
@@ -287,6 +312,7 @@ struct ThemeFactory {
         let altLabelBottom: CGFloat
         let popupLongpressKeysPerRow: Int
         let sfSymbolConfiguration: UIImage.SymbolConfiguration
+        let specialKeyLabelCorner: SpecialKeyLabelCorner?
         let popupStyle: PopupStyle
     }
 
@@ -315,6 +341,7 @@ struct ThemeFactory {
             altLabelBottom: 0.0,
             popupLongpressKeysPerRow: 10,
             sfSymbolConfiguration: sfSymbolConfiguration,
+            specialKeyLabelCorner: nil,
             popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPhone)
         )
     }
@@ -361,6 +388,7 @@ struct ThemeFactory {
             popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
             sfSymbolConfiguration: UIImage.SymbolConfiguration(pointSize: iPadSymbolPointSize(for: device, design: design),
                                                                weight: .light),
+            specialKeyLabelCorner: iPadSpecialKeyLabelCorner(for: device, design: design),
             // The iPad layout has no typing popups, only long-press ones.
             popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
         )
@@ -375,6 +403,23 @@ struct ThemeFactory {
         if device.isMiniIPad { return 24 }
         if device.isLargeIPad { return 20.5 }
         return 23
+    }
+
+    /// From iOS 26, the system keyboard on 11- and 13-inch iPads puts special keys' symbols and text in a bottom
+    /// corner. Measured in portrait; landscape hasn't been measured and uses the same insets. The iPad mini centres
+    /// them, as earlier versions do. On 13-inch iPads the system keyboard draws the globe, return and dismiss symbols
+    /// higher or lower than the others.
+    private static func iPadSpecialKeyLabelCorner(for device: DeviceContext,
+                                                  design: KeyboardDesign) -> SpecialKeyLabelCorner? {
+        guard design == .iOS26, !device.isMiniIPad else {
+            return nil
+        }
+        return device.isLargeIPad
+            ? SpecialKeyLabelCorner(inset: UIOffset(horizontal: 14, vertical: 10), textInset: 13, textBaseline: 13.5,
+                                    symbolPadding: UIOffset(horizontal: 2.25, vertical: 1.5),
+                                    symbolRaise: ["globe": 1, "return": 2, "keyboard.chevron.compact.down": -3])
+            : SpecialKeyLabelCorner(inset: UIOffset(horizontal: 7, vertical: 5), textInset: 7, textBaseline: 8,
+                                    symbolPadding: UIOffset(horizontal: 2.5, vertical: 1.75))
     }
 
     // MARK: - Fonts

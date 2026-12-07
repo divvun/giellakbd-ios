@@ -790,7 +790,7 @@ final internal class KeyboardView: UIView,
         let isNumberRow = indexPath.section == 0 && rowLayout.hasShortNumberRow
         cell.configure(page: keyPage(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
                        isNumberRow: isNumberRow,
-                       twoRowReturnKeyPart: twoRowReturnKeyPart(at: indexPath))
+                       twoRowReturnKeyPart: twoRowReturnKeyPart(at: indexPath), side: side(ofItemAt: indexPath))
 
         if let swipeKeyView = cell.keyView, swipeKeyView.isSwipeKey {
             // FIXME: this is a code smell side effect bad idea.
@@ -798,6 +798,13 @@ final internal class KeyboardView: UIView,
         }
 
         return cell
+    }
+
+    /// Which half of the keyboard the key at `indexPath` is in, by the middle of its cell.
+    private func side(ofItemAt indexPath: IndexPath) -> KeyView.Side {
+        let widths = rowCellWidths[indexPath.section]
+        let middle = widths[..<indexPath.item].reduce(0, +) + widths[indexPath.item] / 2
+        return middle < bounds.width / 2 ? .left : .right
     }
 
     func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
@@ -890,7 +897,8 @@ final internal class KeyboardView: UIView,
         }
 
         func configure(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
-                       margins: UIEdgeInsets, isNumberRow: Bool, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil) {
+                       margins: UIEdgeInsets, isNumberRow: Bool, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
+                       side: KeyView.Side? = nil) {
             contentView.subviews.forEach { view in
                 view.removeFromSuperview()
             }
@@ -904,7 +912,7 @@ final internal class KeyboardView: UIView,
                 emptyview.fill(superview: contentView)
             } else {
                 let keyView = KeyView(page: page, key: key, theme: theme, traits: traits, margins: margins,
-                                      isNumberRow: isNumberRow, twoRowReturnKeyPart: twoRowReturnKeyPart)
+                                      isNumberRow: isNumberRow, twoRowReturnKeyPart: twoRowReturnKeyPart, side: side)
                 // VoiceOver finds the key once, at its upper part.
                 if twoRowReturnKeyPart != .lower, let accessibilityLabel = key.accessibilityLabel(for: page) {
                     keyView.isAccessibilityElement = true

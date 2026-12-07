@@ -1,8 +1,16 @@
 import UIKit
 
 final class KeyView: UIView {
+    /// Which half of the keyboard a key is in. Special keys put their symbol or text in the bottom corner on that side
+    /// where the theme says so.
+    enum Side {
+        case left
+        case right
+    }
+
     private let key: KeyDefinition
     private let theme: Theme
+    private let side: Side?
     private let margins: UIEdgeInsets
     private let twoRowReturnKeyPart: TwoRowReturnKey.Part?
     /// The upper part of a return key over two rows draws the key here, as it isn't a rectangle.
@@ -218,9 +226,16 @@ final class KeyView: UIView {
             yConstant = 0.0
         }
 
-        label.centerXAnchor.constraint(equalTo: labelContainer.centerXAnchor).enable()
-        label.centerYAnchor.constraint(equalTo: labelContainer.centerYAnchor, constant: yConstant).enable()
-        label.widthAnchor.constraint(equalTo: labelContainer.widthAnchor, multiplier: 1.0, constant: -4.0).enable()
+        if let corner = cornerPlacement {
+            label.textAlignment = corner.side == .left ? .left : .right
+            label.lastBaselineAnchor.constraint(equalTo: labelContainer.bottomAnchor,
+                                                constant: -corner.layout.textBaseline).enable()
+            pinToSide(label, in: labelContainer, side: corner.side, inset: corner.layout.textInset)
+        } else {
+            label.centerXAnchor.constraint(equalTo: labelContainer.centerXAnchor).enable()
+            label.centerYAnchor.constraint(equalTo: labelContainer.centerYAnchor, constant: yConstant).enable()
+            label.widthAnchor.constraint(equalTo: labelContainer.widthAnchor, multiplier: 1.0, constant: -4.0).enable()
+        }
 
         swipeLayoutConstraint = nil
 
@@ -237,8 +252,14 @@ final class KeyView: UIView {
         imageView = UIImageView()
         if let imageView = self.imageView {
             imageView.translatesAutoresizingMaskIntoConstraints = false
-            imageView.image = image
-            imageView.contentMode = .center
+            // In a corner the image view is placed by its edges, so the image's alignment insets, which the image view
+            // takes as its own, must not move it.
+            imageView.image = cornerPlacement == nil ? image : image?.withAlignmentRectInsets(.zero)
+            imageView.contentMode = switch cornerPlacement?.side {
+            case .left: .bottomLeft
+            case .right: .bottomRight
+            case nil: .center
+            }
             imageView.tintColor = tintColor
 
             // Prevent image from affecting layout size
@@ -249,9 +270,17 @@ final class KeyView: UIView {
 
             container.addSubview(imageView)
 
-            // Center imageView in container without affecting container size
-            imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor).isActive = true
-            imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor).isActive = true
+            if let corner = cornerPlacement {
+                // The image view fills the key, less the corner's insets, and draws the image in its bottom corner.
+                let inset = corner.layout.symbolImageInset(named: symbolName)
+                imageView.fill(superview: container, margins: UIEdgeInsets(top: 0, left: inset.horizontal,
+                                                                           bottom: inset.vertical,
+                                                                           right: inset.horizontal))
+            } else {
+                // Center imageView in container without affecting container size
+                imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor).isActive = true
+                imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor).isActive = true
+            }
 
             addSubview(container)
 
@@ -263,15 +292,39 @@ final class KeyView: UIView {
         sfSymbol(named: symbolName, traits: traits, tintColor: theme.textColor)
     }
 
+    /// The bottom corner a special key's symbol or text goes in, and where in it, or `nil` to centre it.
+    private var cornerPlacement: (side: Side, layout: SpecialKeyLabelCorner)? {
+        guard key.type.isSpecialKeyStyle, let side, let layout = theme.specialKeyLabelCorner else {
+            return nil
+        }
+        return (side, layout)
+    }
+
+    /// Puts `view` `inset` from the container's edge on `side`, and keeps it at least as far from the other edge.
+    private func pinToSide(_ view: UIView, in container: UIView, side: Side, inset: CGFloat) {
+        switch side {
+        case .left:
+            view.leftAnchor.constraint(equalTo: container.leftAnchor, constant: inset).enable()
+            view.rightAnchor.constraint(lessThanOrEqualTo: container.rightAnchor, constant: -inset).enable()
+        case .right:
+            view.rightAnchor.constraint(equalTo: container.rightAnchor, constant: -inset).enable()
+            view.leftAnchor.constraint(greaterThanOrEqualTo: container.leftAnchor, constant: inset).enable()
+        }
+    }
+
     /// - Parameters:
     ///   - margins: Space around the key inside this view. Defaults to half the gap between rows above and below, and
     ///     the theme's horizontal margin at the sides; the keyboard passes the margins of the key's place in its row.
     ///   - isNumberRow: Whether the key is in a number row drawn shorter than the other rows, whose labels are smaller.
     ///   - twoRowReturnKeyPart: The part of a return key over two rows that this key is, if it is one.
+    ///   - side: Which half of the keyboard the key is in, for themes that put special keys' labels in a bottom
+    ///     corner. Without it they're centred.
     init(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
-         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil) {
+         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
+         side: Side? = nil) {
         self.key = key
         self.theme = theme
+        self.side = side
         self.isNumberRow = isNumberRow
         self.margins = margins ?? UIEdgeInsets(
             top: theme.keyArea.rowGap / 2,
