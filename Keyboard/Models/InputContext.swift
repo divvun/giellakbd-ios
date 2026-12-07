@@ -94,3 +94,21 @@ extension String {
         return suffix(from: self.index(after: index))
     }
 }
+
+extension InputContext {
+    /// The sentence terminator a word ends in, if it ends a sentence, so the next word should start with a capital,
+    /// as the system keyboard decides: . ! ? or their counterparts in other scripts, optionally followed by closing
+    /// quotes, as in `"Yes."`. Other punctuation, like `-`, `)`, `;` or `,`, doesn't end a sentence, even after a
+    /// terminator: the system keyboard doesn't capitalize after `(hi.)`.
+    static func sentenceTerminator(endingWord word: String) -> Unicode.Scalar? {
+        guard let last = word.unicodeScalars.last(where: { !isClosingQuote($0) }),
+              last.properties.isSentenceTerminal else {
+            return nil
+        }
+        return last
+    }
+
+    private static func isClosingQuote(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.generalCategory == .finalPunctuation || scalar.properties.isQuotationMark
+    }
+}

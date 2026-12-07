@@ -145,7 +145,7 @@ open class KeyboardViewController: UIInputViewController {
     open override func viewDidAppear(_ animated: Bool) {
         Audio.checkIfSoundEnabled()
         KeyHaptics.checkIfEnabled()
-        updateNoncapitalizingPunctuation()
+        capitalizesAfterPeriod = KeyboardSettings.isAutoCapitalizeEnabled
     }
 
     private func setupKeyboard() {
@@ -158,15 +158,6 @@ open class KeyboardViewController: UIInputViewController {
 
         deadKeyHandler = DeadKeyHandler(keyboard: keyboardDefinition)
         setupKeyboardView(keyboardDefinition, withBanner: showsBanner)
-    }
-
-    private func updateNoncapitalizingPunctuation() {
-        let period: Character = "."
-        if KeyboardSettings.isAutoCapitalizeEnabled {
-            nonCapitalizingPunctuation.remove(period)
-        } else {
-            nonCapitalizingPunctuation.insert(period)
-        }
     }
 
     private func loadKeyboardDefinition() -> KeyboardDefinition {
@@ -518,7 +509,8 @@ open class KeyboardViewController: UIInputViewController {
         // The app is about to change the document's contents. Perform any preparation here.
     }
 
-    private var nonCapitalizingPunctuation: Set<Character> = [",", ":", "\""]
+    /// Mirrors the Auto-Capitalization setting, which only covers sentences ending in a period.
+    private var capitalizesAfterPeriod = true
 
     private func updateCapitalization() {
         let proxy = textDocumentProxy
@@ -544,16 +536,14 @@ open class KeyboardViewController: UIInputViewController {
                     keyboardView.page = .shifted
                 }
             case .sentences:
-                let lastCharacter: Character? = ctx.previousWord?.last
                 let hasNoPreviousWord = ctx.previousWord == nil
-                var hasFinalPunctuator = false
-                if let lastCharacter = lastCharacter {
-                    if lastCharacter.isPunctuation && !nonCapitalizingPunctuation.contains(lastCharacter) {
-                        hasFinalPunctuator = true
-                    }
+                var endsSentence = false
+                if let previousWord = ctx.previousWord,
+                   let terminator = InputContext.sentenceTerminator(endingWord: previousWord) {
+                    endsSentence = terminator != "." || capitalizesAfterPeriod
                 }
 
-                if hasNoCurrentWord, hasFinalPunctuator || hasNoPreviousWord {
+                if hasNoCurrentWord, endsSentence || hasNoPreviousWord {
                     keyboardView.page = .shifted
                 } else if case .shifted = page {
                     if !(ctx.previousWord?.last?.isUppercase ?? false) {

@@ -731,3 +731,24 @@ final class KeyboardAppearanceTests: XCTestCase {
         [view] + view.subviews.flatMap { all(in: $0) }
     }
 }
+
+final class SentenceTerminatorTests: XCTestCase {
+    // As on the system keyboard: only . ! ? and their counterparts end a sentence, and closing quotes after them
+    // don't hide them, but closing brackets do.
+    func testSentenceTerminators() {
+        for word in ["end.", "end!", "end?", "Mr.", "\"Yes.\"", "«Ja!»", "“Hi?”", "'Hi.'",
+                     "վերջ։", "انتهى؟", "समाप्त।", "終わり。"] {
+            XCTAssertNotNil(InputContext.sentenceTerminator(endingWord: word), word)
+        }
+        XCTAssertEqual(InputContext.sentenceTerminator(endingWord: "\"done.\""), ".")
+        XCTAssertEqual(InputContext.sentenceTerminator(endingWord: "really?!"), "!")
+    }
+
+    func testOtherPunctuationDoesntEndASentence() {
+        for word in ["-", "–", "—", "word-", "(word)", ")", "word,", "word:", "word;", "\"word\"", "'word'", "«word»",
+                     "word/", "#tag", "@name", "50%", "&", "*", "\"", "word…", "word",
+                     "(hi.)", "(see above.)", "end.)\"", "[sic.]", "{end!}"] {
+            XCTAssertNil(InputContext.sentenceTerminator(endingWord: word), word)
+        }
+    }
+}
