@@ -352,11 +352,6 @@ struct ThemeFactory {
             else { return -4.0 }
         }()
 
-        let sfSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: device.isLandscape ? 24 : 21,
-            weight: .light
-        )
-
         return Metrics(
             keyCornerRadius: keyCornerRadius,
             keyHorizontalMargin: keyHorizontalMargin,
@@ -364,10 +359,22 @@ struct ThemeFactory {
             altLabelBottom: altLabelBottom,
             // The system keyboard's iOS 26 long press shows up to 5 keys in a row.
             popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
-            sfSymbolConfiguration: sfSymbolConfiguration,
+            sfSymbolConfiguration: UIImage.SymbolConfiguration(pointSize: iPadSymbolPointSize(for: device, design: design),
+                                                               weight: .light),
             // The iPad layout has no typing popups, only long-press ones.
             popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
         )
+    }
+
+    /// Size of the special keys' symbols on iPad. From iOS 26, in portrait, they match the system keyboard's, measured
+    /// on an iPad mini, an 11-inch and a 13-inch iPad. Landscape hasn't been measured.
+    private static func iPadSymbolPointSize(for device: DeviceContext, design: KeyboardDesign) -> CGFloat {
+        guard design == .iOS26, !device.isLandscape else {
+            return device.isLandscape ? 24 : 21
+        }
+        if device.isMiniIPad { return 24 }
+        if device.isLargeIPad { return 20.5 }
+        return 23
     }
 
     // MARK: - Fonts
@@ -404,7 +411,9 @@ struct ThemeFactory {
             return Fonts(
                 lowerKey: lowerKey,
                 capitalKey: capitalKey,
-                modifierKeySize: 17.0,
+                // From iOS 26 the system keyboard's .?123 is smaller on 11-inch iPads in portrait.
+                modifierKeySize: design == .iOS26 && !device.isLandscape && !device.isMiniIPad && !device.isLargeIPad
+                    ? 15.0 : 17.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height

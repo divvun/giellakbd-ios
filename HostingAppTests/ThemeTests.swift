@@ -265,6 +265,35 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(48 + sut.height(rowCount: 4), 262, accuracy: 0.001)
     }
 
+    func test_iPadSymbols_matchTheSystemKeyboards_fromIOS26() {
+        let cases: [(String, DeviceContext, KeyboardDesign, CGFloat)] = [
+            ("iPad mini", DeviceContext(device: .iPadMini6, isLandscape: false), .iOS26, 24),
+            ("11-inch iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), .iOS26, 23),
+            ("13-inch iPad", DeviceContext(device: .iPadPro13M4, isLandscape: false), .iOS26, 20.5),
+            ("13-inch iPad in landscape, not measured", DeviceContext(device: .iPadPro13M4, isLandscape: true), .iOS26, 24),
+            ("13-inch iPad before iOS 26", DeviceContext(device: .iPadPro13M4, isLandscape: false), .iOS18, 21)
+        ]
+        for (name, context, design, pointSize) in cases {
+            let theme = ThemeFactory.make(appearance: .light, design: design, device: context, traits: padTraits)
+            XCTAssertEqual(theme.sfSymbolConfiguration, UIImage.SymbolConfiguration(pointSize: pointSize, weight: .light),
+                           name)
+        }
+    }
+
+    func test_iPadSpecialKeyText_matchesTheSystemKeyboards_fromIOS26() {
+        let cases: [(String, DeviceContext, KeyboardDesign, CGFloat)] = [
+            ("11-inch iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), .iOS26, 15),
+            ("13-inch iPad", DeviceContext(device: .iPadPro13M4, isLandscape: false), .iOS26, 17),
+            ("iPad mini", DeviceContext(device: .iPadMini6, isLandscape: false), .iOS26, 17),
+            ("11-inch iPad in landscape", DeviceContext(device: .iPadPro11M4, isLandscape: true), .iOS26, 17),
+            ("11-inch iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), .iOS18, 17)
+        ]
+        for (name, context, design, size) in cases {
+            let theme = ThemeFactory.make(appearance: .light, design: design, device: context, traits: padTraits)
+            XCTAssertEqual(theme.modifierKeyFontSize, size, name)
+        }
+    }
+
     func test_extraRows_addOneRowEach() {
         let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
         XCTAssertEqual(height(iPhone, rowCount: 5) - height(iPhone, rowCount: 4), 43 + 11)
