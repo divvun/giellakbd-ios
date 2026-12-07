@@ -881,10 +881,17 @@ extension KeyboardViewController: BannerManagerDelegate {
 extension UITextDocumentProxy {
     /// Deletes the whole word the cursor is in, even when the cursor is partway through it.
     func deleteCurrentWord() throws {
-        let ctx = try CursorContext.from(proxy: self)
-        adjustTextPosition(byCharacterOffset: ctx.current.1.count - Int(ctx.currentOffset))
+        let before = documentContextBeforeInput ?? ""
+        let after = documentContextAfterInput ?? ""
+        let ctx = try CursorContext.from(leftPart: before, rightPart: after)
+        let word = ctx.current.1
+        // The speller ends words at punctuation like `/` or `;`, but `currentOffset` is counted from the last space,
+        // so it would move the cursor too far back and delete the end of the text before the punctuation. Find how
+        // much of the speller's word is before the cursor instead.
+        let offset = CursorContext.offset(ofCursorIn: word, before: before, after: after) ?? Int(ctx.currentOffset)
+        adjustTextPosition(byCharacterOffset: word.count - offset)
 
-        for _ in 0 ..< ctx.current.1.count {
+        for _ in 0 ..< word.count {
             deleteBackward()
         }
     }

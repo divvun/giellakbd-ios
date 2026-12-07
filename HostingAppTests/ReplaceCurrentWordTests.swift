@@ -1,4 +1,5 @@
 @testable import BaseKeyboard
+import DivvunSpell
 import XCTest
 
 final class ReplaceCurrentWordTests: XCTestCase {
@@ -24,6 +25,33 @@ final class ReplaceCurrentWordTests: XCTestCase {
 
     func test_wordWithDiacritics_isReplaced() throws {
         XCTAssertEqual(try replace("mun čáhc|i", with: "čáhci"), "mun čáhci|")
+    }
+
+    /// The speller's word ends at punctuation such as `/`, `;` or `(`, but not at `-`, `:`, `'` or `.`, so only the
+    /// word after the punctuation is replaced, not the start of the text before it (#287).
+    func test_wordAfterPunctuation_isReplaced_notTheWordBeforeIt() throws {
+        XCTAssertEqual(try replace("tuännaid/tiʹjjif|", with: "tiʹjjid"), "tuännaid/tiʹjjid|")
+        XCTAssertEqual(try replace("mun;čáhc|", with: "čáhci"), "mun;čáhci|")
+        XCTAssertEqual(try replace("hi (helo|", with: "hello"), "hi (hello|")
+    }
+
+    func test_wordAfterAnOpeningQuote_isReplaced_andTheQuoteKept() throws {
+        XCTAssertEqual(try replace("\"helo|", with: "hello"), "\"hello|")
+    }
+
+    func test_cursorInsideAWordAfterPunctuation_replacesAllOfIt() throws {
+        XCTAssertEqual(try replace("hi/he|lo there", with: "hello"), "hi/hello| there")
+    }
+
+    func test_cursorBetweenPunctuationAndAWord_replacesTheWordAfterIt() throws {
+        XCTAssertEqual(try replace("hi/|helo there", with: "hello"), "hi/hello| there")
+    }
+
+    func test_offsetOfTheCursor_isHowMuchOfTheWordIsBeforeIt() {
+        XCTAssertEqual(CursorContext.offset(ofCursorIn: "tiʹjjif", before: "tuännaid/tiʹjjif", after: ""), 7)
+        XCTAssertEqual(CursorContext.offset(ofCursorIn: "helo", before: "hi/he", after: "lo there"), 2)
+        XCTAssertEqual(CursorContext.offset(ofCursorIn: "helo", before: "hi/", after: "helo"), 0)
+        XCTAssertNil(CursorContext.offset(ofCursorIn: "helo", before: "hi", after: " there"))
     }
 
     func test_noCurrentWord_deletesNothing() throws {
