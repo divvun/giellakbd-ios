@@ -572,11 +572,12 @@ struct ThemeFactory {
             ? blueLegacy
             : UIColor(r: 230, g: 230, b: 230)
         
-        // iOS 26: the popup is translucent, as in dark mode, so it greys over a dark page. The system keyboard's is 253
-        // over a white page and 230 over a black one, where the keyboard's background behind ours is 223 and 190. It
-        // follows the page itself, which ours can't see, so no fill matches both: white at 80% gives 249 and 240. The
-        // iPad's long press is the same, 253 over a white page.
-        let popup = design == .iOS26 ? UIColor(white: 1, alpha: 0.8) : .white
+        // iOS 26: the popup is translucent, as in dark mode, so it greys over a dark page. The system keyboard's blurs
+        // what's behind it: where it's over the keyboard it's 253 over a white page and 243–251 over a black one, where
+        // the keyboard's background behind ours is 223 and 190 (where it's over the page it's darker, about 215 over
+        // black, but ours never covers the page). White at 85% gives 250 and 244, about as white as the keys. The iPad's
+        // long press is the same, 253 over a white page.
+        let popup = design == .iOS26 ? UIColor(white: 1, alpha: 0.85) : .white
 
         // iOS 26 highlights the long-press key under the finger in light grey with black text: (226, 226, 229) over a
         // white page and 202 over a black one. A faint, slightly blue darkening of the translucent popup follows the
