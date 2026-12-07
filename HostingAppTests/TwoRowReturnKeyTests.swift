@@ -110,7 +110,19 @@ final class TwoRowReturnKeyTests: XCTestCase {
         XCTAssertEqual(shape.fillColor, before)
     }
 
+    func test_key_showsTheReturnSymbol_evenWhereTheIOS18DesignLabelsReturnWithText() throws {
+        try makeKeyboard(design: .iOS18)
+        let upper = try XCTUnwrap(keyView(at: upperReturn))
+        XCTAssertFalse(descendants(UIImageView.self, in: upper).filter { $0.image != nil }.isEmpty)
+        XCTAssertTrue(descendants(UILabel.self, in: upper).allSatisfy { ($0.text ?? "").isEmpty })
+    }
+
     // MARK: - Helpers
+
+    /// Every view of type `T` inside `view`.
+    private func descendants<T: UIView>(_: T.Type, in view: UIView) -> [T] {
+        view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + descendants(T.self, in: $0) }
+    }
 
     private let upperReturn = IndexPath(item: 3, section: 0)
     private let lowerReturn = IndexPath(item: 3, section: 1)

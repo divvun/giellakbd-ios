@@ -374,8 +374,8 @@ final class KeyView: UIView {
     }
 
     private func setupReturnKey(_ page: KeyboardPage, _ traits: UITraitCollection, _ string: String) {
-        // Before iOS 26 the large iPad keyboard labels its return key with text.
-        if theme.design == .iOS18 && device.isLargeIPad {
+        // Before iOS 26 the large iPad keyboard labels its return key with text, unless the key is over two rows.
+        if theme.design == .iOS18 && device.isLargeIPad && twoRowReturnKeyPart == nil {
             text(string, page: page)
         } else {
             sfSymbol(named: "return", traits: traits)
