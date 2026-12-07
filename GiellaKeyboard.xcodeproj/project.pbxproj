@@ -72,6 +72,7 @@
 		C0FFEE0000000000000000C2 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000C1 /* ThemeTests.swift */; };
 		C0FFEE0000000000000000D2 /* SpellBannerSuggestionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000D1 /* SpellBannerSuggestionsTests.swift */; };
 		C0FFEE0000000000000000E2 /* KeyViewShadowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000E1 /* KeyViewShadowTests.swift */; };
+		C0FFEE000000000000000204 /* TwoRowReturnKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000203 /* TwoRowReturnKeyTests.swift */; };
 		C0FFEE0000000000000000F2 /* FolderWatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000F1 /* FolderWatcherTests.swift */; };
 		C0FFEE0000000000000000G2 /* SpellBannerLoadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000G1 /* SpellBannerLoadingTests.swift */; };
 		C0FFEE0000000000000000H2 /* UserDictionarySuggestionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000H1 /* UserDictionarySuggestionTests.swift */; };
@@ -87,6 +88,7 @@
 		C63EE1012362F7E500A1E15A /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = C63EE1002362F7E500A1E15A /* Settings.bundle */; };
 		C643BF5B20BD483C00124DDC /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = C643BF5A20BD483C00124DDC /* LaunchScreen.storyboard */; };
 		C649D3D4234B7C8000EF4273 /* KeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C649D3D2234B7C7A00EF4273 /* KeyView.swift */; };
+		C0FFEE000000000000000202 /* TwoRowReturnKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000201 /* TwoRowReturnKey.swift */; };
 		C649D3D5234B7D8400EF4273 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59AB22F9CD0600F7C9FC /* KeyboardView.swift */; };
 		C65430B01EC94BC7007FC053 /* InstructionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C65430AF1EC94BC7007FC053 /* InstructionsView.swift */; };
 		C65430B21EC94BD1007FC053 /* InstructionsView.xib in Resources */ = {isa = PBXBuildFile; fileRef = C65430B11EC94BD1007FC053 /* InstructionsView.xib */; };
@@ -260,6 +262,7 @@
 		C0FFEE0000000000000000C1 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000D1 /* SpellBannerSuggestionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellBannerSuggestionsTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000E1 /* KeyViewShadowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyViewShadowTests.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000203 /* TwoRowReturnKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwoRowReturnKeyTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000F1 /* FolderWatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderWatcherTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000G1 /* SpellBannerLoadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellBannerLoadingTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000H1 /* UserDictionarySuggestionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDictionarySuggestionTests.swift; sourceTree = "<group>"; };
@@ -280,6 +283,7 @@
 		C643BF5A20BD483C00124DDC /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		C643BF6E20BEB91600124DDC /* nn */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nn; path = HostingApp/nn.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C649D3D2234B7C7A00EF4273 /* KeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyView.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000201 /* TwoRowReturnKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwoRowReturnKey.swift; sourceTree = "<group>"; };
 		C65430AF1EC94BC7007FC053 /* InstructionsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InstructionsView.swift; sourceTree = "<group>"; };
 		C65430B11EC94BD1007FC053 /* InstructionsView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = InstructionsView.xib; sourceTree = "<group>"; };
 		C65430B31EC94BF0007FC053 /* LanguagesController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LanguagesController.swift; sourceTree = "<group>"; };
@@ -381,6 +385,7 @@
 				C0FFEE000000000000000103 /* FloatingKeyPopup.swift */,
 				C0FFEE000000000000000101 /* KeyPopup.swift */,
 				C649D3D2234B7C7A00EF4273 /* KeyView.swift */,
+				C0FFEE000000000000000201 /* TwoRowReturnKey.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -537,6 +542,7 @@
 				C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */,
 				C0FFEE0000000000000000D1 /* SpellBannerSuggestionsTests.swift */,
 				C0FFEE0000000000000000E1 /* KeyViewShadowTests.swift */,
+				C0FFEE000000000000000203 /* TwoRowReturnKeyTests.swift */,
 				C0FFEE0000000000000000F1 /* FolderWatcherTests.swift */,
 				C0FFEE0000000000000000G1 /* SpellBannerLoadingTests.swift */,
 				C0FFEE0000000000000000H1 /* UserDictionarySuggestionTests.swift */,
@@ -1124,6 +1130,7 @@
 				C0FFEE000000000000000106 /* FloatingKeyPopupTests.swift in Sources */,
 				C0FFEE0000000000000000D2 /* SpellBannerSuggestionsTests.swift in Sources */,
 				C0FFEE0000000000000000E2 /* KeyViewShadowTests.swift in Sources */,
+				C0FFEE000000000000000204 /* TwoRowReturnKeyTests.swift in Sources */,
 				C0FFEE0000000000000000F2 /* FolderWatcherTests.swift in Sources */,
 				C0FFEE0000000000000000G2 /* SpellBannerLoadingTests.swift in Sources */,
 				C0FFEE0000000000000000H2 /* UserDictionarySuggestionTests.swift in Sources */,
@@ -1157,6 +1164,7 @@
 				C61829B8254225B100620D6F /* KeyboardLocale+AllLocales.swift in Sources */,
 				99DA184424095AF0003E7353 /* UserDictionaryService.swift in Sources */,
 				C649D3D4234B7C8000EF4273 /* KeyView.swift in Sources */,
+				C0FFEE000000000000000202 /* TwoRowReturnKey.swift in Sources */,
 				991EE55023D9AB4700DC3677 /* ViewDebugger.swift in Sources */,
 				FDAF59AF22F9CD0700F7C9FC /* KeyOverlayView.swift in Sources */,
 				C0FFEE000000000000000104 /* FloatingKeyPopup.swift in Sources */,

@@ -57,9 +57,16 @@ struct SystemKeysTests {
         #expect(types(row).prefix(2) == [.symbols, .keyboard])
     }
 
-    @Test("Large iPad puts the globe key before the symbols key")
-    func largeiPadOrdersGlobeFirst() {
-        let row = bottomRow(device: DeviceContext(device: .iPadPro13M5, isLandscape: false), traits: padTraits, needsInputModeSwitchKey: true)
-        #expect(types(row).prefix(2) == [.keyboard, .symbols])
+    @Test("Every iPad puts the globe key furthest left")
+    func iPadsOrderGlobeFirst() {
+        // Separate calls rather than an array of devices, as above.
+        expectGlobeFirst(DeviceContext(device: .iPadPro13M5, isLandscape: false), "13-inch iPad")
+        expectGlobeFirst(DeviceContext(device: .iPadPro11M4, isLandscape: false), "11-inch iPad")
+        expectGlobeFirst(DeviceContext(device: .iPadMini6, isLandscape: false), "iPad mini")
+    }
+
+    private func expectGlobeFirst(_ device: DeviceContext, _ name: Comment) {
+        let row = bottomRow(device: device, traits: padTraits, needsInputModeSwitchKey: true)
+        #expect(types(row).prefix(2) == [.keyboard, .symbols], name)
     }
 }

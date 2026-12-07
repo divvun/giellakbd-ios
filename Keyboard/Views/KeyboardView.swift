@@ -53,6 +53,16 @@ final internal class KeyboardView: UIView,
         }
     }
 
+    /// Whether the layout has a caps lock key, which then shows caps lock instead of the shift keys.
+    private lazy var hasCapsKey: Bool = {
+        definition.currentDeviceLayout?.normal.joined().contains { $0.type == .caps } ?? false
+    }()
+
+    /// The page a key shows as on the page showing.
+    private func keyPage(for key: KeyDefinition) -> KeyboardPage {
+        page.page(for: key, hasCapsKey: hasCapsKey)
+    }
+
     private lazy var lettersShiftedRows: [[KeyDefinition]] = {
         guard let layout = definition.currentDeviceLayout else {
             return []
@@ -202,7 +212,7 @@ final internal class KeyboardView: UIView,
         }
         keyLabel.textColor = theme.textColor
 
-        switch page.page(for: key) {
+        switch keyPage(for: key) {
         case .normal:
             keyLabel.font = theme.popupLowerKeyFont
         default:
@@ -284,7 +294,7 @@ final internal class KeyboardView: UIView,
         let perRow = theme.popupLongpressKeysPerRow
         guard case let .floating(metrics) = theme.popupStyle,
               let pressedKey = pressedKeyFrame(at: indexPath) else {
-            return LongPressOverlayController(key: key, page: page.page(for: key), theme: theme,
+            return LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme,
                                               rows: LongpressRows.split(keys, perRow: perRow))
         }
         // The layout may list the pressed key's letter anywhere among its long-press keys; its option goes over the key.
@@ -298,7 +308,7 @@ final internal class KeyboardView: UIView,
         let arrangement = LongpressRows.aroundKey(keys, perRow: perRow, keyCentre: pressedKey.key.midX,
                                                   area: area.minX...area.maxX, cellWidth: longpressKeySize().width,
                                                   sidePadding: metrics.longpressPadding.left)
-        return LongPressOverlayController(key: key, page: page.page(for: key), theme: theme, rows: arrangement.rows,
+        return LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme, rows: arrangement.rows,
                                           pressedKeyColumn: arrangement.pressedKeyColumn)
     }
 
@@ -505,7 +515,7 @@ final internal class KeyboardView: UIView,
                                          key.type.triggersOnTouchDown) && !isSymbolsKey
 
                 if shouldSetActiveKey {
-                    activeKey = ActiveKey(key: key, indexPath: indexPath)
+                    activeKey = ActiveKey(key: key, indexPath: drawnKeyIndexPath(for: indexPath))
                 }
             }
         }
@@ -544,7 +554,7 @@ final internal class KeyboardView: UIView,
             for touch in touches {
                 if let indexPath = collectionView.indexPathForItem(at: touch.location(in: collectionView)) {
                     let key = currentPage[indexPath.section][indexPath.row]
-                    activeKey = ActiveKey(key: key, indexPath: indexPath)
+                    activeKey = ActiveKey(key: key, indexPath: drawnKeyIndexPath(for: indexPath))
                 } else {
                     activeKey = nil
                 }
@@ -588,7 +598,7 @@ final internal class KeyboardView: UIView,
 
     private func showKeyboardModeOverlay(_ longpressGestureRecognizer: UILongPressGestureRecognizer, key: KeyDefinition) {
         let rows = LongpressRows.split(keyboardModeDefinitions(), perRow: theme.popupLongpressKeysPerRow)
-        let longpressController = LongPressOverlayController(key: key, page: page.page(for: key), theme: theme, rows: rows)
+        let longpressController = LongPressOverlayController(key: key, page: keyPage(for: key), theme: theme, rows: rows)
         longpressController.delegate = self
 
         self.longpressController = longpressController
@@ -703,9 +713,36 @@ final internal class KeyboardView: UIView,
     /// The rows' heights and margins, rebuilt with the rows rather than for every cell. It depends on the theme, the
     /// page, the height and the display scale, and each of those changes runs `update()`.
     private var rowLayout: KeyRowLayout!
+    /// A return key over two rows, if the page has one. Rebuilt with the rows.
+    private var twoRowReturnKey: TwoRowReturnKey?
+
+    /// The part of a return key over two rows at `indexPath`, if it is one.
+    private func twoRowReturnKeyPart(at indexPath: IndexPath) -> TwoRowReturnKey.Part? {
+        guard let returnKey = twoRowReturnKey else { return nil }
+        if returnKey.isLowerPart(indexPath, in: currentPage) {
+            return .lower
+        }
+        guard returnKey.isUpperPart(indexPath, in: currentPage) else { return nil }
+        let lower = returnKey.lowerPart(in: currentPage)
+        let upperCell = CGSize(width: rowCellWidths[indexPath.section][indexPath.item],
+                               height: rowLayout.height(ofRow: indexPath.section))
+        let lowerCell = CGSize(width: rowCellWidths[lower.section][lower.item], height: rowLayout.height(ofRow: lower.section))
+        return .upper(lowerKey: TwoRowReturnKey.lowerKey(upperCell: upperCell, lowerCell: lowerCell,
+                                                         lowerKeyMargins: keyMargins(at: lower)))
+    }
+
+    /// The key drawn at `indexPath`: for the lower part of a return key over two rows, its upper part, which draws the
+    /// key, and otherwise the key there. Pressing either part presses the one key.
+    func drawnKeyIndexPath(for indexPath: IndexPath) -> IndexPath {
+        guard let returnKey = twoRowReturnKey, returnKey.isLowerPart(indexPath, in: currentPage) else {
+            return indexPath
+        }
+        return returnKey.upperPart(in: currentPage)
+    }
 
     private func calculateRows() {
         rowLayout = makeRowLayout()
+        twoRowReturnKey = TwoRowReturnKey.find(in: currentPage)
         // Using self.bounds here, because self.collectionView.frame isnt correctly sized in iOS 10.
         rowCellWidths = currentPage.map { row in
             Self.cellWidths(forUnits: row.map(\.size.width), width: bounds.size.width,
@@ -751,8 +788,9 @@ final internal class KeyboardView: UIView,
 
         let margins = keyMargins(at: indexPath)
         let isNumberRow = indexPath.section == 0 && rowLayout.hasShortNumberRow
-        cell.configure(page: page.page(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
-                       isNumberRow: isNumberRow)
+        cell.configure(page: keyPage(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
+                       isNumberRow: isNumberRow,
+                       twoRowReturnKeyPart: twoRowReturnKeyPart(at: indexPath), side: side(ofItemAt: indexPath))
 
         if let swipeKeyView = cell.keyView, swipeKeyView.isSwipeKey {
             // FIXME: this is a code smell side effect bad idea.
@@ -760,6 +798,13 @@ final internal class KeyboardView: UIView,
         }
 
         return cell
+    }
+
+    /// Which half of the keyboard the key at `indexPath` is in, by the middle of its cell.
+    private func side(ofItemAt indexPath: IndexPath) -> KeyView.Side {
+        let widths = rowCellWidths[indexPath.section]
+        let middle = widths[..<indexPath.item].reduce(0, +) + widths[indexPath.item] / 2
+        return middle < bounds.width / 2 ? .left : .right
     }
 
     func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
@@ -852,7 +897,8 @@ final internal class KeyboardView: UIView,
         }
 
         func configure(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
-                       margins: UIEdgeInsets, isNumberRow: Bool) {
+                       margins: UIEdgeInsets, isNumberRow: Bool, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
+                       side: KeyView.Side? = nil) {
             contentView.subviews.forEach { view in
                 view.removeFromSuperview()
             }
@@ -866,8 +912,9 @@ final internal class KeyboardView: UIView,
                 emptyview.fill(superview: contentView)
             } else {
                 let keyView = KeyView(page: page, key: key, theme: theme, traits: traits, margins: margins,
-                                      isNumberRow: isNumberRow)
-                if let accessibilityLabel = key.accessibilityLabel(for: page) {
+                                      isNumberRow: isNumberRow, twoRowReturnKeyPart: twoRowReturnKeyPart, side: side)
+                // VoiceOver finds the key once, at its upper part.
+                if twoRowReturnKeyPart != .lower, let accessibilityLabel = key.accessibilityLabel(for: page) {
                     keyView.isAccessibilityElement = true
                     keyView.accessibilityLabel = accessibilityLabel
                 }

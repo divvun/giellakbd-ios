@@ -15,9 +15,9 @@ final class SystemKeys {
 
         let shouldUseIPadLayout = device.shouldUseIPadLayout(traitCollection: traits)
 
-        // Left side of space bar
+        // Left side of space bar. The iPad keyboard's globe key is furthest left; the iPhone's follows the symbols key.
         if needsInputModeSwitchKey {
-            if shouldUseIPadLayout && device.isLargeIPad {
+            if shouldUseIPadLayout {
                 keys.append(KeyDefinition(type: .keyboard, size: CGSize(width: 1.25, height: 1.0)))
                 keys.append(KeyDefinition(type: .symbols, size: CGSize(width: 1.25, height: 1.0)))
             } else {

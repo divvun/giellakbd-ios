@@ -1,8 +1,20 @@
 import UIKit
 
 final class KeyView: UIView {
+    /// Which half of the keyboard a key is in. Special keys put their symbol or text in the bottom corner on that side
+    /// where the theme says so.
+    enum Side {
+        case left
+        case right
+    }
+
     private let key: KeyDefinition
     private let theme: Theme
+    private let side: Side?
+    private let margins: UIEdgeInsets
+    private let twoRowReturnKeyPart: TwoRowReturnKey.Part?
+    /// The upper part of a return key over two rows draws the key here, as it isn't a rectangle.
+    private var twoRowReturnKeyLayer: TwoRowReturnKeyLayer?
 
     public var contentView: UIView!
 
@@ -47,9 +59,7 @@ final class KeyView: UIView {
                     activeColor = theme.activeColor
                 }
 
-                contentView.backgroundColor = active
-                    ? activeColor
-                    : regularColor
+                setKeyColor(active ? activeColor : regularColor)
             }
 
             if !active {
@@ -216,9 +226,16 @@ final class KeyView: UIView {
             yConstant = 0.0
         }
 
-        label.centerXAnchor.constraint(equalTo: labelContainer.centerXAnchor).enable()
-        label.centerYAnchor.constraint(equalTo: labelContainer.centerYAnchor, constant: yConstant).enable()
-        label.widthAnchor.constraint(equalTo: labelContainer.widthAnchor, multiplier: 1.0, constant: -4.0).enable()
+        if let corner = cornerPlacement {
+            label.textAlignment = corner.side == .left ? .left : .right
+            label.lastBaselineAnchor.constraint(equalTo: labelContainer.bottomAnchor,
+                                                constant: -corner.layout.textBaseline).enable()
+            pinToSide(label, in: labelContainer, side: corner.side, inset: corner.layout.textInset)
+        } else {
+            label.centerXAnchor.constraint(equalTo: labelContainer.centerXAnchor).enable()
+            label.centerYAnchor.constraint(equalTo: labelContainer.centerYAnchor, constant: yConstant).enable()
+            label.widthAnchor.constraint(equalTo: labelContainer.widthAnchor, multiplier: 1.0, constant: -4.0).enable()
+        }
 
         swipeLayoutConstraint = nil
 
@@ -235,8 +252,14 @@ final class KeyView: UIView {
         imageView = UIImageView()
         if let imageView = self.imageView {
             imageView.translatesAutoresizingMaskIntoConstraints = false
-            imageView.image = image
-            imageView.contentMode = .center
+            // In a corner the image view is placed by its edges, so the image's alignment insets, which the image view
+            // takes as its own, must not move it.
+            imageView.image = cornerPlacement == nil ? image : image?.withAlignmentRectInsets(.zero)
+            imageView.contentMode = switch cornerPlacement?.side {
+            case .left: .bottomLeft
+            case .right: .bottomRight
+            case nil: .center
+            }
             imageView.tintColor = tintColor
 
             // Prevent image from affecting layout size
@@ -247,9 +270,17 @@ final class KeyView: UIView {
 
             container.addSubview(imageView)
 
-            // Center imageView in container without affecting container size
-            imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor).isActive = true
-            imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor).isActive = true
+            if let corner = cornerPlacement {
+                // The image view fills the key, less the corner's insets, and draws the image in its bottom corner.
+                let inset = corner.layout.symbolImageInset(named: symbolName)
+                imageView.fill(superview: container, margins: UIEdgeInsets(top: 0, left: inset.horizontal,
+                                                                           bottom: inset.vertical,
+                                                                           right: inset.horizontal))
+            } else {
+                // Center imageView in container without affecting container size
+                imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor).isActive = true
+                imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor).isActive = true
+            }
 
             addSubview(container)
 
@@ -261,15 +292,46 @@ final class KeyView: UIView {
         sfSymbol(named: symbolName, traits: traits, tintColor: theme.textColor)
     }
 
+    /// The bottom corner a special key's symbol or text goes in, and where in it, or `nil` to centre it.
+    private var cornerPlacement: (side: Side, layout: SpecialKeyLabelCorner)? {
+        guard key.type.isSpecialKeyStyle, let side, let layout = theme.specialKeyLabelCorner else {
+            return nil
+        }
+        return (side, layout)
+    }
+
+    /// Puts `view` `inset` from the container's edge on `side`, and keeps it at least as far from the other edge.
+    private func pinToSide(_ view: UIView, in container: UIView, side: Side, inset: CGFloat) {
+        switch side {
+        case .left:
+            view.leftAnchor.constraint(equalTo: container.leftAnchor, constant: inset).enable()
+            view.rightAnchor.constraint(lessThanOrEqualTo: container.rightAnchor, constant: -inset).enable()
+        case .right:
+            view.rightAnchor.constraint(equalTo: container.rightAnchor, constant: -inset).enable()
+            view.leftAnchor.constraint(greaterThanOrEqualTo: container.leftAnchor, constant: inset).enable()
+        }
+    }
+
     /// - Parameters:
     ///   - margins: Space around the key inside this view. Defaults to half the gap between rows above and below, and
     ///     the theme's horizontal margin at the sides; the keyboard passes the margins of the key's place in its row.
     ///   - isNumberRow: Whether the key is in a number row drawn shorter than the other rows, whose labels are smaller.
+    ///   - twoRowReturnKeyPart: The part of a return key over two rows that this key is, if it is one.
+    ///   - side: Which half of the keyboard the key is in, for themes that put special keys' labels in a bottom
+    ///     corner. Without it they're centred.
     init(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
-         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false) {
+         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
+         side: Side? = nil) {
         self.key = key
         self.theme = theme
+        self.side = side
         self.isNumberRow = isNumberRow
+        self.margins = margins ?? UIEdgeInsets(
+            top: theme.keyArea.rowGap / 2,
+            left: theme.keyHorizontalMargin,
+            bottom: theme.keyArea.rowGap / 2,
+            right: theme.keyHorizontalMargin)
+        self.twoRowReturnKeyPart = twoRowReturnKeyPart
 
         super.init(frame: .zero)
 
@@ -285,17 +347,42 @@ final class KeyView: UIView {
         layer.shadowOpacity = theme.keyShadowColor.cgColor.alpha > 0 ? 1.0 : 0.0
         layer.shadowRadius = 0.0
 
-        contentView.fill(superview: self, margins: margins ?? UIEdgeInsets(
-            top: theme.keyArea.rowGap / 2,
-            left: theme.keyHorizontalMargin,
-            bottom: theme.keyArea.rowGap / 2,
-            right: theme.keyHorizontalMargin))
+        let borderColor = (key.type.isSpecialKeyStyle ? theme.specialKeyBorderColor : theme.borderColor).cgColor
+        switch twoRowReturnKeyPart {
+        case let .upper(lowerKey):
+            // The label goes in the lower part, as on the system keyboard. The key is drawn on layout, when the
+            // upper part's size is known.
+            contentView.leftAnchor.constraint(equalTo: leftAnchor, constant: lowerKey.minX).enable()
+            contentView.topAnchor.constraint(equalTo: topAnchor, constant: lowerKey.minY).enable()
+            contentView.widthAnchor.constraint(equalToConstant: lowerKey.width).enable()
+            contentView.heightAnchor.constraint(equalToConstant: lowerKey.height).enable()
 
-        contentView.backgroundColor = backgroundColor(for: key, page: page)
-        contentView.layer.borderWidth = 1.0
-        contentView.layer.borderColor = (key.type.isSpecialKeyStyle ? theme.specialKeyBorderColor : theme.borderColor).cgColor
-        contentView.layer.cornerRadius = theme.keyCornerRadius
-        contentView.clipsToBounds = true
+            let keyLayer = TwoRowReturnKeyLayer(fillColor: backgroundColor(for: key, page: page), borderColor: borderColor,
+                                                borderWidth: Self.borderWidth, cornerRadius: theme.keyCornerRadius)
+            layer.insertSublayer(keyLayer, at: 0)
+            twoRowReturnKeyLayer = keyLayer
+        case .lower:
+            contentView.fill(superview: self, margins: self.margins)
+            contentView.isHidden = true
+            layer.shadowOpacity = 0
+        case nil:
+            contentView.fill(superview: self, margins: self.margins)
+            contentView.backgroundColor = backgroundColor(for: key, page: page)
+            contentView.layer.borderWidth = Self.borderWidth
+            contentView.layer.borderColor = borderColor
+            contentView.layer.cornerRadius = theme.keyCornerRadius
+            contentView.clipsToBounds = true
+        }
+    }
+
+    private static let borderWidth: CGFloat = 1.0
+
+    private func setKeyColor(_ color: UIColor) {
+        if let twoRowReturnKeyLayer {
+            twoRowReturnKeyLayer.setFill(color)
+        } else {
+            contentView.backgroundColor = color
+        }
     }
 
     private func setupContentView(_ key: KeyDefinition, _ page: KeyboardPage, _ traits: UITraitCollection, _ theme: Theme) {
@@ -333,15 +420,15 @@ final class KeyView: UIView {
         case .fullStop:
             setupFullStop(traits, page)
         case .caps:
-            sfSymbol(named: "capslock", traits: traits)
+            setupCaps(page, traits, theme)
         case .tab:
             sfSymbol(named: "arrow.right.to.line", traits: traits)
         }
     }
 
     private func setupReturnKey(_ page: KeyboardPage, _ traits: UITraitCollection, _ string: String) {
-        // Before iOS 26 the large iPad keyboard labels its return key with text.
-        if theme.design == .iOS18 && device.isLargeIPad {
+        // Before iOS 26 the large iPad keyboard labels its return key with text, unless the key is over two rows.
+        if theme.design == .iOS18 && device.isLargeIPad && twoRowReturnKeyPart == nil {
             text(string, page: page)
         } else {
             sfSymbol(named: "return", traits: traits)
@@ -380,6 +467,14 @@ final class KeyView: UIView {
         }
     }
 
+    private func setupCaps(_ page: KeyboardPage, _ traits: UITraitCollection, _ theme: Theme) {
+        if page == .capslock {
+            sfSymbol(named: "capslock.fill", traits: traits, tintColor: theme.shiftTintColor)
+        } else {
+            sfSymbol(named: "capslock", traits: traits)
+        }
+    }
+
     private func setupComma(_ traits: UITraitCollection, _ page: KeyboardPage) {
         if device.isPad {
             if device.isLargeIPad {
@@ -409,6 +504,9 @@ final class KeyView: UIView {
             (page == .shifted || page == .capslock) {
             return theme.shiftActiveColor
         }
+        if key.type == .caps, page == .capslock {
+            return theme.shiftActiveColor
+        }
 
         return key.type.isSpecialKeyStyle
             ? theme.specialKeyColor
@@ -420,6 +518,13 @@ final class KeyView: UIView {
 
         // The key's shape and label styles are set when they change, so only the height-dependent part is left.
         updateSwipeLayoutConstraint()
+
+        if let twoRowReturnKeyLayer, case let .upper(lowerKey) = twoRowReturnKeyPart {
+            let outline = twoRowReturnKeyLayer.layOut(in: bounds, upperKey: bounds.inset(by: margins), lowerKey: lowerKey)
+            if layer.shadowOpacity > 0 {
+                layer.shadowPath = outline
+            }
+        }
     }
 
     required init?(coder _: NSCoder) {
