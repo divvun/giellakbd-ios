@@ -751,4 +751,13 @@ final class SentenceTerminatorTests: XCTestCase {
             XCTAssertNil(InputContext.sentenceTerminator(endingWord: word), word)
         }
     }
+
+    func testOpeningPunctuationDoesntStartAWord() {
+        for word in ["", "\"", "“", "„", "'", "(", "[", "{", "¿", "¡", "(\"", "(¿"] {
+            XCTAssertTrue(InputContext.isOnlyOpeningPunctuation(word), word)
+        }
+        for word in ["\"h", "(a", "a", "-", "*", "#", "1", ".", "\".", "«", "‹", "(«"] {
+            XCTAssertFalse(InputContext.isOnlyOpeningPunctuation(word), word)
+        }
+    }
 }

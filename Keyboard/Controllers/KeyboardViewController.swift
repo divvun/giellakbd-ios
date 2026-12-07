@@ -528,7 +528,8 @@ open class KeyboardViewController: UIInputViewController {
         }
 
         if let autoCapitalizationType = proxy.autocapitalizationType {
-            let hasNoCurrentWord = ctx.currentWord == ""
+            // Opening quotes and brackets don't start the word: the letter after them is its first.
+            let hasNoCurrentWord = InputContext.isOnlyOpeningPunctuation(ctx.currentWord)
 
             switch autoCapitalizationType {
             case .words:
@@ -711,22 +712,27 @@ extension KeyboardViewController: KeyboardViewDelegate {
     }
 
     private func handleDeadKey(string: String, endShifted: Bool = true) {
-        var endShifted = endShifted
+        let output: String?
         switch deadKeyHandler.handleInput(string, page: keyboardView.page) {
         case .none:
-            insertText(string)
+            output = string
         case .transforming:
-            endShifted = false
-            break
+            output = nil
         case let .output(value):
-            insertText(value)
+            output = value
         }
 
-        if endShifted {
-            if keyboardView.page == .shifted {
-                keyboardView.page = .normal
-            }
+        guard let output else {
+            // In the middle of a dead key, the shift lasts until the letter it makes
+            return
         }
+
+        // A key ends a shift, but before its text goes in, so auto-capitalization can shift again for what follows:
+        // a sentence still starts after an opening quote.
+        if endShifted, keyboardView.page == .shifted {
+            keyboardView.page = .normal
+        }
+        insertText(output)
     }
 
     private func playKeyFeedback(_ key: KeyDefinition) {
@@ -785,7 +791,13 @@ extension KeyboardViewController: KeyboardViewDelegate {
         case .returnkey:
             handleReturn()
         case .symbols:
-            keyboardView.page = (keyboardView.page == .symbols1 || keyboardView.page == .symbols2 ? .normal : .symbols1)
+            if keyboardView.page == .symbols1 || keyboardView.page == .symbols2 {
+                keyboardView.page = .normal
+                // Back on the letters at the start of a sentence, as after typing " there, they're shifted
+                updateCapitalization()
+            } else {
+                keyboardView.page = .symbols1
+            }
         case .shiftSymbols:
             keyboardView.page = (keyboardView.page == .symbols1 ? .symbols2 : .symbols1)
         case .keyboard:

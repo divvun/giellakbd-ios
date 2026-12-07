@@ -108,6 +108,23 @@ extension InputContext {
         return last
     }
 
+    /// Whether a word, as typed so far, is empty or only opening quotes and brackets, such as `"` or `(`, or
+    /// Spanish `¿` and `¡`: the letter after them starts the word, and the sentence, so the system keyboard stays
+    /// shifted after typing `"` at the start of a sentence. Guillemets are the exception: it doesn't after `«`.
+    static func isOnlyOpeningPunctuation(_ word: String) -> Bool {
+        word.unicodeScalars.allSatisfy { scalar in
+            if scalar == "«" || scalar == "‹" {
+                return false
+            }
+            switch scalar.properties.generalCategory {
+            case .openPunctuation, .initialPunctuation:
+                return true
+            default:
+                return scalar.properties.isQuotationMark || scalar == "¿" || scalar == "¡"
+            }
+        }
+    }
+
     private static func isClosingQuote(_ scalar: Unicode.Scalar) -> Bool {
         scalar.properties.generalCategory == .finalPunctuation || scalar.properties.isQuotationMark
     }
