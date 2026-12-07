@@ -3,6 +3,10 @@ import UIKit
 final class KeyView: UIView {
     private let key: KeyDefinition
     private let theme: Theme
+    private let margins: UIEdgeInsets
+    private let twoRowReturnKeyPart: TwoRowReturnKey.Part?
+    /// The upper part of a return key over two rows draws the key here, as it isn't a rectangle.
+    private var twoRowReturnKeyLayer: TwoRowReturnKeyLayer?
 
     public var contentView: UIView!
 
@@ -47,9 +51,7 @@ final class KeyView: UIView {
                     activeColor = theme.activeColor
                 }
 
-                contentView.backgroundColor = active
-                    ? activeColor
-                    : regularColor
+                setKeyColor(active ? activeColor : regularColor)
             }
 
             if !active {
@@ -265,11 +267,18 @@ final class KeyView: UIView {
     ///   - margins: Space around the key inside this view. Defaults to half the gap between rows above and below, and
     ///     the theme's horizontal margin at the sides; the keyboard passes the margins of the key's place in its row.
     ///   - isNumberRow: Whether the key is in a number row drawn shorter than the other rows, whose labels are smaller.
+    ///   - twoRowReturnKeyPart: The part of a return key over two rows that this key is, if it is one.
     init(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
-         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false) {
+         margins: UIEdgeInsets? = nil, isNumberRow: Bool = false, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil) {
         self.key = key
         self.theme = theme
         self.isNumberRow = isNumberRow
+        self.margins = margins ?? UIEdgeInsets(
+            top: theme.keyArea.rowGap / 2,
+            left: theme.keyHorizontalMargin,
+            bottom: theme.keyArea.rowGap / 2,
+            right: theme.keyHorizontalMargin)
+        self.twoRowReturnKeyPart = twoRowReturnKeyPart
 
         super.init(frame: .zero)
 
@@ -285,17 +294,42 @@ final class KeyView: UIView {
         layer.shadowOpacity = theme.keyShadowColor.cgColor.alpha > 0 ? 1.0 : 0.0
         layer.shadowRadius = 0.0
 
-        contentView.fill(superview: self, margins: margins ?? UIEdgeInsets(
-            top: theme.keyArea.rowGap / 2,
-            left: theme.keyHorizontalMargin,
-            bottom: theme.keyArea.rowGap / 2,
-            right: theme.keyHorizontalMargin))
+        let borderColor = (key.type.isSpecialKeyStyle ? theme.specialKeyBorderColor : theme.borderColor).cgColor
+        switch twoRowReturnKeyPart {
+        case let .upper(lowerKey):
+            // The label goes in the lower part, as on the system keyboard. The key is drawn on layout, when the
+            // upper part's size is known.
+            contentView.leftAnchor.constraint(equalTo: leftAnchor, constant: lowerKey.minX).enable()
+            contentView.topAnchor.constraint(equalTo: topAnchor, constant: lowerKey.minY).enable()
+            contentView.widthAnchor.constraint(equalToConstant: lowerKey.width).enable()
+            contentView.heightAnchor.constraint(equalToConstant: lowerKey.height).enable()
 
-        contentView.backgroundColor = backgroundColor(for: key, page: page)
-        contentView.layer.borderWidth = 1.0
-        contentView.layer.borderColor = (key.type.isSpecialKeyStyle ? theme.specialKeyBorderColor : theme.borderColor).cgColor
-        contentView.layer.cornerRadius = theme.keyCornerRadius
-        contentView.clipsToBounds = true
+            let keyLayer = TwoRowReturnKeyLayer(fillColor: backgroundColor(for: key, page: page), borderColor: borderColor,
+                                                borderWidth: Self.borderWidth, cornerRadius: theme.keyCornerRadius)
+            layer.insertSublayer(keyLayer, at: 0)
+            twoRowReturnKeyLayer = keyLayer
+        case .lower:
+            contentView.fill(superview: self, margins: self.margins)
+            contentView.isHidden = true
+            layer.shadowOpacity = 0
+        case nil:
+            contentView.fill(superview: self, margins: self.margins)
+            contentView.backgroundColor = backgroundColor(for: key, page: page)
+            contentView.layer.borderWidth = Self.borderWidth
+            contentView.layer.borderColor = borderColor
+            contentView.layer.cornerRadius = theme.keyCornerRadius
+            contentView.clipsToBounds = true
+        }
+    }
+
+    private static let borderWidth: CGFloat = 1.0
+
+    private func setKeyColor(_ color: UIColor) {
+        if let twoRowReturnKeyLayer {
+            twoRowReturnKeyLayer.setFill(color)
+        } else {
+            contentView.backgroundColor = color
+        }
     }
 
     private func setupContentView(_ key: KeyDefinition, _ page: KeyboardPage, _ traits: UITraitCollection, _ theme: Theme) {
@@ -431,6 +465,13 @@ final class KeyView: UIView {
 
         // The key's shape and label styles are set when they change, so only the height-dependent part is left.
         updateSwipeLayoutConstraint()
+
+        if let twoRowReturnKeyLayer, case let .upper(lowerKey) = twoRowReturnKeyPart {
+            let outline = twoRowReturnKeyLayer.layOut(in: bounds, upperKey: bounds.inset(by: margins), lowerKey: lowerKey)
+            if layer.shadowOpacity > 0 {
+                layer.shadowPath = outline
+            }
+        }
     }
 
     required init?(coder _: NSCoder) {
