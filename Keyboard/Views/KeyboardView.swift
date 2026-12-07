@@ -790,7 +790,8 @@ final internal class KeyboardView: UIView,
         let isNumberRow = indexPath.section == 0 && rowLayout.hasShortNumberRow
         cell.configure(page: keyPage(for: key), key: key, theme: theme, traits: self.traitCollection, margins: margins,
                        isNumberRow: isNumberRow,
-                       twoRowReturnKeyPart: twoRowReturnKeyPart(at: indexPath), side: side(ofItemAt: indexPath))
+                       twoRowReturnKeyPart: twoRowReturnKeyPart(at: indexPath), side: side(ofItemAt: indexPath),
+                       spaceBarLanguageLabel: spaceBarLanguageLabel(forItemAt: indexPath))
 
         if let swipeKeyView = cell.keyView, swipeKeyView.isSwipeKey {
             // FIXME: this is a code smell side effect bad idea.
@@ -801,6 +802,14 @@ final internal class KeyboardView: UIView,
     }
 
     /// Which half of the keyboard the key at `indexPath` is in, by the middle of its cell.
+    /// The language label for the space bar at `indexPath`. The split keyboard's space bar is in two halves, and only
+    /// the right one has the label.
+    private func spaceBarLanguageLabel(forItemAt indexPath: IndexPath) -> String? {
+        let row = currentPage[indexPath.section]
+        let lastSpaceBar = row.lastIndex { if case .spacebar = $0.type { return true } else { return false } }
+        return indexPath.item == lastSpaceBar ? definition.spaceBarLanguageLabel : nil
+    }
+
     private func side(ofItemAt indexPath: IndexPath) -> KeyView.Side {
         let widths = rowCellWidths[indexPath.section]
         let middle = widths[..<indexPath.item].reduce(0, +) + widths[indexPath.item] / 2
@@ -898,7 +907,7 @@ final internal class KeyboardView: UIView,
 
         func configure(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
                        margins: UIEdgeInsets, isNumberRow: Bool, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
-                       side: KeyView.Side? = nil) {
+                       side: KeyView.Side? = nil, spaceBarLanguageLabel: String? = nil) {
             contentView.subviews.forEach { view in
                 view.removeFromSuperview()
             }
@@ -912,7 +921,8 @@ final internal class KeyboardView: UIView,
                 emptyview.fill(superview: contentView)
             } else {
                 let keyView = KeyView(page: page, key: key, theme: theme, traits: traits, margins: margins,
-                                      isNumberRow: isNumberRow, twoRowReturnKeyPart: twoRowReturnKeyPart, side: side)
+                                      isNumberRow: isNumberRow, twoRowReturnKeyPart: twoRowReturnKeyPart, side: side,
+                                      spaceBarLanguageLabel: spaceBarLanguageLabel)
                 // VoiceOver finds the key once, at its upper part.
                 if twoRowReturnKeyPart != .lower, let accessibilityLabel = key.accessibilityLabel(for: page) {
                     keyView.isAccessibilityElement = true

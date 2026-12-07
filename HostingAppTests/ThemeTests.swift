@@ -315,6 +315,20 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func test_spaceBarLanguageLabel_isCompressedAndGrey_fromIOS26() throws {
+        let phone = ThemeFactory.make(appearance: .light, design: .iOS26,
+                                      device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: phoneTraits)
+        let pad = ThemeFactory.make(appearance: .light, design: .iOS26,
+                                    device: DeviceContext(device: .iPadPro13M4, isLandscape: false), traits: padTraits)
+        XCTAssertEqual(try XCTUnwrap(phone.spaceBarLanguageLabel).font.pointSize, 13)
+        XCTAssertEqual(try XCTUnwrap(pad.spaceBarLanguageLabel).font.pointSize, 15)
+        XCTAssertEqual(phone.spaceBarLanguageLabel?.color, UIColor(white: 0, alpha: 0.2))
+
+        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18,
+                                      device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: phoneTraits)
+        XCTAssertNil(iOS18.spaceBarLanguageLabel)
+    }
+
     func test_extraRows_addOneRowEach() {
         let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
         XCTAssertEqual(height(iPhone, rowCount: 5) - height(iPhone, rowCount: 4), 43 + 11)

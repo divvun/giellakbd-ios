@@ -215,6 +215,16 @@ public struct KeyboardDefinition: Codable {
         return currentDeviceLayout != nil
     }
 
+    /// The label on the space bar that says which language the keyboard types, from iOS 26.
+    var spaceBarLanguageLabel: String {
+        Self.spaceBarLanguageLabel(forLocale: locale)
+    }
+
+    /// The language in `locale`, upper-cased, so `se-NO` is `SE` and `smj` is `SMJ`.
+    static func spaceBarLanguageLabel(forLocale locale: String) -> String {
+        String(locale.split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? "").uppercased()
+    }
+
     // TODO: features should be derived from as-yet-undefined JSON input
     var features: Set<KeyboardFeature> {
         return Set()

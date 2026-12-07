@@ -65,6 +65,9 @@ struct Theme {
     /// Where special keys' symbols and text sit in a bottom corner, the left one on the left of the keyboard and the
     /// right one on the right, as on 11- and 13-inch iPads from iOS 26. `nil` centres them.
     let specialKeyLabelCorner: SpecialKeyLabelCorner?
+    /// How the space bar shows which language the keyboard types, in its bottom right corner, as from iOS 26. `nil`
+    /// shows the layout's word for space in the middle instead.
+    let spaceBarLanguageLabel: SpaceBarLanguageLabel?
 
     // Banner
     let bannerBackgroundColor: UIColor
@@ -111,6 +114,16 @@ struct SpecialKeyLabelCorner: Equatable {
         UIOffset(horizontal: inset.horizontal - symbolPadding.horizontal,
                  vertical: inset.vertical + (symbolRaise[name] ?? 0) - symbolPadding.vertical)
     }
+}
+
+/// How the space bar shows which language the keyboard types: a short grey label in its bottom right corner.
+struct SpaceBarLanguageLabel: Equatable {
+    let font: UIFont
+    let color: UIColor
+    /// How far the label's right side is from the key's.
+    let trailingInset: CGFloat
+    /// How far the label's baseline is above the key's bottom.
+    let baseline: CGFloat
 }
 
 // MARK: - Keyboard Appearance
@@ -285,6 +298,8 @@ struct ThemeFactory {
             // SF Symbols
             sfSymbolConfiguration: metrics.sfSymbolConfiguration,
             specialKeyLabelCorner: metrics.specialKeyLabelCorner,
+            spaceBarLanguageLabel: spaceBarLanguageLabel(appearance: appearance, design: design, device: device,
+                                                         traits: traits),
 
             // Banner
             bannerBackgroundColor: colors.background,
@@ -420,6 +435,31 @@ struct ThemeFactory {
                                     symbolRaise: ["globe": 1, "return": 2, "keyboard.chevron.compact.down": -3])
             : SpecialKeyLabelCorner(inset: UIOffset(horizontal: 7, vertical: 5), textInset: 7, textBaseline: 8,
                                     symbolPadding: UIOffset(horizontal: 2.5, vertical: 1.75))
+    }
+
+    /// From iOS 26 the system keyboard's space bar has no word on it, only a short grey label for the language in its
+    /// bottom right corner, in a compressed font: 13 pt on iPhone and 15 pt on iPad, measured from its letters' size.
+    /// Grey 204 on a white key in light mode; dark mode hasn't been measured.
+    private static func spaceBarLanguageLabel(appearance: KeyboardAppearance, design: KeyboardDesign,
+                                              device: DeviceContext,
+                                              traits: UITraitCollection) -> SpaceBarLanguageLabel? {
+        guard design == .iOS26 else {
+            return nil
+        }
+        let isPad = device.shouldUseIPadLayout(traitCollection: traits)
+        let size: CGFloat = isPad ? 15 : 13
+        let font: UIFont
+        if #available(iOS 16.0, *) {
+            font = UIFont.systemFont(ofSize: size, weight: .regular, width: .compressed)
+        } else {
+            font = UIFont.systemFont(ofSize: size)
+        }
+        return SpaceBarLanguageLabel(
+            font: font,
+            color: appearance == .light ? UIColor(white: 0, alpha: 0.2) : UIColor(white: 1, alpha: 0.3),
+            trailingInset: isPad ? 5.25 : 6,
+            baseline: isPad ? 7 : 6.67
+        )
     }
 
     // MARK: - Fonts

@@ -231,6 +231,31 @@ final class KeyLabelCornerTests: XCTestCase {
         XCTAssertEqual(label.convert(label.bounds, to: letter).midX, letter.contentView.frame.midX, accuracy: Self.tolerance)
     }
 
+    func test_spaceBar_showsItsLanguageInTheBottomRightCorner_fromIOS26() throws {
+        let theme = theme(DeviceContext(device: .iPadPro11M4, isLandscape: false))
+        let style = try XCTUnwrap(theme.spaceBarLanguageLabel)
+        let sut = KeyView(page: .normal, key: KeyDefinition(type: .spacebar(name: "gaska")), theme: theme,
+                          traits: padTraits, spaceBarLanguageLabel: "SE")
+        sut.frame = CGRect(x: 0, y: 0, width: 300, height: 64)
+        window.addSubview(sut)
+        sut.layoutIfNeeded()
+
+        let labels = descendants(UILabel.self, in: sut)
+        XCTAssertEqual(labels.map(\.text), ["SE"])
+        let label = try XCTUnwrap(labels.first)
+        let frame = label.convert(label.bounds, to: sut)
+        XCTAssertEqual(sut.contentView.frame.maxX - frame.maxX, style.trailingInset, accuracy: Self.tolerance)
+        XCTAssertEqual(sut.contentView.frame.maxY - (frame.minY + label.font.ascender), style.baseline,
+                       accuracy: Self.tolerance)
+    }
+
+    func test_spaceBar_showsTheLayoutsWordForSpace_beforeIOS26() {
+        let theme = theme(DeviceContext(device: .iPadPro11M4, isLandscape: false), design: .iOS18)
+        let sut = KeyView(page: .normal, key: KeyDefinition(type: .spacebar(name: "gaska")), theme: theme,
+                          traits: padTraits, spaceBarLanguageLabel: "SE")
+        XCTAssertEqual(descendants(UILabel.self, in: sut).map(\.text), ["gaska"])
+    }
+
     // MARK: - Helpers
 
     /// Views are laid out on whole pixels, a third of a point at 3x.

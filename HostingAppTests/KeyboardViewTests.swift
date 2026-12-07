@@ -501,6 +501,44 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     /// Labels of the letter and symbol keys, excluding the system row.
+    func test_spaceBarLanguageLabel_isTheLocalesLanguage() {
+        XCTAssertEqual(KeyboardDefinition.spaceBarLanguageLabel(forLocale: "se"), "SE")
+        XCTAssertEqual(KeyboardDefinition.spaceBarLanguageLabel(forLocale: "smj"), "SMJ")
+        XCTAssertEqual(KeyboardDefinition.spaceBarLanguageLabel(forLocale: "se-NO"), "SE")
+        XCTAssertEqual(KeyboardDefinition.spaceBarLanguageLabel(forLocale: "sr_Latn"), "SR")
+    }
+
+    /// The split keyboard's space bar is in two halves, and only the right one has the label.
+    func test_rowWithTwoSpaceBars_labelsOnlyTheRightOne() throws {
+        let theme = Theme.current(for: traits, device: .current)
+        try XCTSkipUnless(theme.spaceBarLanguageLabel != nil, "The language label is from iOS 26")
+        sut.removeFromSuperview()
+        sut = KeyboardView(definition: try makeDefinition(normal: [["q", "w", "e"], ["_spacebar", "_spacebar"],
+                                                                   ["_keyboard", "z"]]),
+                           theme: theme)
+        sut.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(sut)
+        NSLayoutConstraint.activate([
+            sut.topAnchor.constraint(equalTo: window.topAnchor),
+            sut.leftAnchor.constraint(equalTo: window.leftAnchor),
+            sut.heightAnchor.constraint(equalToConstant: 216),
+            sut.widthAnchor.constraint(equalToConstant: 390)
+        ])
+        layout()
+
+        let spaceBars = (0..<2).map { collectionView.cellForItem(at: IndexPath(item: $0, section: 1)) as? KeyboardView.KeyCell }
+        let labels = spaceBars.map { cell in
+            cell.flatMap { $0.keyView }.map { view in
+                Self.descendants(UILabel.self, in: view).compactMap(\.text).filter { !$0.isEmpty }
+            }
+        }
+        XCTAssertEqual(labels, [[], ["TT"]])
+    }
+
+    private static func descendants<T: UIView>(_: T.Type, in view: UIView) -> [T] {
+        view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + descendants(T.self, in: $0) }
+    }
+
     private func inputLabels() -> [String] {
         let inputSections = collectionView.numberOfSections - 1
         return collectionView.indexPathsForVisibleItems.sorted()

@@ -11,6 +11,8 @@ final class KeyView: UIView {
     private let key: KeyDefinition
     private let theme: Theme
     private let side: Side?
+    /// The language label a space bar shows, if the theme has one.
+    private let spaceBarLanguageLabel: String?
     private let margins: UIEdgeInsets
     private let twoRowReturnKeyPart: TwoRowReturnKey.Part?
     /// The upper part of a return key over two rows draws the key here, as it isn't a rectangle.
@@ -242,6 +244,27 @@ final class KeyView: UIView {
         contentView = labelContainer
     }
 
+    /// The space bar's language label, in its bottom right corner.
+    private func languageLabel(_ string: String, style: SpaceBarLanguageLabel) {
+        let container = UIView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.backgroundColor = .clear
+
+        label.text = string
+        label.font = style.font
+        label.textColor = style.color
+        label.textAlignment = .right
+        label.backgroundColor = .clear
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+        label.rightAnchor.constraint(equalTo: container.rightAnchor, constant: -style.trailingInset).enable()
+        label.leftAnchor.constraint(greaterThanOrEqualTo: container.leftAnchor, constant: style.trailingInset).enable()
+        label.lastBaselineAnchor.constraint(equalTo: container.bottomAnchor, constant: -style.baseline).enable()
+
+        addSubview(container)
+        contentView = container
+    }
+
     private func sfSymbol(named symbolName: String, traits: UITraitCollection, tintColor: UIColor) {
         let image = UIImage(systemName: symbolName, withConfiguration: theme.sfSymbolConfiguration)
 
@@ -319,12 +342,15 @@ final class KeyView: UIView {
     ///   - twoRowReturnKeyPart: The part of a return key over two rows that this key is, if it is one.
     ///   - side: Which half of the keyboard the key is in, for themes that put special keys' labels in a bottom
     ///     corner. Without it they're centred.
+    ///   - spaceBarLanguageLabel: For a space bar, the language label it shows, if the theme has one, such as `SE`.
+    ///     Without it a space bar on such a theme is blank.
     init(page: KeyboardPage, key: KeyDefinition, theme: Theme, traits: UITraitCollection,
          margins: UIEdgeInsets? = nil, isNumberRow: Bool = false, twoRowReturnKeyPart: TwoRowReturnKey.Part? = nil,
-         side: Side? = nil) {
+         side: Side? = nil, spaceBarLanguageLabel: String? = nil) {
         self.key = key
         self.theme = theme
         self.side = side
+        self.spaceBarLanguageLabel = spaceBarLanguageLabel
         self.isNumberRow = isNumberRow
         self.margins = margins ?? UIEdgeInsets(
             top: theme.keyArea.rowGap / 2,
@@ -390,7 +416,11 @@ final class KeyView: UIView {
         case let .input(string, alt):
             input(string: string, alt: alt, page: page)
         case let .spacebar(string):
-            text(string, page: page)
+            if let style = theme.spaceBarLanguageLabel {
+                languageLabel(spaceBarLanguageLabel ?? "", style: style)
+            } else {
+                text(string, page: page)
+            }
         case let .returnkey(string):
             setupReturnKey(page, traits, string)
         case .symbols:
