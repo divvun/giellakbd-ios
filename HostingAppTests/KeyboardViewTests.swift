@@ -666,3 +666,87 @@ final class KeyRowWidthTests: XCTestCase {
         return try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
     }
 }
+
+/// Auto-capitalization shifts only the letters, as the system keyboard does: on the iPad, `,`, `.`, `-` and the
+/// number row stay as they are, rather than turning into `;`, `:`, `_` and `!"#`.
+final class AutoShiftTests: XCTestCase {
+    private func keys(_ rows: [[String]]) -> [[KeyDefinition]] {
+        rows.map { row in
+            row.map { $0 == "_shift" ? KeyDefinition(type: .shift) : KeyDefinition(type: .input(key: $0, alternate: nil)) }
+        }
+    }
+
+    private func labels(_ rows: [[KeyDefinition]]) -> [[String]] {
+        rows.map { row in row.map { $0.type.inputText ?? "_shift" } }
+    }
+
+    func test_lettersShiftedRows_shiftOnlyTheLetters() {
+        let normal = keys([["'", "1", "2", "+", "´"], ["á", "š", "e", "ø"], ["_shift", "ž", "m", ",", ".", "-"]])
+        let shifted = keys([["§", "!", "\"", "?", "`"], ["Á", "Š", "E", "Ø"], ["_shift", "Ž", "M", ";", ":", "_"]])
+        XCTAssertEqual(labels(KeyboardPage.lettersShiftedRows(normal: normal, shifted: shifted)),
+                       [["'", "1", "2", "+", "´"], ["Á", "Š", "E", "Ø"], ["_shift", "Ž", "M", ",", ".", "-"]])
+    }
+
+    func test_lettersShiftedRows_areTheShiftedRows_whenThePagesDontMatch() {
+        let normal = keys([["a", ","]])
+        let shifted = keys([["A", ";", ":"]])
+        XCTAssertEqual(labels(KeyboardPage.lettersShiftedRows(normal: normal, shifted: shifted)), [["A", ";", ":"]])
+    }
+
+    func test_autoShiftedKeys_showAsShiftedLettersAndShiftKey_andOtherwiseAsNormal() {
+        let page = KeyboardPage.autoShifted
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: "A", alternate: nil))), .shifted)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .shift)), .shifted)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: ",", alternate: nil))), .normal)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: "1", alternate: nil))), .normal)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .backspace)), .normal)
+        XCTAssertEqual(KeyboardPage.shifted.page(for: KeyDefinition(type: .input(key: ";", alternate: nil))), .shifted)
+    }
+
+    func test_capsLockedKeys_showAsCapsLockedLettersAndShiftKey_andOtherwiseAsNormal() {
+        let page = KeyboardPage.capslock
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: "A", alternate: nil))), .capslock)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .shift)), .capslock)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: ".", alternate: nil))), .normal)
+        XCTAssertEqual(page.page(for: KeyDefinition(type: .input(key: "-", alternate: nil))), .normal)
+    }
+
+    func test_deadKeys_whenAutoShiftedOrCapsLocked_areTheShiftedPagesForLetters_andTheNormalPagesOtherwise() throws {
+        let json = """
+        {
+            "name": "Test", "locale": "tt", "space": "space", "return": "return",
+            "iphone": {
+                "normal": [["a", "´"]], "shifted": [["A", "`"]],
+                "symbols-1": [["1"]], "symbols-2": [["["]]
+            },
+            "deadKeys": { "iphone": { "default": ["´"], "shift": ["`", "A"], "caps": ["`", "A"] } },
+            "transforms": { "´": { "e": "é", " ": "´" }, "`": { "e": "è", " ": "`" }, "A": { "e": "Æ", " ": "A" } }
+        }
+        """
+        let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
+        let definition = try KeyboardDefinition(fromRaw: raw, traits: UITraitCollection(userInterfaceIdiom: .phone),
+                                                needsInputModeSwitchKey: false)
+        var handler = DeadKeyHandler(keyboard: definition)
+
+        guard case .transforming = handler.handleInput("´", page: .autoShifted) else {
+            return XCTFail("´ is a dead key on the normal page")
+        }
+        guard case .output("é") = handler.handleInput("e", page: .normal) else {
+            return XCTFail("´ then e makes é")
+        }
+        guard case .transforming = handler.handleInput("A", page: .autoShifted) else {
+            return XCTFail("A is a dead key on the shifted page")
+        }
+        _ = handler.finish()
+        guard case .none = handler.handleInput("`", page: .autoShifted) else {
+            return XCTFail("` is only a dead key on the shifted page, whose ` key auto-shift doesn't show")
+        }
+        guard case .transforming = handler.handleInput("´", page: .capslock),
+              case .output("é") = handler.handleInput("e", page: .capslock) else {
+            return XCTFail("´ is a dead key under caps lock, which shows the normal page's ´ key")
+        }
+        guard case .transforming = handler.handleInput("A", page: .capslock) else {
+            return XCTFail("A is a dead key on the caps lock page")
+        }
+    }
+}

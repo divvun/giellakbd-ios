@@ -360,16 +360,59 @@ public struct KeyboardDefinition: Codable {
 public enum KeyboardPage {
     case normal
     case shifted
+    /// Shifted by auto-capitalization rather than by the shift key. As on the system keyboard, only the letters
+    /// shift: the other keys, such as `,`, `.`, `-` and the iPad's number row, stay as on the normal page.
+    case autoShifted
+    /// As on the system keyboard, caps lock also shifts only the letters.
     case capslock
     case symbols1
     case symbols2
 
     func alternatePage() -> KeyboardPage {
         switch self {
-        case .normal, .shifted, .capslock:
+        case .normal, .shifted, .autoShifted, .capslock:
             return .symbols1
         default:
             return .symbols2
+        }
+    }
+
+    /// The page a key on this page comes from, and shows as. Auto-shift and caps lock shift only the letters and the
+    /// shift key, taking them from the shifted page, and take every other key from the normal page.
+    func page(for key: KeyDefinition) -> KeyboardPage {
+        guard self == .autoShifted || self == .capslock else {
+            return self
+        }
+        let lettersPage: KeyboardPage = self == .capslock ? .capslock : .shifted
+        switch key.type {
+        case .shift:
+            return lettersPage
+        case let .input(string, _):
+            return KeyboardPage.isLetter(string) ? lettersPage : .normal
+        default:
+            return .normal
+        }
+    }
+
+    /// Whether a key's text is a letter, with an upper and a lower case, which auto-shift and caps lock shift.
+    static func isLetter(_ string: String) -> Bool {
+        string.lowercased() != string.uppercased()
+    }
+
+    /// The page auto-shift and caps lock show: each key from the shifted page where the normal page has a letter, and
+    /// from the normal page elsewhere.
+    static func lettersShiftedRows(normal: [[KeyDefinition]], shifted: [[KeyDefinition]]) -> [[KeyDefinition]] {
+        guard normal.count == shifted.count,
+              zip(normal, shifted).allSatisfy({ $0.count == $1.count }) else {
+            return shifted
+        }
+        return zip(normal, shifted).map { normalRow, shiftedRow in
+            zip(normalRow, shiftedRow).map { normalKey, shiftedKey in
+                if case let .input(string, _) = normalKey.type, isLetter(string) {
+                    return shiftedKey
+                }
+                return normalKey
+            }
         }
     }
 }

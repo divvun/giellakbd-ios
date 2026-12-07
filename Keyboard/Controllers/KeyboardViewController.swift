@@ -531,10 +531,17 @@ open class KeyboardViewController: UIInputViewController {
             // Opening quotes and brackets don't start the word: the letter after them is its first.
             let hasNoCurrentWord = InputContext.isOnlyOpeningPunctuation(ctx.currentWord)
 
+            // Auto-capitalization shifts only the letters, and leaves a shift or caps lock the user chose alone
+            func autoShift() {
+                if page == .normal {
+                    keyboardView.page = .autoShifted
+                }
+            }
+
             switch autoCapitalizationType {
             case .words:
                 if hasNoCurrentWord {
-                    keyboardView.page = .shifted
+                    autoShift()
                 }
             case .sentences:
                 let hasNoPreviousWord = ctx.previousWord == nil
@@ -545,14 +552,14 @@ open class KeyboardViewController: UIInputViewController {
                 }
 
                 if hasNoCurrentWord, endsSentence || hasNoPreviousWord {
-                    keyboardView.page = .shifted
-                } else if case .shifted = page {
+                    autoShift()
+                } else if page == .shifted || page == .autoShifted {
                     if !(ctx.previousWord?.last?.isUppercase ?? false) {
                         keyboardView.page = .normal
                     }
                 }
             case .allCharacters:
-                keyboardView.page = .shifted
+                autoShift()
             default:
                 break
             }
@@ -729,7 +736,7 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
         // A key ends a shift, but before its text goes in, so auto-capitalization can shift again for what follows:
         // a sentence still starts after an opening quote.
-        if endShifted, keyboardView.page == .shifted {
+        if endShifted, keyboardView.page == .shifted || keyboardView.page == .autoShifted {
             keyboardView.page = .normal
         }
         insertText(output)

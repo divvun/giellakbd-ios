@@ -50,12 +50,16 @@ struct DeadKeyHandler {
             key = "default"
         case .shifted:
             key = "shift"
+        case .autoShifted:
+            // Only the letters are shifted
+            key = KeyboardPage.isLetter(input) ? "shift" : "default"
         case .symbols1:
             key = "symbols-1"
         case .symbols2:
             key = "symbols-2"
         case .capslock:
-            key = "caps"
+            // Only the letters are shifted
+            key = KeyboardPage.isLetter(input) ? "caps" : "default"
         }
 
         guard let deadKeys = keyboard.deadKeys[key] else {
