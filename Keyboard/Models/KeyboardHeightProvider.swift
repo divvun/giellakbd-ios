@@ -82,9 +82,9 @@ struct KeyboardHeightProvider {
         startsWithNumberRow: Bool? = nil,
         design: KeyboardDesign
     ) -> CGFloat {
-        let normalRowCount = self.normalRowCount(for: deviceContext)
+        let normalRowCount = self.normalRowCount(for: deviceContext, traitCollection: traitCollection)
         let rowCount = rowCount ?? normalRowCount
-        let startsWithNumberRow = startsWithNumberRow ?? deviceContext.isLargeIPad
+        let startsWithNumberRow = startsWithNumberRow ?? (normalRowCount == 5)
         let keyArea = keyArea(for: deviceContext, traitCollection: traitCollection, design: design)
         let height = bannerHeight(for: deviceContext, traitCollection: traitCollection, design: design)
             + keyArea.height(rowCount: rowCount, startsWithNumberRow: startsWithNumberRow)
@@ -127,6 +127,10 @@ struct KeyboardHeightProvider {
         guard measuredBannerHeight(for: deviceContext, traitCollection: traitCollection) != nil else {
             return nil
         }
+        // The floating keyboard's separators are in the middle of its banner, 12.5 pt from either edge.
+        if deviceContext.isFloatingKeyboard(traitCollection: traitCollection) {
+            return 12.5
+        }
         // The system keyboard's separators end this far above the banner's bottom edge in both orientations, so 15 pt
         // above the top row in portrait (8 pt inset) and 13 pt in landscape (6 pt inset). Landscape measured on 402 pt
         // and 440 pt wide iPhones.
@@ -157,6 +161,8 @@ struct KeyboardHeightProvider {
         switch MeasuredKeyboard(deviceContext, traitCollection: traitCollection) {
         case nil, .largeIPad, .miniIPad, .iPad:
             return nil
+        case .floatingIPad:
+            return 49
         case .duoInnerDisplay:
             return 38
         case .duoOuterDisplay:
@@ -183,9 +189,10 @@ struct KeyboardHeightProvider {
         return fittedKeyArea(for: deviceContext, traitCollection: traitCollection, design: design)
     }
 
-    /// Rows in a layout for the device: 4, or 5 on large iPads, whose layouts start with a number row.
-    private static func normalRowCount(for deviceContext: DeviceContext) -> Int {
-        deviceContext.isLargeIPad ? 5 : 4
+    /// Rows in a layout for the device: 4, or 5 on large iPads, whose layouts start with a number row. The floating
+    /// keyboard has the iPhone layout on every iPad.
+    private static func normalRowCount(for deviceContext: DeviceContext, traitCollection: UITraitCollection) -> Int {
+        deviceContext.isLargeIPad && !deviceContext.isFloatingKeyboard(traitCollection: traitCollection) ? 5 : 4
     }
 
     /// The system keyboard's key area on iOS 26 and later, measured from simulator screenshots, or `nil` where it
@@ -217,6 +224,9 @@ struct KeyboardHeightProvider {
             return isLandscape
                 ? KeyAreaMetrics(keyHeight: 72, rowGap: 12, topInset: 11, bottomInset: 11, sideInset: 8)
                 : KeyAreaMetrics(keyHeight: 55, rowGap: 9, topInset: 8, bottomInset: 8, sideInset: 4)
+        case .floatingIPad:
+            // The same in either orientation. The system draws its globe and dictation bar below the view.
+            return KeyAreaMetrics(keyHeight: 38.5, rowGap: 16, topInset: 6, bottomInset: 14, sideInset: 1)
         case .duoInnerDisplay:
             return isLandscape
                 ? KeyAreaMetrics(keyHeight: 39, rowGap: 13, topInset: 6, bottomInset: 4, sideInset: 7)
@@ -249,6 +259,9 @@ struct KeyboardHeightProvider {
         case miniIPad
         /// iPads that are neither mini nor large.
         case iPad
+        /// The floating keyboard on any iPad, which is the same size on every iPad: 320 pt wide, measured on an iPad
+        /// Air 11-inch (M4).
+        case floatingIPad
         case duoInnerDisplay
         case duoOuterDisplay
         /// iPhone SE (2nd and 3rd generation) and iPhone 8: a Home button and no system bar below the keyboard.
@@ -260,7 +273,9 @@ struct KeyboardHeightProvider {
         /// `nil` where the system keyboard hasn't been measured: iPhone apps on iPad, and iPhones such as the
         /// 5.5-inch Plus models, which have a Home button but lay out their keyboard differently.
         init?(_ deviceContext: DeviceContext, traitCollection: UITraitCollection) {
-            if deviceContext.shouldUseIPadLayout(traitCollection: traitCollection) {
+            if deviceContext.isFloatingKeyboard(traitCollection: traitCollection) {
+                self = .floatingIPad
+            } else if deviceContext.shouldUseIPadLayout(traitCollection: traitCollection) {
                 if deviceContext.isLargeIPad {
                     self = .largeIPad
                 } else if deviceContext.isMiniIPad {
@@ -298,7 +313,7 @@ struct KeyboardHeightProvider {
         let tableHeight = deviceContext.isLandscape ? heights.landscape : heights.portrait
         let height = tableHeight - tableBannerHeight(for: deviceContext, traitCollection: traitCollection)
         let margin = keyMargin(for: deviceContext, traitCollection: traitCollection, design: design)
-        let rows = CGFloat(normalRowCount(for: deviceContext))
+        let rows = CGFloat(normalRowCount(for: deviceContext, traitCollection: traitCollection))
         return KeyAreaMetrics(keyHeight: (height - 2 * margin * rows) / rows,
                               rowGap: 2 * margin, topInset: margin, bottomInset: margin)
     }
@@ -323,7 +338,8 @@ struct KeyboardHeightProvider {
                                       rowCount: Int) -> CGFloat {
         let heights = heights(for: deviceContext, traitCollection: traitCollection)
         let tableHeight = deviceContext.isLandscape ? heights.landscape : heights.portrait
-        var height = tableHeight / CGFloat(normalRowCount(for: deviceContext)) * CGFloat(rowCount)
+        let normalRowCount = normalRowCount(for: deviceContext, traitCollection: traitCollection)
+        var height = tableHeight / CGFloat(normalRowCount) * CGFloat(rowCount)
         if !deviceContext.isLargeIPad, rowCount > 4, deviceContext.isLandscape {
             height -= 40
         }
@@ -331,6 +347,11 @@ struct KeyboardHeightProvider {
     }
 
     private static func heights(for deviceContext: DeviceContext, traitCollection: UITraitCollection) -> KeyboardHeight {
+        // The floating keyboard is the same size on every iPad and in either orientation, as measured on iOS 26.
+        if deviceContext.isFloatingKeyboard(traitCollection: traitCollection) {
+            return (portrait: 271, landscape: 271)
+        }
+
         // Special case: iPhone app running on iPad in compatibility mode
         if deviceContext.isIPhoneAppRunningOnIPad(traitCollection: traitCollection) {
             let portrait: CGFloat = deviceContext.isLargeIPad ? 328 : 258

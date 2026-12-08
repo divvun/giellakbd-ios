@@ -336,13 +336,16 @@ struct ThemeFactory {
         if device.shouldUseIPadLayout(traitCollection: traits) {
             return makeiPadMetrics(for: device, design: design)
         } else {
-            return makeiPhoneMetrics(for: device, design: design)
+            return makeiPhoneMetrics(for: device, design: design,
+                                     isFloating: device.isFloatingKeyboard(traitCollection: traits))
         }
     }
 
-    private static func makeiPhoneMetrics(for device: DeviceContext, design: KeyboardDesign) -> Metrics {
-        // iOS 26 has significantly larger corner radius for rounder keys
-        let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : 10.0
+    private static func makeiPhoneMetrics(for device: DeviceContext, design: KeyboardDesign,
+                                          isFloating: Bool = false) -> Metrics {
+        // iOS 26 has significantly larger corner radius for rounder keys. The floating iPad keyboard's narrower keys
+        // are less round, about 8 pt, measured on an iPad Air 11-inch (M4).
+        let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : (isFloating ? 8.0 : 10.0)
 
         let sfSymbolConfiguration = UIImage.SymbolConfiguration(
             pointSize: device.isLandscape ? 19 : 20,

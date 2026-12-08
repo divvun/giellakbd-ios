@@ -80,9 +80,9 @@ open class KeyboardViewController: UIInputViewController {
         return Theme.current(for: self.traitCollection, device: context)
     }()
 
-    /// Device and screen geometry for the screen this keyboard is currently on.
+    /// Device and screen geometry for the screen this keyboard is currently on, as the keyboard's sizes see it.
     private var deviceContext: DeviceContext {
-        makeDeviceContext(viewIfLoaded)
+        makeDeviceContext(viewIfLoaded).forKeyboard(traitCollection: traitCollection)
     }
 
     /// Works out the device and screen for the keyboard's view. Tests replace it to move the keyboard to another
@@ -604,12 +604,26 @@ open class KeyboardViewController: UIInputViewController {
 
     override open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        updateThemeIfAppearanceChanged()
-        if traitCollection.userInterfaceIdiom == .pad,
-            previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
+        if layoutChanged(since: previousTraitCollection) {
+            // The theme's sizes and fonts, and the keys themselves, differ between the two layouts, so both are rebuilt
+            // whatever the appearance.
+            apply(Theme.current(for: traitCollection, device: deviceContext))
             setupKeyboard()
             updateHeightConstraint()
+        } else {
+            updateThemeIfAppearanceChanged()
         }
+    }
+
+    /// Whether the keyboard has switched between the iPad and iPhone layouts: an iPad's keyboard does when it starts
+    /// or stops floating, and when the idiom first arrives, as it may not have when the keyboard was first built.
+    private func layoutChanged(since previousTraitCollection: UITraitCollection?) -> Bool {
+        let device = deviceContext
+        guard let previousTraitCollection else {
+            return traitCollection.userInterfaceIdiom == .pad
+        }
+        return device.shouldUseIPadLayout(traitCollection: previousTraitCollection)
+            != device.shouldUseIPadLayout(traitCollection: traitCollection)
     }
 
     /// Light/dark changes arrive as trait changes, including a text field asking for a dark or light keyboard:
@@ -628,7 +642,7 @@ open class KeyboardViewController: UIInputViewController {
         bannerHeightConstraint?.constant = theme.bannerHeight
         bannerManager?.updateTheme(theme)
         keyboardView?.updateTheme(theme: theme)
-        if keyboardDefinition.supportsCurrentDevice == false {
+        if keyboardDefinition?.supportsCurrentDevice == false {
             // Rebuilt so its globe button picks up the new text colour
             setupKeyboardNotSupportedOnThisDeviceView()
         }

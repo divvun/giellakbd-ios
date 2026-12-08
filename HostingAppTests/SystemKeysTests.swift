@@ -69,4 +69,18 @@ struct SystemKeysTests {
         let row = bottomRow(device: device, traits: padTraits, needsInputModeSwitchKey: true)
         #expect(types(row).prefix(2) == [.keyboard, .symbols], name)
     }
+
+    /// iOS asks the floating keyboard for a globe key but draws its own below it, as for the system's floating
+    /// keyboard, whose bottom row is 123, the space bar and return.
+    @Test("The floating iPad keyboard has the iPhone bottom row without a globe key")
+    func floatingKeyboardHasIPhoneRowWithoutGlobe() {
+        let floatingTraits = UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceIdiom: .pad),
+            UITraitCollection(horizontalSizeClass: .compact)
+        ])
+        let row = bottomRow(device: DeviceContext(device: .iPadPro11M4, isLandscape: false), traits: floatingTraits,
+                            needsInputModeSwitchKey: true)
+        #expect(types(row) == [.symbols, .spacebar(name: "space"), .returnkey(name: "return")])
+        #expect(row.first?.size.width == 2.5)
+    }
 }

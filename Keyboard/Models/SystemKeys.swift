@@ -14,6 +14,9 @@ final class SystemKeys {
         var keys = [KeyDefinition]()
 
         let shouldUseIPadLayout = device.shouldUseIPadLayout(traitCollection: traits)
+        // iOS still asks the floating keyboard for a globe key, but draws its own below the keyboard, as it does for
+        // the system's floating keyboard, whose rows have none.
+        let needsInputModeSwitchKey = needsInputModeSwitchKey && !device.isFloatingKeyboard(traitCollection: traits)
 
         // Left side of space bar. The iPad keyboard's globe key is furthest left; the iPhone's follows the symbols key.
         if needsInputModeSwitchKey {

@@ -458,7 +458,8 @@ final class KeyView: UIView {
 
     private func setupReturnKey(_ page: KeyboardPage, _ traits: UITraitCollection, _ string: String) {
         // Before iOS 26 the large iPad keyboard labels its return key with text, unless the key is over two rows.
-        if theme.design == .iOS18 && device.isLargeIPad && twoRowReturnKeyPart == nil {
+        if theme.design == .iOS18 && device.isLargeIPad && device.shouldUseIPadLayout(traitCollection: traits)
+            && twoRowReturnKeyPart == nil {
             text(string, page: page)
         } else {
             sfSymbol(named: "return", traits: traits)
@@ -470,7 +471,7 @@ final class KeyView: UIView {
         } else if case .symbols2 = page {
             text("ABC", page: page)
         } else {
-            if device.isPad {
+            if device.shouldUseIPadLayout(traitCollection: traits) {
                 text(".?123", page: page)
             } else {
                 text("123", page: page)
@@ -506,7 +507,7 @@ final class KeyView: UIView {
     }
 
     private func setupComma(_ traits: UITraitCollection, _ page: KeyboardPage) {
-        if device.isPad {
+        if device.shouldUseIPadLayout(traitCollection: traits) {
             if device.isLargeIPad {
                 input(string: ",", alt: ";", page: page)
             } else {
@@ -518,7 +519,7 @@ final class KeyView: UIView {
     }
 
     private func setupFullStop(_ traits: UITraitCollection, _ page: KeyboardPage) {
-        if device.isPad {
+        if device.shouldUseIPadLayout(traitCollection: traits) {
             if device.isLargeIPad {
                 input(string: ".", alt: ":", page: page)
             } else {

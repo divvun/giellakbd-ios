@@ -821,3 +821,83 @@ final class KeyboardModeTests: XCTestCase {
         }
     }
 }
+
+final class FloatingKeyboardTests: XCTestCase {
+    private func padTraits(_ sizeClass: UIUserInterfaceSizeClass) -> UITraitCollection {
+        UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceIdiom: .pad),
+            UITraitCollection(horizontalSizeClass: sizeClass)
+        ])
+    }
+
+    private let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
+
+    func test_aCompactIPadKeyboard_floats_andUsesTheIPhoneLayout() {
+        let traits = padTraits(.compact)
+        XCTAssertTrue(iPad.isFloatingKeyboard(traitCollection: traits))
+        XCTAssertFalse(iPad.shouldUseIPadLayout(traitCollection: traits))
+        XCTAssertTrue(iPad.usesIPhoneLayoutOnIPad(traitCollection: traits))
+    }
+
+    func test_aRegularOrUnspecifiedIPadKeyboard_isDocked_andUsesTheIPadLayout() {
+        for sizeClass in [UIUserInterfaceSizeClass.regular, .unspecified] {
+            let traits = padTraits(sizeClass)
+            XCTAssertFalse(iPad.isFloatingKeyboard(traitCollection: traits), "\(sizeClass.rawValue)")
+            XCTAssertTrue(iPad.shouldUseIPadLayout(traitCollection: traits), "\(sizeClass.rawValue)")
+            XCTAssertFalse(iPad.usesIPhoneLayoutOnIPad(traitCollection: traits), "\(sizeClass.rawValue)")
+        }
+    }
+
+    func test_iPhoneAppsOnIPad_andIPhones_neverFloat() {
+        let phoneTraits = UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceIdiom: .phone),
+            UITraitCollection(horizontalSizeClass: .compact)
+        ])
+        XCTAssertFalse(iPad.isFloatingKeyboard(traitCollection: phoneTraits))
+        XCTAssertTrue(iPad.usesIPhoneLayoutOnIPad(traitCollection: phoneTraits))
+        let iPhone = DeviceContext(device: .iPhone17, isLandscape: false)
+        XCTAssertFalse(iPhone.isFloatingKeyboard(traitCollection: phoneTraits))
+        XCTAssertFalse(iPhone.usesIPhoneLayoutOnIPad(traitCollection: phoneTraits))
+    }
+
+    func test_theFloatingKeyboard_isSizedAsInPortrait_onALandscapeScreen() {
+        let landscape = DeviceContext(device: .iPadPro11M4, isLandscape: true)
+        XCTAssertFalse(landscape.forKeyboard(traitCollection: padTraits(.compact)).isLandscape)
+        XCTAssertTrue(landscape.forKeyboard(traitCollection: padTraits(.regular)).isLandscape)
+    }
+
+    /// Measured from the system's floating keyboard on an iPad Air 11-inch (M4): a 49 pt banner over four rows.
+    func test_theFloatingKeyboard_isTheSameHeight_onEveryIPad_inEitherOrientation() {
+        let traits = padTraits(.compact)
+        // Separate calls rather than an array of devices: the test target doesn't link DeviceKit.
+        expectFloatingHeight(DeviceContext(device: .iPadPro11M4, isLandscape: false), "11-inch iPad")
+        expectFloatingHeight(DeviceContext(device: .iPadPro13M4, isLandscape: false), "13-inch iPad")
+        expectFloatingHeight(DeviceContext(device: .iPadMini6, isLandscape: false), "iPad mini")
+        expectFloatingHeight(DeviceContext(device: .iPadPro13M4, isLandscape: true).forKeyboard(traitCollection: traits),
+                             "13-inch iPad in landscape")
+        let keyArea = KeyboardHeightProvider.keyArea(for: iPad, traitCollection: traits, design: .iOS26)
+        XCTAssertEqual(keyArea.keyHeight, 38.5)
+        XCTAssertEqual(keyArea.rowGap, 16)
+    }
+
+    private func expectFloatingHeight(_ device: DeviceContext, _ name: String) {
+        let traits = padTraits(.compact)
+        XCTAssertEqual(KeyboardHeightProvider.height(for: device, traitCollection: traits, design: .iOS26), 271,
+                       accuracy: 0.5, "\(name) on iOS 26")
+        XCTAssertEqual(KeyboardHeightProvider.height(for: device, traitCollection: traits, design: .iOS18), 271,
+                       accuracy: 0.5, "\(name) before iOS 26")
+    }
+
+    func test_theFloatingKeyboard_onA13InchIPad_hasFourRows_withoutANumberRow() {
+        let traits = padTraits(.compact)
+        let large = DeviceContext(device: .iPadPro13M4, isLandscape: false)
+        let fourRows = KeyboardHeightProvider.height(for: large, traitCollection: traits, rowCount: 4, design: .iOS26)
+        XCTAssertEqual(KeyboardHeightProvider.height(for: large, traitCollection: traits, design: .iOS26), fourRows)
+    }
+
+    func test_theFloatingKeyboard_showsTheNormalMode() {
+        XCTAssertEqual(KeyboardMode.shown(saved: .split,
+                                          usesIPadLayout: iPad.shouldUseIPadLayout(traitCollection: padTraits(.compact))),
+                       .normal)
+    }
+}
