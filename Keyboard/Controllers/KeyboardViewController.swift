@@ -18,11 +18,18 @@ protocol KeyboardViewProvider {
     func remove()
 }
 
-enum KeyboardMode {
+enum KeyboardMode: String {
     case normal
     case split
     case left
     case right
+
+    /// The mode the keyboard shows when `saved` is the mode last picked. Only the iPad layout has the keyboard mode
+    /// key, so any other layout, such as the iPhone layout of the floating keyboard, shows the normal keyboard: the
+    /// user couldn't otherwise switch back.
+    static func shown(saved: KeyboardMode, usesIPadLayout: Bool) -> KeyboardMode {
+        usesIPadLayout ? saved : .normal
+    }
 }
 
 open class KeyboardViewController: UIInputViewController {
@@ -35,7 +42,12 @@ open class KeyboardViewController: UIInputViewController {
     private var extraSpacingView: UIView!
     private var deadKeyHandler: DeadKeyHandler!
     public private(set) var keyboardDefinition: KeyboardDefinition!
-    private var keyboardMode: KeyboardMode = .normal
+    /// The mode last picked with the keyboard mode key, kept between launches, as the system keyboard keeps it.
+    private var keyboardMode: KeyboardMode = KeyboardSettings.keyboardMode.flatMap(KeyboardMode.init) ?? .normal {
+        didSet { KeyboardSettings.keyboardMode = keyboardMode.rawValue }
+    }
+    /// Lets tests show the iPad's keyboard modes on an iPhone, which otherwise always shows the normal keyboard.
+    var usesIPadLayoutOverride: Bool?
     /// The `needsInputModeSwitchKey` value the current layout was built with.
     private var layoutIncludesInputModeSwitchKey: Bool?
 
@@ -276,11 +288,13 @@ open class KeyboardViewController: UIInputViewController {
 
         setupKeyboardContainer()
 
-        switch keyboardMode {
+        let usesIPadLayout = usesIPadLayoutOverride ?? deviceContext.shouldUseIPadLayout(traitCollection: traitCollection)
+        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: usesIPadLayout)
+        switch mode {
         case .split:
             setupSplitKeyboard(keyboardDefinition)
         case .left, .right:
-            setupOneHandedKeyboard(keyboardDefinition, mode: keyboardMode)
+            setupOneHandedKeyboard(keyboardDefinition, mode: mode)
         default:
             setupNormalKeyboard(keyboardDefinition)
         }

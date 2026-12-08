@@ -42,6 +42,12 @@ final class KeyboardSettings {
         set { defaults.set(newValue, forKey: "isKeySoundEnabled") }
     }
 
+    /// The keyboard mode last picked with the keyboard mode key, such as split, as a `KeyboardMode` raw value.
+    static var keyboardMode: String? {
+        get { return defaults.string(forKey: "keyboardMode") }
+        set { defaults.set(newValue, forKey: "keyboardMode") }
+    }
+
     static var isHapticFeedbackEnabled: Bool {
         get { return defaults.bool(forKey: "isHapticFeedbackEnabled") }
         set { defaults.set(newValue, forKey: "isHapticFeedbackEnabled") }

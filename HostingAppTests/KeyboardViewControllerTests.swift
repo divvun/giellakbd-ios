@@ -531,13 +531,17 @@ final class KeyboardScreenChangeTests: XCTestCase {
 final class KeyboardModeSwitchingTests: XCTestCase {
     private var window: UIWindow!
     private var sut: KeyboardViewController!
+    private var savedMode: String?
 
     override func setUp() {
         super.setUp()
+        // Switching modes saves the mode, so put back the one saved before the tests.
+        savedMode = KeyboardSettings.keyboardMode
+        KeyboardSettings.keyboardMode = nil
         // In its own pool, so objects autoreleased while the first keyboard is built don't outlive it in the tests.
         autoreleasepool {
             window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-            sut = KeyboardViewController()
+            sut = makeKeyboardWithIPadLayout()
             window.rootViewController = sut
             window.isHidden = false
             layout()
@@ -549,7 +553,28 @@ final class KeyboardModeSwitchingTests: XCTestCase {
         window.rootViewController = nil
         sut = nil
         window = nil
+        KeyboardSettings.keyboardMode = savedMode
         super.tearDown()
+    }
+
+    func test_aNewKeyboard_showsTheModeLastPicked() {
+        for (mode, expected) in zip(modeKeys, [2, 1, 1, 1]) {
+            sut.didTriggerKey(KeyDefinition(type: mode))
+            showNewKeyboard()
+            XCTAssertEqual(keyboardViews().count, expected, "after \(mode)")
+            XCTAssertEqual(keyboardViews().first?.frame.minX ?? -1 > 0, mode == .sideKeyboardRight, "after \(mode)")
+        }
+    }
+
+    func test_aNewKeyboard_showsTheNormalKeyboard_whenItHasNoKeyboardModeKey() {
+        sut.didTriggerKey(KeyDefinition(type: .splitKeyboard))
+        window.rootViewController = nil
+        sut = KeyboardViewController()
+        sut.usesIPadLayoutOverride = false
+        window.rootViewController = sut
+        layout()
+        XCTAssertEqual(keyboardViews().count, 1)
+        XCTAssertEqual(KeyboardSettings.keyboardMode, KeyboardMode.split.rawValue, "keeps the mode for the iPad layout")
     }
 
     func test_switchingModes_keepsOneBanner() {
@@ -595,6 +620,21 @@ final class KeyboardModeSwitchingTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// A keyboard showing the iPad's keyboard modes, which an iPhone doesn't have.
+    private func makeKeyboardWithIPadLayout() -> KeyboardViewController {
+        let keyboard = KeyboardViewController()
+        keyboard.usesIPadLayoutOverride = true
+        return keyboard
+    }
+
+    /// Replaces the keyboard with a new one, as when the keyboard is opened again.
+    private func showNewKeyboard() {
+        window.rootViewController = nil
+        sut = makeKeyboardWithIPadLayout()
+        window.rootViewController = sut
+        layout()
+    }
 
     /// Split, left, right, then back to normal.
     private let modeKeys: [KeyType] = [.splitKeyboard, .sideKeyboardLeft, .sideKeyboardRight, .normalKeyboard]
@@ -758,6 +798,26 @@ final class SentenceTerminatorTests: XCTestCase {
         }
         for word in ["\"h", "(a", "a", "-", "*", "#", "1", ".", "\".", "«", "‹", "(«"] {
             XCTAssertFalse(InputContext.isOnlyOpeningPunctuation(word), word)
+        }
+    }
+}
+
+final class KeyboardModeTests: XCTestCase {
+    func test_theSavedMode_isShown_onTheIPadLayout() {
+        for mode in [KeyboardMode.normal, .split, .left, .right] {
+            XCTAssertEqual(KeyboardMode.shown(saved: mode, usesIPadLayout: true), mode)
+        }
+    }
+
+    func test_theNormalKeyboard_isShown_onLayoutsWithoutTheKeyboardModeKey() {
+        for mode in [KeyboardMode.normal, .split, .left, .right] {
+            XCTAssertEqual(KeyboardMode.shown(saved: mode, usesIPadLayout: false), .normal)
+        }
+    }
+
+    func test_aSavedMode_survivesItsRawValue() {
+        for mode in [KeyboardMode.normal, .split, .left, .right] {
+            XCTAssertEqual(KeyboardMode(rawValue: mode.rawValue), mode)
         }
     }
 }
