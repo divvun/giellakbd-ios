@@ -907,6 +907,35 @@ final class FloatingKeyboardTests: XCTestCase {
         XCTAssertEqual(KeyboardHeightProvider.height(for: large, traitCollection: traits, design: .iOS26), fourRows)
     }
 
+    /// Layouts such as sjd's add a row of letters above the iPhone's three: the floating keyboard grows by a row of
+    /// full-height keys, on the 13-inch iPad as elsewhere, rather than drawing a short number row or capping its height.
+    func test_theFloatingKeyboard_growsByAFullRow_forAFiveRowLayoutWithoutANumberRow() {
+        let traits = padTraits(.compact)
+        // Separate calls rather than an array of devices: the test target doesn't link DeviceKit.
+        expectFloatingFiveRowHeight(DeviceContext(device: .iPadPro11M4, isLandscape: false), "11-inch iPad")
+        expectFloatingFiveRowHeight(DeviceContext(device: .iPadPro13M4, isLandscape: false), "13-inch iPad")
+        expectFloatingFiveRowHeight(
+            DeviceContext(device: .iPadPro11M4, isLandscape: true).forKeyboard(traitCollection: traits),
+            "11-inch iPad in landscape")
+        for design in [KeyboardDesign.iOS26, .iOS18] {
+            let large = DeviceContext(device: .iPadPro13M4, isLandscape: false)
+            let keyArea = KeyboardHeightProvider.keyArea(for: large, traitCollection: traits, design: design)
+            let layout = KeyRowLayout(metrics: keyArea, rowCount: 5, startsWithNumberRow: false,
+                                      height: keyArea.height(rowCount: 5), scale: 2)
+            XCTAssertFalse(layout.hasShortNumberRow, "\(design)")
+            XCTAssertEqual(layout.keyHeights, Array(repeating: 38.5, count: 5), "\(design)")
+        }
+    }
+
+    private func expectFloatingFiveRowHeight(_ device: DeviceContext, _ name: String) {
+        let traits = padTraits(.compact)
+        for (design, fourRows) in [(KeyboardDesign.iOS26, 271.0), (.iOS18, 254.5)] {
+            let fiveRows = KeyboardHeightProvider.height(for: device, traitCollection: traits, rowCount: 5,
+                                                         startsWithNumberRow: false, design: design)
+            XCTAssertEqual(fiveRows, fourRows + 38.5 + 16, accuracy: 0.5, "\(name), \(design)")
+        }
+    }
+
     func test_theFloatingKeyboard_showsTheNormalMode() {
         XCTAssertEqual(KeyboardMode.shown(saved: .split,
                                           usesIPadLayout: iPad.shouldUseIPadLayout(traitCollection: padTraits(.compact))),
