@@ -512,6 +512,10 @@ final class KeyboardFormChangeTests: XCTestCase {
 
     private static let dockedLargeIPad = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
     private static let floating = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .floatingIPad)
+    /// Floating, on a screen of another size than the docked keyboard's, so a layout pass notices the change.
+    private static let floatingOnAnotherScreen = DeviceContext(device: .iPadPro13M4, isLandscape: false,
+                                                               screenSize: CGSize(width: 1032, height: 1376),
+                                                               form: .floatingIPad)
 
     override func setUp() {
         super.setUp()
@@ -554,6 +558,17 @@ final class KeyboardFormChangeTests: XCTestCase {
         layout()
         XCTAssertEqual(sut.theme.form, .iPad(.large))
         XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.dockedLargeIPad), accuracy: pixel)
+    }
+
+    func test_aFormChangeFoundByAScreenChange_rebuildsTheKeysWithTheTheme() throws {
+        // No trait change arrives: the screen change regenerates the theme, which must bring the keys along.
+        device = Self.floatingOnAnotherScreen
+        sut.view.setNeedsLayout()
+        layout()
+        XCTAssertEqual(sut.theme.form, .floatingIPad)
+        XCTAssertEqual(sut.keyboardDefinition.currentDeviceLayout?.normal.startsWithNumberRow, false,
+                       "the keys should be the floating keyboard's, like the theme")
+        XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.floatingOnAnotherScreen), accuracy: pixel)
     }
 
     // MARK: - Helpers

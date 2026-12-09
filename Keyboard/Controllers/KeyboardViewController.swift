@@ -125,19 +125,19 @@ open class KeyboardViewController: UIInputViewController {
     /// Regenerates the theme and height for the screen the keyboard is now on.
     /// Runs after rotation and whenever the screen size changes, e.g. when iPhone Duo folds or unfolds.
     private func applyScreenGeometryChange() {
-        let context = deviceContext
-        lastScreenSize = context.screenSize
-        apply(Theme.current(for: traitCollection, device: context))
-        updateHeightConstraint()
+        applyTheme(for: deviceContext)
         view.layoutIfNeeded()
     }
 
-    /// Rebuilds the theme, the keys and the height for a keyboard whose form has changed, in that order: the keys are
-    /// built with the theme, and the height depends on the new layout's rows.
-    private func applyFormChange(_ context: DeviceContext) {
+    /// Regenerates the theme and height for `context`. If its form isn't the one the keys were built for, the keys are
+    /// rebuilt too, after the theme they are built with and before the height, which depends on the new layout's rows.
+    /// Before the keys are first built, only the theme changes: `viewDidLoad` builds them.
+    private func applyTheme(for context: DeviceContext) {
         lastScreenSize = context.screenSize
         apply(Theme.current(for: traitCollection, device: context))
-        setupKeyboard()
+        if let built = layoutBuiltFor, built.form != context.form {
+            setupKeyboard(for: context)
+        }
         updateHeightConstraint()
     }
 
@@ -158,7 +158,7 @@ open class KeyboardViewController: UIInputViewController {
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        setupKeyboard()
+        setupKeyboard(for: deviceContext)
     }
 
     open override func viewDidAppear(_ animated: Bool) {
@@ -167,8 +167,14 @@ open class KeyboardViewController: UIInputViewController {
         capitalizesAfterPeriod = KeyboardSettings.isAutoCapitalizeEnabled
     }
 
-    private func setupKeyboard() {
-        let form = deviceContext.form
+    /// Builds the keys for `context`'s form. The theme is regenerated first if it was made for another form, so the
+    /// keys and the theme are always for the same one.
+    private func setupKeyboard(for context: DeviceContext) {
+        let form = context.form
+        if theme.form != form {
+            lastScreenSize = context.screenSize
+            apply(Theme.current(for: traitCollection, device: context))
+        }
         let needsSwitchKey = needsInputModeSwitchKey
         layoutBuiltFor = (form, needsSwitchKey)
         self.keyboardDefinition = loadKeyboardDefinition(form: form, needsInputModeSwitchKey: needsSwitchKey)
@@ -298,7 +304,7 @@ open class KeyboardViewController: UIInputViewController {
 
         setupKeyboardContainer()
 
-        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: deviceContext.form.usesIPadLayout)
+        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: theme.form.usesIPadLayout)
         switch mode {
         case .split:
             setupSplitKeyboard(keyboardDefinition)
@@ -447,12 +453,12 @@ open class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
 
         self.disablesDelayingGestureRecognizers = true
-        updateThemeIfAppearanceChanged()
+        updateThemeIfNeeded()
 
         // needsInputModeSwitchKey isn't guaranteed to be accurate in viewDidLoad, where the layout is first built.
         // Rebuild if it has changed so the globe key appears exactly when the system expects us to provide one.
         if let built = layoutBuiltFor, built.needsInputModeSwitchKey != needsInputModeSwitchKey {
-            setupKeyboard()
+            setupKeyboard(for: deviceContext)
             updateHeightConstraint()
         }
     }
@@ -607,31 +613,28 @@ open class KeyboardViewController: UIInputViewController {
                                       with coordinator: UIViewControllerTransitionCoordinator) {
         super.willTransition(to: newCollection, with: coordinator)
         coordinator.animate(alongsideTransition: { _ in
-            self.updateThemeIfAppearanceChanged()
+            self.updateThemeIfNeeded()
         }, completion: nil)
     }
 
     override open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        // An iPad's keyboard changes form when it starts or stops floating, and when the idiom first arrives, as it
-        // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
-        // between forms, so both are rebuilt whatever the appearance.
-        let context = deviceContext
-        if context.form != layoutBuiltFor?.form {
-            applyFormChange(context)
-        } else {
-            updateThemeIfAppearanceChanged()
-        }
+        updateThemeIfNeeded()
     }
 
-    /// Light/dark changes arrive as trait changes, including a text field asking for a dark or light keyboard:
-    /// iOS changes our trait collection when the user moves into or out of such a field.
-    private func updateThemeIfAppearanceChanged() {
-        // Most trait changes aren't light/dark, and applying a theme rebuilds every key, so check cheaply first.
-        guard KeyboardAppearance(traitCollection) != theme.appearance else {
+    /// Regenerates the theme, and the keys with it, when the keyboard's appearance or form has changed.
+    ///
+    /// Both arrive as trait changes. Light/dark changes include a text field asking for a dark or light keyboard: iOS
+    /// changes our trait collection when the user moves into or out of such a field. An iPad's keyboard changes form
+    /// when it starts or stops floating, and when the idiom first arrives, as it may not have when the keyboard was
+    /// first built.
+    private func updateThemeIfNeeded() {
+        // Most trait changes are neither, and applying a theme rebuilds every key, so check cheaply first.
+        let context = deviceContext
+        guard KeyboardAppearance(traitCollection) != theme.appearance || context.form != theme.form else {
             return
         }
-        apply(Theme.current(for: traitCollection, device: deviceContext))
+        applyTheme(for: context)
     }
 
     private func apply(_ newTheme: Theme) {
