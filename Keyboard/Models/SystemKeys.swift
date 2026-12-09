@@ -8,13 +8,11 @@ final class SystemKeys {
     ///   include one. Face ID iPhones and single-keyboard setups report `false`.
     static func systemKeyRowsForCurrentDevice(spaceName: String,
                                               returnName: String,
-                                              traits: UITraitCollection,
+                                              form: KeyboardForm,
                                               needsInputModeSwitchKey: Bool,
-                                              device: DeviceContext = .current,
                                               design: KeyboardDesign = .current) -> [KeyDefinition] {
         var keys = [KeyDefinition]()
 
-        let form = device.keyboardForm(traitCollection: traits)
         let shouldUseIPadLayout = form.usesIPadLayout
         // From iOS 26 the system draws the floating keyboard's globe in a bar below it, though it still asks for one.
         // Before, it draws none, and the system's floating keyboard has the globe first in its bottom row, as the iPad
@@ -56,11 +54,11 @@ extension Array where Element == [KeyDefinition] {
     mutating func platformize(page: KeyboardPage,
                               spaceName: String,
                               returnName: String,
-                              traits: UITraitCollection,
+                              form: KeyboardForm,
                               needsInputModeSwitchKey: Bool) {
         append(SystemKeys.systemKeyRowsForCurrentDevice(spaceName: spaceName,
                                                         returnName: returnName,
-                                                        traits: traits,
+                                                        form: form,
                                                         needsInputModeSwitchKey: needsInputModeSwitchKey))
     }
 

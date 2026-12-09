@@ -14,8 +14,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadMini5, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadMini5, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 404, "iPad Mini 7.9\" should return 404 in landscape")
@@ -28,8 +27,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro9Inch, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro9Inch, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 404, "iPad 9.7\" should return 404 in landscape")
@@ -42,8 +40,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro10Inch, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro10Inch, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 404, "iPad 10.5\" should return 404 in landscape")
@@ -56,8 +53,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro11Inch, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro11Inch, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 404, "iPad 11\" should return 404 in landscape")
@@ -70,8 +66,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro12Inch, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro12Inch, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 476, "iPad 12.9\" should return 476 in landscape")
@@ -81,8 +76,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 208, "iPhone 4.7\" should return 208 in landscape")
@@ -92,8 +86,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8Plus, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8Plus, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 208, "iPhone 5.5\" should return 208 in landscape")
@@ -103,8 +96,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhoneX, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhoneX, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 196, "iPhone 5.8\" should return 196 in landscape")
@@ -114,8 +106,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone11, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone11, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 206, "iPhone 6.1\" should return 206 in landscape")
@@ -125,8 +116,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhoneXSMax, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhoneXSMax, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 196, "iPhone XS Max should return 196 in landscape (device override)")
@@ -136,8 +126,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone11ProMax, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone11ProMax, isLandscape: true, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 196, "iPhone 11 Pro Max should return 196 in landscape (device override)")
@@ -149,8 +138,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 262, "iPhone 4.7\" should return 262 in portrait")
@@ -160,8 +148,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8Plus, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8Plus, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 272, "iPhone 5.5\" should return 272 in portrait")
@@ -171,8 +158,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhoneX, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhoneX, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 262, "iPhone 5.8\" should return 262 in portrait")
@@ -182,8 +168,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone11, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone11, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 262, "iPhone 6.1\" should return 262 in portrait")
@@ -193,8 +178,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhoneXSMax, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhoneXSMax, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 272, "iPhone XS Max should return 272 in portrait (device override)")
@@ -204,8 +188,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         let traitCollection = UITraitCollection(userInterfaceIdiom: .phone)
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone11ProMax, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone11ProMax, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 272, "iPhone 11 Pro Max should return 272 in portrait (device override)")
@@ -218,8 +201,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadMini5, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadMini5, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 318, "iPad 7.9\" should return 318 in portrait")
@@ -232,8 +214,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro9Inch, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro9Inch, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 318, "iPad 9.7\" should return 318 in portrait")
@@ -246,8 +227,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro11Inch, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro11Inch, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 318, "iPad 11\" should return 318 in portrait")
@@ -260,8 +240,7 @@ final class KeyboardViewControllerTests: XCTestCase {
         ])
 
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro12Inch, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro12Inch, isLandscape: false, traitCollection: traitCollection),
             design: .iOS18
         )
         XCTAssertEqual(height, 384, "iPad 12.9\" should return 384 in portrait")
@@ -300,8 +279,7 @@ final class KeyboardViewControllerTests: XCTestCase {
 
         // Standard 4-row keyboard
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8, isLandscape: false, traitCollection: traitCollection),
             rowCount: 4,
             design: .iOS18
         )
@@ -313,15 +291,13 @@ final class KeyboardViewControllerTests: XCTestCase {
 
         // 5-row keyboard should be taller
         let height4Row = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8, isLandscape: false, traitCollection: traitCollection),
             rowCount: 4,
             design: .iOS18
         )
 
         let height5Row = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPhone8, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPhone8, isLandscape: false, traitCollection: traitCollection),
             rowCount: 5,
             design: .iOS18
         )
@@ -337,8 +313,7 @@ final class KeyboardViewControllerTests: XCTestCase {
 
         // iPad 12"+ uses 5 rows as normal
         let height = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadPro12Inch, isLandscape: false),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadPro12Inch, isLandscape: false, traitCollection: traitCollection),
             rowCount: 5,
             design: .iOS18
         )
@@ -353,15 +328,13 @@ final class KeyboardViewControllerTests: XCTestCase {
 
         // Small iPad with >4 rows in landscape should have height reduction
         let height4Row = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadMini5, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadMini5, isLandscape: true, traitCollection: traitCollection),
             rowCount: 4,
             design: .iOS18
         )
 
         let height5Row = KeyboardHeightProvider.height(
-            for: DeviceContext(device: .iPadMini5, isLandscape: true),
-            traitCollection: traitCollection,
+            for: DeviceContext(device: .iPadMini5, isLandscape: true, traitCollection: traitCollection),
             rowCount: 5,
             design: .iOS18
         )
@@ -415,16 +388,19 @@ final class UnrecognizedScreenSizeReportingTests: XCTestCase {
     /// Sized for the keyboard before iOS 26, which always looks the device up in the height table.
     private func height(_ device: Device, isLandscape: Bool = false) -> CGFloat {
         let screen = isLandscape ? CGSize(width: 874, height: 402) : CGSize(width: 402, height: 874)
-        return KeyboardHeightProvider.height(for: DeviceContext(device: device, isLandscape: isLandscape, screenSize: screen),
-                                             traitCollection: phone, design: .iOS18)
+        let context = DeviceContext(device: device, isLandscape: isLandscape, screenSize: screen,
+                                    traitCollection: phone)
+        return KeyboardHeightProvider.height(for: context, design: .iOS18)
     }
 }
 
 final class CurrentDeviceContextTests: XCTestCase {
+    private let traits = UITraitCollection(userInterfaceIdiom: UIDevice.current.userInterfaceIdiom)
+
     func test_device_isTheSameOnEveryCall() {
-        let first = DeviceContext.current
+        let first = DeviceContext.current(traitCollection: traits)
         for _ in 0..<5 {
-            let context = DeviceContext.current
+            let context = DeviceContext.current(traitCollection: traits)
             XCTAssertEqual(context.screenInches, first.screenInches)
             XCTAssertEqual(context.isPad, first.isPad)
             XCTAssertEqual(context.isPhone, first.isPhone)
@@ -433,12 +409,13 @@ final class CurrentDeviceContextTests: XCTestCase {
 
     func test_device_isThisDevice() {
         // The test host runs on the same hardware (or simulator) as the device it reports.
-        XCTAssertEqual(DeviceContext.current.isPad, UIDevice.current.userInterfaceIdiom == .pad)
-        XCTAssertEqual(DeviceContext.current.isPhone, UIDevice.current.userInterfaceIdiom == .phone)
+        let context = DeviceContext.current(traitCollection: traits)
+        XCTAssertEqual(context.isPad, UIDevice.current.userInterfaceIdiom == .pad)
+        XCTAssertEqual(context.isPhone, UIDevice.current.userInterfaceIdiom == .phone)
     }
 
     func test_withoutAView_screenIsTheMainScreen() {
-        let context = DeviceContext.current(in: nil)
+        let context = DeviceContext.current(in: nil, traitCollection: traits)
         XCTAssertEqual(context.screenSize, UIScreen.main.bounds.size)
         XCTAssertEqual(context.isLandscape, UIScreen.main.bounds.width > UIScreen.main.bounds.height)
     }
@@ -451,10 +428,10 @@ final class CurrentDeviceContextTests: XCTestCase {
         window.addSubview(view)
         defer { window.isHidden = true }
 
-        let context = DeviceContext.current(in: view)
+        let context = DeviceContext.current(in: view, traitCollection: traits)
         XCTAssertEqual(context.screenSize, scene.screen.bounds.size)
-        XCTAssertEqual(context.screenInches, DeviceContext.current.screenInches)
-        XCTAssertEqual(context.isPad, DeviceContext.current.isPad)
+        XCTAssertEqual(context.screenInches, DeviceContext.current(traitCollection: traits).screenInches)
+        XCTAssertEqual(context.isPad, DeviceContext.current(traitCollection: traits).isPad)
     }
 }
 
@@ -473,7 +450,7 @@ final class KeyboardScreenChangeTests: XCTestCase {
         super.setUp()
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         sut = KeyboardViewController()
-        sut.makeDeviceContext = { [unowned self] _ in device }
+        sut.makeDeviceContext = { [unowned self] _, traits in device.with(traits) }
         window.rootViewController = sut
         window.isHidden = false
         layout()
@@ -505,7 +482,7 @@ final class KeyboardScreenChangeTests: XCTestCase {
     // MARK: - Helpers
 
     private func expectedBannerHeight(for device: DeviceContext) -> CGFloat {
-        KeyboardHeightProvider.bannerHeight(for: device, traitCollection: sut.traitCollection, design: .current)
+        KeyboardHeightProvider.bannerHeight(for: device.with(sut.traitCollection), design: .current)
     }
 
     /// Height of the view holding the banner.
@@ -837,89 +814,89 @@ final class FloatingKeyboardTests: XCTestCase {
         UITraitCollection(horizontalSizeClass: .compact)
     ])
 
-    private let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
+    /// The floating keyboard on `device`, on a screen in portrait unless `isLandscape`.
+    private func floating(_ device: Device, isLandscape: Bool = false) -> DeviceContext {
+        DeviceContext(device: device, isLandscape: isLandscape, traitCollection: padTraits(.compact))
+    }
+
+    private func form(_ device: Device, _ traits: UITraitCollection) -> KeyboardForm {
+        DeviceContext(device: device, isLandscape: false, traitCollection: traits).form
+    }
 
     func test_aCompactIPadKeyboard_floats_andUsesTheIPhoneLayout() {
-        let traits = padTraits(.compact)
-        XCTAssertEqual(iPad.keyboardForm(traitCollection: traits), .floatingIPad)
-        XCTAssertFalse(iPad.shouldUseIPadLayout(traitCollection: traits))
+        XCTAssertEqual(floating(.iPadPro11M4).form, .floatingIPad)
+        XCTAssertFalse(floating(.iPadPro11M4).form.usesIPadLayout)
     }
 
     func test_aRegularOrUnspecifiedIPadKeyboard_isDocked_andUsesTheIPadLayout() {
         for sizeClass in [UIUserInterfaceSizeClass.regular, .unspecified] {
-            let traits = padTraits(sizeClass)
-            XCTAssertEqual(iPad.keyboardForm(traitCollection: traits), .iPad(.medium), "\(sizeClass.rawValue)")
-            XCTAssertTrue(iPad.shouldUseIPadLayout(traitCollection: traits), "\(sizeClass.rawValue)")
+            let form = form(.iPadPro11M4, padTraits(sizeClass))
+            XCTAssertEqual(form, .iPad(.medium), "\(sizeClass.rawValue)")
+            XCTAssertTrue(form.usesIPadLayout, "\(sizeClass.rawValue)")
         }
     }
 
     func test_eachIPadSize_hasItsOwnDockedForm() {
-        let traits = padTraits(.regular)
-        XCTAssertEqual(DeviceContext(device: .iPadMini6, isLandscape: false).keyboardForm(traitCollection: traits),
-                       .iPad(.mini))
-        XCTAssertEqual(DeviceContext(device: .iPadPro13M4, isLandscape: false).keyboardForm(traitCollection: traits),
-                       .iPad(.large))
-        XCTAssertEqual(DeviceContext(device: .iPadPro13M4, isLandscape: false)
-                        .keyboardForm(traitCollection: padTraits(.compact)), .floatingIPad)
+        XCTAssertEqual(form(.iPadMini6, padTraits(.regular)), .iPad(.mini))
+        XCTAssertEqual(form(.iPadPro13M4, padTraits(.regular)), .iPad(.large))
+        XCTAssertEqual(floating(.iPadPro13M4).form, .floatingIPad)
+    }
+
+    /// Without traits, as in tests that only care about the device, a context is for the device's own docked keyboard.
+    func test_aContextWithoutTraits_isForTheDevicesDockedKeyboard() {
+        XCTAssertEqual(DeviceContext(device: .iPadPro11M4, isLandscape: false).form, .iPad(.medium))
+        XCTAssertEqual(DeviceContext(device: .iPhone17, isLandscape: false).form, .iPhone)
     }
 
     func test_iPhoneAppsOnIPad_andIPhones_neverFloat() {
-        XCTAssertEqual(iPad.keyboardForm(traitCollection: phoneTraits), .iPhoneAppOnIPad)
-        let iPhone = DeviceContext(device: .iPhone17, isLandscape: false)
-        XCTAssertEqual(iPhone.keyboardForm(traitCollection: phoneTraits), .iPhone)
+        XCTAssertEqual(form(.iPadPro11M4, phoneTraits), .iPhoneAppOnIPad)
+        XCTAssertEqual(form(.iPhone17, phoneTraits), .iPhone)
     }
 
     func test_theFloatingKeyboard_isSizedAsInPortrait_onALandscapeScreen() {
-        let landscape = DeviceContext(device: .iPadPro11M4, isLandscape: true)
-        XCTAssertFalse(landscape.forKeyboard(traitCollection: padTraits(.compact)).isLandscape)
-        XCTAssertTrue(landscape.forKeyboard(traitCollection: padTraits(.regular)).isLandscape)
+        XCTAssertFalse(floating(.iPadPro11M4, isLandscape: true).isLandscape)
+        XCTAssertTrue(DeviceContext(device: .iPadPro11M4, isLandscape: true, traitCollection: padTraits(.regular))
+            .isLandscape)
     }
 
     /// Measured from the system's floating keyboard on an iPad Air 11-inch: on iOS 26 a 49 pt banner over four rows,
     /// with the system's globe bar below. Before, the same rows under a 42.5 pt banner, ending closer to the bottom.
     func test_theFloatingKeyboard_isTheSameHeight_onEveryIPad_inEitherOrientation() {
-        let traits = padTraits(.compact)
         // Separate calls rather than an array of devices: the test target doesn't link DeviceKit.
-        expectFloatingHeight(DeviceContext(device: .iPadPro11M4, isLandscape: false), "11-inch iPad")
-        expectFloatingHeight(DeviceContext(device: .iPadPro13M4, isLandscape: false), "13-inch iPad")
-        expectFloatingHeight(DeviceContext(device: .iPadMini6, isLandscape: false), "iPad mini")
-        expectFloatingHeight(DeviceContext(device: .iPadPro13M4, isLandscape: true).forKeyboard(traitCollection: traits),
-                             "13-inch iPad in landscape")
+        expectFloatingHeight(floating(.iPadPro11M4), "11-inch iPad")
+        expectFloatingHeight(floating(.iPadPro13M4), "13-inch iPad")
+        expectFloatingHeight(floating(.iPadMini6), "iPad mini")
+        expectFloatingHeight(floating(.iPadPro13M4, isLandscape: true), "13-inch iPad in landscape")
         for design in [KeyboardDesign.iOS26, .iOS18] {
-            let keyArea = KeyboardHeightProvider.keyArea(for: iPad, traitCollection: traits, design: design)
+            let keyArea = KeyboardHeightProvider.keyArea(for: floating(.iPadPro11M4), design: design)
             XCTAssertEqual(keyArea.keyHeight, 38.5, "\(design)")
             XCTAssertEqual(keyArea.rowGap, 16, "\(design)")
         }
     }
 
     private func expectFloatingHeight(_ device: DeviceContext, _ name: String) {
-        let traits = padTraits(.compact)
-        XCTAssertEqual(KeyboardHeightProvider.height(for: device, traitCollection: traits, design: .iOS26), 271,
-                       accuracy: 0.5, "\(name) on iOS 26")
-        XCTAssertEqual(KeyboardHeightProvider.height(for: device, traitCollection: traits, design: .iOS18), 254.5,
-                       accuracy: 0.5, "\(name) before iOS 26")
+        XCTAssertEqual(KeyboardHeightProvider.height(for: device, design: .iOS26), 271, accuracy: 0.5,
+                       "\(name) on iOS 26")
+        XCTAssertEqual(KeyboardHeightProvider.height(for: device, design: .iOS18), 254.5, accuracy: 0.5,
+                       "\(name) before iOS 26")
     }
 
     func test_theFloatingKeyboard_onA13InchIPad_hasFourRows_withoutANumberRow() {
-        let traits = padTraits(.compact)
-        let large = DeviceContext(device: .iPadPro13M4, isLandscape: false)
-        let fourRows = KeyboardHeightProvider.height(for: large, traitCollection: traits, rowCount: 4, design: .iOS26)
-        XCTAssertEqual(KeyboardHeightProvider.height(for: large, traitCollection: traits, design: .iOS26), fourRows)
+        let large = floating(.iPadPro13M4)
+        let fourRows = KeyboardHeightProvider.height(for: large, rowCount: 4, design: .iOS26)
+        XCTAssertEqual(KeyboardHeightProvider.height(for: large, design: .iOS26), fourRows)
     }
 
     /// Layouts such as sjd's add a row of letters above the iPhone's three: the floating keyboard grows by a row of
-    /// full-height keys, on the 13-inch iPad as elsewhere, rather than drawing a short number row or capping its height.
+    /// full-height keys, on the 13-inch iPad as elsewhere, rather than drawing a short number row or capping its
+    /// height.
     func test_theFloatingKeyboard_growsByAFullRow_forAFiveRowLayoutWithoutANumberRow() {
-        let traits = padTraits(.compact)
         // Separate calls rather than an array of devices: the test target doesn't link DeviceKit.
-        expectFloatingFiveRowHeight(DeviceContext(device: .iPadPro11M4, isLandscape: false), "11-inch iPad")
-        expectFloatingFiveRowHeight(DeviceContext(device: .iPadPro13M4, isLandscape: false), "13-inch iPad")
-        expectFloatingFiveRowHeight(
-            DeviceContext(device: .iPadPro11M4, isLandscape: true).forKeyboard(traitCollection: traits),
-            "11-inch iPad in landscape")
+        expectFloatingFiveRowHeight(floating(.iPadPro11M4), "11-inch iPad")
+        expectFloatingFiveRowHeight(floating(.iPadPro13M4), "13-inch iPad")
+        expectFloatingFiveRowHeight(floating(.iPadPro11M4, isLandscape: true), "11-inch iPad in landscape")
         for design in [KeyboardDesign.iOS26, .iOS18] {
-            let large = DeviceContext(device: .iPadPro13M4, isLandscape: false)
-            let keyArea = KeyboardHeightProvider.keyArea(for: large, traitCollection: traits, design: design)
+            let keyArea = KeyboardHeightProvider.keyArea(for: floating(.iPadPro13M4), design: design)
             let layout = KeyRowLayout(metrics: keyArea, rowCount: 5, startsWithNumberRow: false,
                                       height: keyArea.height(rowCount: 5), scale: 2)
             XCTAssertFalse(layout.hasShortNumberRow, "\(design)")
@@ -928,33 +905,33 @@ final class FloatingKeyboardTests: XCTestCase {
     }
 
     private func expectFloatingFiveRowHeight(_ device: DeviceContext, _ name: String) {
-        let traits = padTraits(.compact)
         for (design, fourRows) in [(KeyboardDesign.iOS26, 271.0), (.iOS18, 254.5)] {
-            let fiveRows = KeyboardHeightProvider.height(for: device, traitCollection: traits, rowCount: 5,
-                                                         startsWithNumberRow: false, design: design)
+            let fiveRows = KeyboardHeightProvider.height(for: device, rowCount: 5, startsWithNumberRow: false,
+                                                         design: design)
             XCTAssertEqual(fiveRows, fourRows + 38.5 + 16, accuracy: 0.5, "\(name), \(design)")
         }
     }
 
     func test_theFloatingKeyboard_showsTheNormalMode() {
-        XCTAssertEqual(KeyboardMode.shown(saved: .split,
-                                          usesIPadLayout: iPad.shouldUseIPadLayout(traitCollection: padTraits(.compact))),
+        XCTAssertEqual(KeyboardMode.shown(saved: .split, usesIPadLayout: floating(.iPadPro11M4).form.usesIPadLayout),
                        .normal)
     }
 
     /// Measured in dark mode on a 13-inch iPad: the system's floating keyboard lightens its long-press highlight about
     /// as much as the iPhone's does, half as much as the docked iPad keyboard.
     func test_theFloatingKeyboard_hasTheIPhoneColours_onEveryIPad() {
-        let large = DeviceContext(device: .iPadPro13M4, isLandscape: false)
-        let iPhone = DeviceContext(device: .iPhone17, isLandscape: false)
         for appearance in [UIUserInterfaceStyle.dark, .light] {
-            let floating = Theme.current(for: padTraits(.compact, appearance: appearance), device: large)
-            let iPhoneTheme = Theme.current(for: UITraitCollection(traitsFrom: [
-                phoneTraits, UITraitCollection(userInterfaceStyle: appearance)
-            ]), device: iPhone)
-            let docked = Theme.current(for: padTraits(.regular, appearance: appearance), device: large)
-            XCTAssertEqual(floating.longPressActiveColor, iPhoneTheme.longPressActiveColor, "\(appearance.rawValue)")
-            XCTAssertEqual(floating.altKeyTextColor, iPhoneTheme.altKeyTextColor, "\(appearance.rawValue)")
+            func theme(_ device: Device, _ traits: UITraitCollection) -> Theme {
+                let traits = UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceStyle: appearance)])
+                return Theme.current(for: traits,
+                                     device: DeviceContext(device: device, isLandscape: false, traitCollection: traits))
+            }
+            let floating = theme(.iPadPro13M4, padTraits(.compact))
+            let iPhone = theme(.iPhone17, phoneTraits)
+            let docked = theme(.iPadPro13M4, padTraits(.regular))
+            XCTAssertEqual(floating.form, .floatingIPad)
+            XCTAssertEqual(floating.longPressActiveColor, iPhone.longPressActiveColor, "\(appearance.rawValue)")
+            XCTAssertEqual(floating.altKeyTextColor, iPhone.altKeyTextColor, "\(appearance.rawValue)")
             XCTAssertNotEqual(floating.altKeyTextColor, docked.altKeyTextColor, "\(appearance.rawValue)")
         }
     }

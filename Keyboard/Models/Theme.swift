@@ -11,6 +11,10 @@ struct Theme {
     /// Whether this theme copies the light or the dark system keyboard.
     let appearance: KeyboardAppearance
 
+    /// Which of the system's keyboards this theme copies, from the device context it was made for. Views ask this
+    /// rather than the device, so the keys match the theme they are drawn with.
+    let form: KeyboardForm
+
     // Colors
     let regularKeyColor: UIColor
     let specialKeyColor: UIColor
@@ -86,12 +90,19 @@ struct Theme {
 
     // MARK: - Static Factory Methods
 
-    /// Get the current theme for the given trait collection
-    /// This is the main entry point for creating themes
-    /// - Parameter device: The context for the screen the keyboard is on. Orientation-dependent sizes
-    ///   come from it, so pass `DeviceContext.current(in:)` with the view the theme is for.
+    /// The theme for the running system. This is the main entry point for creating themes.
+    /// - Parameters:
+    ///   - traits: Decide whether the theme is light or dark.
+    ///   - device: The context for the screen the keyboard is on, made with the same traits. The keyboard's form and
+    ///     orientation-dependent sizes come from it, so pass `DeviceContext.current(in:traitCollection:)` with the
+    ///     view the theme is for.
     static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
-        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device, traits: traits)
+        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device)
+    }
+
+    /// The theme for the running system, on the current screen, for a keyboard shown with `traits`.
+    static func current(for traits: UITraitCollection) -> Theme {
+        current(for: traits, device: .current(traitCollection: traits))
     }
 }
 
@@ -246,16 +257,16 @@ struct FloatingPopupMetrics: Equatable {
 // MARK: - Theme Factory
 
 struct ThemeFactory {
-    static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext,
-                     traits: UITraitCollection) -> Theme {
-        let form = device.keyboardForm(traitCollection: traits)
+    static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext) -> Theme {
+        let form = device.form
         let metrics = makeMetrics(for: device, form: form, design: design)
-        let fonts = makeFonts(for: device, traits: traits, design: design)
+        let fonts = makeFonts(for: device, design: design)
         let colors = makeColors(appearance: appearance, design: design, form: form)
 
         return Theme(
             design: design,
             appearance: appearance,
+            form: form,
 
             // Colors
             regularKeyColor: colors.regularKey,
@@ -281,7 +292,7 @@ struct ThemeFactory {
             popupCornerRadius: 12.0,
             popupStyle: metrics.popupStyle,
             keyHorizontalMargin: metrics.keyHorizontalMargin,
-            keyArea: KeyboardHeightProvider.keyArea(for: device, traitCollection: traits, design: design),
+            keyArea: KeyboardHeightProvider.keyArea(for: device, design: design),
 
             // Fonts
             lowerKeyFont: fonts.lowerKey,
@@ -299,18 +310,15 @@ struct ThemeFactory {
             // SF Symbols
             sfSymbolConfiguration: metrics.sfSymbolConfiguration,
             specialKeyLabelCorner: metrics.specialKeyLabelCorner,
-            spaceBarLanguageLabel: spaceBarLanguageLabel(appearance: appearance, design: design, device: device,
-                                                         traits: traits),
+            spaceBarLanguageLabel: spaceBarLanguageLabel(appearance: appearance, design: design, form: form),
 
             // Banner
             bannerBackgroundColor: colors.background,
             bannerSeparatorColor: colors.bannerSeparator,
-            bannerSeparatorBottomInset: KeyboardHeightProvider.bannerSeparatorBottomInset(
-                for: device, traitCollection: traits, design: design),
+            bannerSeparatorBottomInset: KeyboardHeightProvider.bannerSeparatorBottomInset(for: device, design: design),
             bannerTextColor: colors.bannerText,
             bannerHorizontalMargin: 16.0,
-            bannerHeight: KeyboardHeightProvider.bannerHeight(for: device, traitCollection: traits,
-                                                              design: design),
+            bannerHeight: KeyboardHeightProvider.bannerHeight(for: device, design: design),
 
             // Layout
             altLabelTopAnchorConstant: metrics.altLabelTop,
@@ -444,12 +452,11 @@ struct ThemeFactory {
     /// bottom right corner, in a compressed font: 13 pt on iPhone and 15 pt on iPad, measured from its letters' size.
     /// Grey 204 on a white key in light mode; dark mode hasn't been measured.
     private static func spaceBarLanguageLabel(appearance: KeyboardAppearance, design: KeyboardDesign,
-                                              device: DeviceContext,
-                                              traits: UITraitCollection) -> SpaceBarLanguageLabel? {
+                                              form: KeyboardForm) -> SpaceBarLanguageLabel? {
         guard design == .iOS26 else {
             return nil
         }
-        let isPad = device.shouldUseIPadLayout(traitCollection: traits)
+        let isPad = form.usesIPadLayout
         let size: CGFloat = isPad ? 15 : 13
         let font: UIFont
         if #available(iOS 16.0, *) {
@@ -481,9 +488,8 @@ struct ThemeFactory {
         let banner: UIFont
     }
 
-    private static func makeFonts(for device: DeviceContext, traits: UITraitCollection,
-                                  design: KeyboardDesign) -> Fonts {
-        if device.shouldUseIPadLayout(traitCollection: traits) {
+    private static func makeFonts(for device: DeviceContext, design: KeyboardDesign) -> Fonts {
+        if device.form.usesIPadLayout {
             let altKeySize: CGFloat = device.isSmallOrMediumLandscape ? 16.0 : 13.0
             let lowerKey: UIFont = {
                 (device.isLargeLandscape || device.isSmallOrMediumLandscape)

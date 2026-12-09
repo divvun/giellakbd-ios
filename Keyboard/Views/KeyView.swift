@@ -37,7 +37,6 @@ final class KeyView: UIView {
 
     private var fontSize: CGFloat = 0.0
     private var altFontSize: CGFloat = 0.0
-    private let device = DeviceContext.current
     /// Whether the key is in a number row drawn shorter than the other rows, as on 13-inch iPads.
     private let isNumberRow: Bool
 
@@ -149,7 +148,7 @@ final class KeyView: UIView {
 
         if isNumberRow {
             alternateLabel.font = theme.numberRowKeyFont
-        } else if device.keyboardForm(traitCollection: traitCollection) == .iPad(.large) {
+        } else if theme.form == .iPad(.large) {
             switch page {
             case .shifted, .capslock, .symbols1, .symbols2:
                 alternateLabel.font = theme.capitalKeyFont
@@ -424,7 +423,7 @@ final class KeyView: UIView {
         case let .returnkey(string):
             setupReturnKey(page, traits, string)
         case .symbols:
-            setupSymbols(page, traits)
+            setupSymbols(page)
         case .keyboardMode:
             sfSymbol(named: "keyboard.chevron.compact.down", traits: traits)
         case .backspace:
@@ -446,9 +445,9 @@ final class KeyView: UIView {
                 contentView = imageView
             }
         case .comma:
-            setupComma(traits, page)
+            setupComma(page)
         case .fullStop:
-            setupFullStop(traits, page)
+            setupFullStop(page)
         case .caps:
             setupCaps(page, traits, theme)
         case .tab:
@@ -458,20 +457,20 @@ final class KeyView: UIView {
 
     private func setupReturnKey(_ page: KeyboardPage, _ traits: UITraitCollection, _ string: String) {
         // Before iOS 26 the large iPad keyboard labels its return key with text, unless the key is over two rows.
-        if theme.design == .iOS18 && device.keyboardForm(traitCollection: traits) == .iPad(.large)
+        if theme.design == .iOS18 && theme.form == .iPad(.large)
             && twoRowReturnKeyPart == nil {
             text(string, page: page)
         } else {
             sfSymbol(named: "return", traits: traits)
         }
     }
-    private func setupSymbols(_ page: KeyboardPage, _ traits: UITraitCollection) {
+    private func setupSymbols(_ page: KeyboardPage) {
         if case .symbols1 = page {
             text("ABC", page: page)
         } else if case .symbols2 = page {
             text("ABC", page: page)
         } else {
-            if device.shouldUseIPadLayout(traitCollection: traits) {
+            if theme.form.usesIPadLayout {
                 text(".?123", page: page)
             } else {
                 text("123", page: page)
@@ -506,8 +505,8 @@ final class KeyView: UIView {
         }
     }
 
-    private func setupComma(_ traits: UITraitCollection, _ page: KeyboardPage) {
-        switch device.keyboardForm(traitCollection: traits) {
+    private func setupComma(_ page: KeyboardPage) {
+        switch theme.form {
         case .iPad(.large):
             input(string: ",", alt: ";", page: page)
         case .iPad:
@@ -517,8 +516,8 @@ final class KeyView: UIView {
         }
     }
 
-    private func setupFullStop(_ traits: UITraitCollection, _ page: KeyboardPage) {
-        switch device.keyboardForm(traitCollection: traits) {
+    private func setupFullStop(_ page: KeyboardPage) {
+        switch theme.form {
         case .iPad(.large):
             input(string: ".", alt: ":", page: page)
         case .iPad:

@@ -5,7 +5,7 @@ import XCTest
 /// their content sits right against the edges, so the effect blurred the keys, popups and suggestions themselves.
 final class ScrollEdgeEffectTests: XCTestCase {
     private let traits = UITraitCollection(userInterfaceIdiom: .phone)
-    private lazy var theme = Theme.current(for: traits, device: .current)
+    private lazy var theme = Theme.current(for: traits)
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -36,8 +36,8 @@ final class ScrollEdgeEffectTests: XCTestCase {
     func test_spellBanner_afterThemeChange_hasNoEdgeEffects() throws {
         // A theme change replaces the collection view.
         let banner = SpellBannerView(theme: theme)
-        banner.updateTheme(Theme.current(for: UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceStyle: .dark)]),
-                                         device: .current))
+        let dark = UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceStyle: .dark)])
+        banner.updateTheme(Theme.current(for: dark))
         assertNoEdgeEffects(try XCTUnwrap(banner.subviews.compactMap { $0 as? UICollectionView }.first))
     }
 
@@ -67,7 +67,7 @@ final class ScrollEdgeEffectTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
     }
 }
 

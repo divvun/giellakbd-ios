@@ -82,14 +82,14 @@ open class KeyboardViewController: UIInputViewController {
         return Theme.current(for: self.traitCollection, device: context)
     }()
 
-    /// Device and screen geometry for the screen this keyboard is currently on, as the keyboard's sizes see it.
+    /// The device, the screen this keyboard is currently on, and the keyboard's form for the current traits.
     private var deviceContext: DeviceContext {
-        makeDeviceContext(viewIfLoaded).forKeyboard(traitCollection: traitCollection)
+        makeDeviceContext(viewIfLoaded, traitCollection)
     }
 
-    /// Works out the device and screen for the keyboard's view. Tests replace it to move the keyboard to another
-    /// screen, which a simulator can't do.
-    var makeDeviceContext: (UIView?) -> DeviceContext = DeviceContext.current(in:)
+    /// Works out the device, screen and form for the keyboard's view and traits. Tests replace it to move the keyboard
+    /// to another screen, which a simulator can't do.
+    var makeDeviceContext: (UIView?, UITraitCollection) -> DeviceContext = DeviceContext.current(in:traitCollection:)
 
     /// The screen size the current theme and height were computed for.
     private var lastScreenSize: CGSize?
@@ -98,7 +98,6 @@ open class KeyboardViewController: UIInputViewController {
     private var preferredHeight: CGFloat {
         var height = KeyboardHeightProvider.height(
             for: deviceContext,
-            traitCollection: traitCollection,
             rowCount: keyboardDefinition.currentDeviceLayout?.normal.count,
             startsWithNumberRow: keyboardDefinition.currentDeviceLayout?.normal.startsWithNumberRow,
             design: theme.design
@@ -163,8 +162,9 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     private func setupKeyboard() {
-        builtKeyboardForm = deviceContext.keyboardForm(traitCollection: traitCollection)
-        self.keyboardDefinition = loadKeyboardDefinition()
+        let form = deviceContext.form
+        builtKeyboardForm = form
+        self.keyboardDefinition = loadKeyboardDefinition(form: form)
 
         guard keyboardDefinition.supportsCurrentDevice else {
             setupKeyboardNotSupportedOnThisDeviceView()
@@ -175,7 +175,7 @@ open class KeyboardViewController: UIInputViewController {
         setupKeyboardView(keyboardDefinition, withBanner: showsBanner)
     }
 
-    private func loadKeyboardDefinition() -> KeyboardDefinition {
+    private func loadKeyboardDefinition(form: KeyboardForm) -> KeyboardDefinition {
         let path = Bundle.top.url(forResource: "KeyboardDefinitions", withExtension: "json")!
         do {
             let data = try String(contentsOf: path).data(using: .utf8)!
@@ -186,7 +186,7 @@ open class KeyboardViewController: UIInputViewController {
             }
             let needsSwitchKey = needsInputModeSwitchKey
             layoutIncludesInputModeSwitchKey = needsSwitchKey
-            return try KeyboardDefinition(fromRaw: raw, traits: self.traitCollection, needsInputModeSwitchKey: needsSwitchKey)
+            return try KeyboardDefinition(fromRaw: raw, form: form, needsInputModeSwitchKey: needsSwitchKey)
         } catch {
             fatalError("Error getting keyboard definitions from json file: \(error)")
         }
@@ -291,7 +291,7 @@ open class KeyboardViewController: UIInputViewController {
 
         setupKeyboardContainer()
 
-        let usesIPadLayout = usesIPadLayoutOverride ?? deviceContext.shouldUseIPadLayout(traitCollection: traitCollection)
+        let usesIPadLayout = usesIPadLayoutOverride ?? deviceContext.form.usesIPadLayout
         let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: usesIPadLayout)
         switch mode {
         case .split:
@@ -610,8 +610,9 @@ open class KeyboardViewController: UIInputViewController {
         // An iPad's keyboard changes form when it starts or stops floating, and when the idiom first arrives, as it
         // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
         // between forms, so both are rebuilt whatever the appearance.
-        if deviceContext.keyboardForm(traitCollection: traitCollection) != builtKeyboardForm {
-            apply(Theme.current(for: traitCollection, device: deviceContext))
+        let context = deviceContext
+        if context.form != builtKeyboardForm {
+            apply(Theme.current(for: traitCollection, device: context))
             setupKeyboard()
             updateHeightConstraint()
         } else {
@@ -679,7 +680,7 @@ open class KeyboardViewController: UIInputViewController {
     @objc private func emailButtonTapped() {
         let keyboardName = keyboardDefinition.name
         let keyboardLocale = keyboardDefinition.locale
-        let deviceName = DeviceVariant.from(traits: self.traitCollection).displayName()
+        let deviceName = DeviceVariant(form: deviceContext.form).displayName()
 
         // TODO: get email dynamically from kbdgen bundle
         let email = Bundle.main.object(forInfoDictionaryKey: "DivvunContactEmail") as? String ?? "feedback@divvun.no"
@@ -705,7 +706,7 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func githubIssueButtonTapped() {
-        let deviceName = DeviceVariant.from(traits: self.traitCollection).displayName()
+        let deviceName = DeviceVariant(form: deviceContext.form).displayName()
         let repo = "keyboard-\(keyboardDefinition.locale)"
         let coded = "https://github.com/giellalt/\(repo)/issues/new?labels=enhancement&title=Add Support for \(deviceName)&body=Additional notes (optional):\n\n"
 

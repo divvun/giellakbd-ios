@@ -3,8 +3,7 @@ import XCTest
 
 final class FloatingKeyPopupTests: XCTestCase {
     private let iOS26Theme = ThemeFactory.make(appearance: .light, design: .iOS26,
-                                               device: DeviceContext(device: .iPhone17Pro, isLandscape: false),
-                                               traits: UITraitCollection(userInterfaceIdiom: .phone))
+                                               device: DeviceContext(device: .iPhone17Pro, isLandscape: false))
     private let phoneMetrics = FloatingPopupMetrics.iPhone
     /// A 402 pt-wide keyboard whose area reaches 47⅓ pt above the top row: the banner and the inset above the keys.
     private let area = CGRect(x: 0, y: -(118.0 / 3.0 + 8), width: 402, height: 270)
@@ -226,7 +225,7 @@ final class FloatingKeyPopupTests: XCTestCase {
         let phone = UITraitCollection(userInterfaceIdiom: .phone)
         let pad = UITraitCollection(userInterfaceIdiom: .pad)
         func style(_ design: KeyboardDesign, _ device: DeviceContext, _ traits: UITraitCollection) -> PopupStyle {
-            ThemeFactory.make(appearance: .light, design: design, device: device, traits: traits).popupStyle
+            ThemeFactory.make(appearance: .light, design: design, device: device.with(traits)).popupStyle
         }
         XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(phoneMetrics))
@@ -240,13 +239,13 @@ final class FloatingKeyPopupTests: XCTestCase {
     func test_theme_styleLongpressKeysAsTheSystemKeyboard() {
         let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
         let phone = UITraitCollection(userInterfaceIdiom: .phone)
-        let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone, traits: phone)
+        let iOS26 = ThemeFactory.make(appearance: .light, design: .iOS26, device: iPhone.with(phone))
         XCTAssertEqual(iOS26.popupLongpressLowerKeyFont, UIFont.systemFont(ofSize: 22))
         XCTAssertEqual(iOS26.popupLongpressCapitalKeyFont, UIFont.systemFont(ofSize: 21))
         XCTAssertEqual(iOS26.longPressActiveColor, UIColor(r: 0, g: 0, b: 30, a: 0.09))
         XCTAssertEqual(iOS26.longPressActiveTextColor, .black)
 
-        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone, traits: phone)
+        let iOS18 = ThemeFactory.make(appearance: .light, design: .iOS18, device: iPhone.with(phone))
         XCTAssertEqual(iOS18.popupLongpressLowerKeyFont, iOS18.lowerKeyFont)
         XCTAssertEqual(iOS18.longPressActiveTextColor, .white)
     }

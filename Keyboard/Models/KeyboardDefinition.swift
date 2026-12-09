@@ -61,14 +61,15 @@ enum DeviceVariant: String, Decodable {
     case ipad12in = "ipad-12in"
     case iphone = "iphone"
 
-    static func from(traits: UITraitCollection) -> DeviceVariant {
-        switch DeviceContext.current.keyboardForm(traitCollection: traits) {
+    /// The layout a keyboard of this form shows.
+    init(form: KeyboardForm) {
+        switch form {
         case .iPad(.large):
-            return .ipad12in
+            self = .ipad12in
         case .iPad:
-            return .ipad9in
+            self = .ipad9in
         case .iPhone, .iPhoneAppOnIPad, .floatingIPad:
-            return .iphone
+            self = .iphone
         }
     }
 
@@ -228,8 +229,9 @@ public struct KeyboardDefinition: Codable {
         return Set()
     }
 
-    init(fromRaw raw: RawKeyboardDefinition, traits: UITraitCollection, needsInputModeSwitchKey: Bool) throws {
-        let deviceVariant = DeviceVariant.from(traits: traits)
+    /// - Parameter form: The keyboard's form, which picks the layout and its bottom row.
+    init(fromRaw raw: RawKeyboardDefinition, form: KeyboardForm, needsInputModeSwitchKey: Bool) throws {
+        let deviceVariant = DeviceVariant(form: form)
 
         self.name = raw.name
         self.locale = raw.locale
@@ -252,7 +254,7 @@ public struct KeyboardDefinition: Codable {
         }
 
         guard let mode = mode else {
-            // There's no keyboard definition for the device with the given traits
+            // There's no keyboard definition for the device with the given form
             // Don't set the layout property and return
             return
         }
@@ -291,28 +293,28 @@ public struct KeyboardDefinition: Codable {
             page: .normal,
             spaceName: spaceName,
             returnName: returnName,
-            traits: traits,
+            form: form,
             needsInputModeSwitchKey: needsInputModeSwitchKey
         )
         currentDeviceLayout!.shifted.platformize(
             page: .shifted,
             spaceName: spaceName,
             returnName: returnName,
-            traits: traits,
+            form: form,
             needsInputModeSwitchKey: needsInputModeSwitchKey
         )
         currentDeviceLayout!.symbols1.platformize(
             page: .symbols1,
             spaceName: spaceName,
             returnName: returnName,
-            traits: traits,
+            form: form,
             needsInputModeSwitchKey: needsInputModeSwitchKey
         )
         currentDeviceLayout!.symbols2.platformize(
             page: .symbols2,
             spaceName: spaceName,
             returnName: returnName,
-            traits: traits,
+            form: form,
             needsInputModeSwitchKey: needsInputModeSwitchKey
         )
     }
