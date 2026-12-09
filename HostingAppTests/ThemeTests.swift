@@ -347,6 +347,15 @@ final class ThemeTests: XCTestCase {
 }
 
 extension DeviceContext {
+    /// A context for a keyboard shown on `device` with `traitCollection`, as `current(in:traitCollection:)` makes one,
+    /// or without traits for the device's own docked keyboard: the iPad layout on iPad, the iPhone's on iPhone.
+    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, traitCollection: UITraitCollection? = nil) {
+        let form = traitCollection.map { KeyboardForm(device: device, traitCollection: $0) }
+            ?? device.iPadSize.map(KeyboardForm.iPad) ?? .iPhone
+        self.init(device: device, isLandscape: isLandscape, screenSize: screenSize, form: form,
+                  displayScale: traitCollection?.displayScale ?? 0)
+    }
+
     /// The same device and screen, for a keyboard shown with `traits`, such as an iPhone app's on an iPad.
     func with(_ traits: UITraitCollection) -> DeviceContext {
         DeviceContext(device: device, isLandscape: isLandscape, screenSize: screenSize, traitCollection: traits)

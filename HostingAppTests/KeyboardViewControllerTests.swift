@@ -816,16 +816,16 @@ final class FloatingKeyboardTests: XCTestCase {
 
     /// The floating keyboard on `device`, on a screen in portrait unless `isLandscape`.
     private func floating(_ device: Device, isLandscape: Bool = false) -> DeviceContext {
-        DeviceContext(device: device, isLandscape: isLandscape, traitCollection: padTraits(.compact))
+        DeviceContext(device: device, isLandscape: isLandscape, form: .floatingIPad)
     }
 
     private func form(_ device: Device, _ traits: UITraitCollection) -> KeyboardForm {
-        DeviceContext(device: device, isLandscape: false, traitCollection: traits).form
+        KeyboardForm(device: device, traitCollection: traits)
     }
 
     func test_aCompactIPadKeyboard_floats_andUsesTheIPhoneLayout() {
-        XCTAssertEqual(floating(.iPadPro11M4).form, .floatingIPad)
-        XCTAssertFalse(floating(.iPadPro11M4).form.usesIPadLayout)
+        XCTAssertEqual(form(.iPadPro11M4, padTraits(.compact)), .floatingIPad)
+        XCTAssertFalse(KeyboardForm.floatingIPad.usesIPadLayout)
     }
 
     func test_aRegularOrUnspecifiedIPadKeyboard_isDocked_andUsesTheIPadLayout() {
@@ -839,13 +839,14 @@ final class FloatingKeyboardTests: XCTestCase {
     func test_eachIPadSize_hasItsOwnDockedForm() {
         XCTAssertEqual(form(.iPadMini6, padTraits(.regular)), .iPad(.mini))
         XCTAssertEqual(form(.iPadPro13M4, padTraits(.regular)), .iPad(.large))
-        XCTAssertEqual(floating(.iPadPro13M4).form, .floatingIPad)
+        XCTAssertEqual(form(.iPadPro13M4, padTraits(.compact)), .floatingIPad)
     }
 
-    /// Without traits, as in tests that only care about the device, a context is for the device's own docked keyboard.
-    func test_aContextWithoutTraits_isForTheDevicesDockedKeyboard() {
-        XCTAssertEqual(DeviceContext(device: .iPadPro11M4, isLandscape: false).form, .iPad(.medium))
-        XCTAssertEqual(DeviceContext(device: .iPhone17, isLandscape: false).form, .iPhone)
+    func test_aContextFromTraits_hasTheirFormAndScale() {
+        let traits = UITraitCollection(traitsFrom: [padTraits(.compact), UITraitCollection(displayScale: 2)])
+        let context = DeviceContext.current(traitCollection: traits)
+        XCTAssertEqual(context.form, KeyboardForm(device: context.device, traitCollection: traits))
+        XCTAssertEqual(context.displayScale, 2)
     }
 
     func test_iPhoneAppsOnIPad_andIPhones_neverFloat() {
@@ -855,8 +856,7 @@ final class FloatingKeyboardTests: XCTestCase {
 
     func test_theFloatingKeyboard_isSizedAsInPortrait_onALandscapeScreen() {
         XCTAssertFalse(floating(.iPadPro11M4, isLandscape: true).isLandscape)
-        XCTAssertTrue(DeviceContext(device: .iPadPro11M4, isLandscape: true, traitCollection: padTraits(.regular))
-            .isLandscape)
+        XCTAssertTrue(DeviceContext(device: .iPadPro11M4, isLandscape: true, form: .iPad(.medium)).isLandscape)
     }
 
     /// Measured from the system's floating keyboard on an iPad Air 11-inch: on iOS 26 a 49 pt banner over four rows,

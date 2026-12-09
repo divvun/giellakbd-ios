@@ -1,3 +1,4 @@
+import DeviceKit
 import UIKit
 import Sentry
 
@@ -223,7 +224,8 @@ struct KeyboardHeightProvider {
             if !deviceContext.isPhone {
                 return nil
             } else if deviceContext.device.realDevice == .iPhoneDuo {
-                self = KeyboardHeightProvider.isDuoInnerDisplay(deviceContext) ? .duoInnerDisplay : .duoOuterDisplay
+                self = KeyboardHeightProvider.isDuoInnerDisplay(screenSize: deviceContext.screenSize)
+                    ? .duoInnerDisplay : .duoOuterDisplay
             } else if deviceContext.hasSystemBarBelowKeyboard {
                 self = .phone(isWide: KeyboardHeightProvider.isWidePhone(deviceContext))
             } else if deviceContext.isSmallHomeButtonPhone {
@@ -377,7 +379,7 @@ struct KeyboardHeightProvider {
         }
 
         // Check device-specific overrides
-        if let override = deviceOverride(for: deviceContext) {
+        if let override = deviceOverride(for: deviceContext.device, screenSize: deviceContext.screenSize) {
             return override
         }
 
@@ -394,25 +396,24 @@ struct KeyboardHeightProvider {
     private static let duoInnerDisplayMinShortSide: CGFloat = 600
 
     /// Whether an iPhone Duo keyboard is on the unfolded inner display.
-    private static func isDuoInnerDisplay(_ deviceContext: DeviceContext) -> Bool {
-        let shortSide = min(deviceContext.screenSize.width, deviceContext.screenSize.height)
+    private static func isDuoInnerDisplay(screenSize: CGSize) -> Bool {
+        let shortSide = min(screenSize.width, screenSize.height)
         return shortSide >= duoInnerDisplayMinShortSide
     }
 
     /// Device-specific overrides for devices that need different heights than their diagonal peers
-    private static func deviceOverride(for deviceContext: DeviceContext) -> KeyboardHeight? {
-        switch deviceContext.device {
+    /// - Parameter screenSize: Size of the screen the keyboard is on, which tells iPhone Duo's displays apart.
+    private static func deviceOverride(for device: Device, screenSize: CGSize) -> KeyboardHeight? {
+        switch device {
         case .simulator(let inner):
-            return deviceOverride(for: DeviceContext(device: inner,
-                                                     isLandscape: deviceContext.isLandscape,
-                                                     screenSize: deviceContext.screenSize))
+            return deviceOverride(for: inner, screenSize: screenSize)
         case .iPhoneXSMax, .iPhone11ProMax:
             return (portrait: 272, landscape: 196)
         case .iPhoneDuo:
             // DeviceKit describes only the 5.4" outer display, which the diagonal table already handles.
             // The unfolded inner display is much larger: match the system keyboard's key area there
             // (253 pt portrait, 219 pt landscape) plus our 48 pt banner.
-            return isDuoInnerDisplay(deviceContext) ? (portrait: 301, landscape: 267) : nil
+            return isDuoInnerDisplay(screenSize: screenSize) ? (portrait: 301, landscape: 267) : nil
         default:
             return nil
         }

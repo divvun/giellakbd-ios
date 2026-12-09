@@ -19,15 +19,14 @@ struct DeviceContext {
 
     /// - Parameters:
     ///   - isLandscape: Whether the screen is in landscape.
-    ///   - traitCollection: The traits the keyboard is shown with, which decide its form. `nil` means the device's own
-    ///     docked keyboard: the iPad layout on iPad, the iPhone's on iPhone.
-    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, traitCollection: UITraitCollection? = nil) {
-        let form = KeyboardForm(device: device, traitCollection: traitCollection)
+    ///   - form: Which of the system's keyboards this keyboard imitates. `current(in:traitCollection:)` works it out
+    ///     from the keyboard's traits.
+    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, form: KeyboardForm, displayScale: CGFloat = 0) {
         self.device = device
         self.isLandscape = isLandscape && form != .floatingIPad
         self.screenSize = screenSize
         self.form = form
-        self.displayScale = traitCollection?.displayScale ?? 0
+        self.displayScale = displayScale
     }
 
     // MARK: - Device Property Accessors
@@ -68,7 +67,8 @@ struct DeviceContext {
 
     // MARK: - Factory
 
-    /// The context for the screen `view` is currently shown on, for a keyboard shown with `traitCollection`.
+    /// The context for the screen `view` is currently shown on, for a keyboard shown with `traitCollection`. The only
+    /// place a context is made from traits.
     ///
     /// Reads the view's window scene rather than `UIScreen.main`: on devices with more than one built-in
     /// display, such as iPhone Duo, `UIScreen.main` stays on one display while the keyboard can be on another.
@@ -80,7 +80,8 @@ struct DeviceContext {
             device: currentDevice,
             isLandscape: screenSize.width > screenSize.height,
             screenSize: screenSize,
-            traitCollection: traitCollection
+            form: KeyboardForm(device: currentDevice, traitCollection: traitCollection),
+            displayScale: traitCollection.displayScale
         )
     }
 
@@ -99,25 +100,21 @@ enum KeyboardForm: Equatable {
     /// An iPad app's docked keyboard: the iPad layout.
     case iPad(IPadSize)
 
-    /// The form of the keyboard shown with `traitCollection`, or of the device's own docked keyboard when it is `nil`.
-    /// The only place that reads the trait collection's idiom and size class.
-    init(device: Device, traitCollection: UITraitCollection?) {
+    /// The form of the keyboard shown on `device` with `traitCollection`. The only place that reads the trait
+    /// collection's idiom and size class.
+    init(device: Device, traitCollection: UITraitCollection) {
         guard let size = device.iPadSize else {
             self = .iPhone
             return
         }
-        if let traitCollection {
-            guard traitCollection.userInterfaceIdiom == .pad else {
-                self = .iPhoneAppOnIPad
-                return
-            }
+        if traitCollection.userInterfaceIdiom != .pad {
+            self = .iPhoneAppOnIPad
+        } else if traitCollection.horizontalSizeClass == .compact {
             // Only the floating keyboard has a compact width: in narrow windows an iPad app's keyboard is still docked.
-            if traitCollection.horizontalSizeClass == .compact {
-                self = .floatingIPad
-                return
-            }
+            self = .floatingIPad
+        } else {
+            self = .iPad(size)
         }
-        self = .iPad(size)
     }
 
     var usesIPadLayout: Bool {
