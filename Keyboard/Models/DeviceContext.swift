@@ -86,7 +86,7 @@ struct DeviceContext {
     /// display, such as iPhone Duo, `UIScreen.main` stays on one display while the keyboard can be on another.
     /// The scene's screen bounds follow the current interface orientation.
     /// Falls back to `UIScreen.main` until the view is in a window.
-    static func current(in view: UIView? = nil, traitCollection: UITraitCollection) -> DeviceContext {
+    static func current(in view: UIView?, traitCollection: UITraitCollection) -> DeviceContext {
         let screenSize = view?.window?.windowScene?.screen.bounds.size ?? UIScreen.main.bounds.size
         return DeviceContext(device: currentDevice, isLandscape: screenSize.width > screenSize.height,
                              screenSize: screenSize, traitCollection: traitCollection, design: .current)

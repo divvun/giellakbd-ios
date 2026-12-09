@@ -398,9 +398,9 @@ final class CurrentDeviceContextTests: XCTestCase {
     private let traits = UITraitCollection(userInterfaceIdiom: UIDevice.current.userInterfaceIdiom)
 
     func test_device_isTheSameOnEveryCall() {
-        let first = DeviceContext.current(traitCollection: traits)
+        let first = DeviceContext.current(in: nil, traitCollection: traits)
         for _ in 0..<5 {
-            let context = DeviceContext.current(traitCollection: traits)
+            let context = DeviceContext.current(in: nil, traitCollection: traits)
             XCTAssertEqual(context.screenInches, first.screenInches)
             XCTAssertEqual(context.isPad, first.isPad)
             XCTAssertEqual(context.isPhone, first.isPhone)
@@ -409,7 +409,7 @@ final class CurrentDeviceContextTests: XCTestCase {
 
     func test_device_isThisDevice() {
         // The test host runs on the same hardware (or simulator) as the device it reports.
-        let context = DeviceContext.current(traitCollection: traits)
+        let context = DeviceContext.current(in: nil, traitCollection: traits)
         XCTAssertEqual(context.isPad, UIDevice.current.userInterfaceIdiom == .pad)
         XCTAssertEqual(context.isPhone, UIDevice.current.userInterfaceIdiom == .phone)
     }
@@ -430,8 +430,8 @@ final class CurrentDeviceContextTests: XCTestCase {
 
         let context = DeviceContext.current(in: view, traitCollection: traits)
         XCTAssertEqual(context.screenSize, scene.screen.bounds.size)
-        XCTAssertEqual(context.screenInches, DeviceContext.current(traitCollection: traits).screenInches)
-        XCTAssertEqual(context.isPad, DeviceContext.current(traitCollection: traits).isPad)
+        XCTAssertEqual(context.screenInches, DeviceContext.current(in: nil, traitCollection: traits).screenInches)
+        XCTAssertEqual(context.isPad, DeviceContext.current(in: nil, traitCollection: traits).isPad)
     }
 }
 
@@ -1026,7 +1026,7 @@ final class FloatingKeyboardTests: XCTestCase {
 
     func test_aContextFromTraits_hasTheirFormAndScale() {
         let traits = UITraitCollection(traitsFrom: [padTraits(.compact), UITraitCollection(displayScale: 2)])
-        let context = DeviceContext.current(traitCollection: traits)
+        let context = DeviceContext.current(in: nil, traitCollection: traits)
         XCTAssertEqual(context.form, form(context.device, traits))
         XCTAssertEqual(context.displayScale, 2)
     }

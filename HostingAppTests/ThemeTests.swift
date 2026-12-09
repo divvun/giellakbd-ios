@@ -355,6 +355,13 @@ final class ThemeTests: XCTestCase {
     }
 }
 
+extension Theme {
+    /// The theme for the running system, on the main screen, for a keyboard shown with `traits`.
+    static func current(for traits: UITraitCollection) -> Theme {
+        current(for: traits, device: .current(in: nil, traitCollection: traits))
+    }
+}
+
 extension DeviceContext {
     /// The device's own docked keyboard: the iPad layout on iPad, the iPhone's on iPhone.
     init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero) {

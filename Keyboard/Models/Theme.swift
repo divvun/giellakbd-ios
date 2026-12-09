@@ -99,11 +99,6 @@ struct Theme {
     static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
         ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device)
     }
-
-    /// The theme for the running system, on the current screen, for a keyboard shown with `traits`.
-    static func current(for traits: UITraitCollection) -> Theme {
-        current(for: traits, device: .current(traitCollection: traits))
-    }
 }
 
 /// Where special keys' symbols and text sit in a bottom corner of the key.
