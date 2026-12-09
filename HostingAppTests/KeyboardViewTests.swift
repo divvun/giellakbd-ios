@@ -11,7 +11,7 @@ final class KeyboardViewTests: XCTestCase {
         try super.setUpWithError()
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.isHidden = false
-        sut = KeyboardView(definition: try makeDefinition(), theme: Theme.current(for: traits, device: .current))
+        sut = KeyboardView(definition: try makeDefinition(), theme: Theme.current(for: traits))
         // Size the view with Auto Layout, as the keyboard does, so size changes go through `bounds`.
         sut.translatesAutoresizingMaskIntoConstraints = false
         window.addSubview(sut)
@@ -201,7 +201,7 @@ final class KeyboardViewTests: XCTestCase {
 
     func test_updateTheme_rebuildsKeysOnSamePage() {
         let before = keyViewIDs()
-        sut.updateTheme(theme: Theme.current(for: traits, device: .current))
+        sut.updateTheme(theme: Theme.current(for: traits))
         layout()
         XCTAssertEqual(sut.page, .normal)
         XCTAssertTrue(Set(before).isDisjoint(with: keyViewIDs()))
@@ -211,7 +211,7 @@ final class KeyboardViewTests: XCTestCase {
         widthConstraint.constant = 600
         layout()
         // The first row has three keys of width 1. The first key's cell also takes the side inset.
-        let sideInset = Theme.current(for: traits, device: .current).keyArea.sideInset
+        let sideInset = Theme.current(for: traits).keyArea.sideInset
         let firstKey = collectionView.cellForItem(at: IndexPath(item: 0, section: 0))
         XCTAssertEqual(firstKey?.frame.width ?? 0, (600 - 2 * sideInset) / 3 + sideInset, accuracy: 0.5)
     }
@@ -355,7 +355,7 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     func test_bottomRowKeys_endAtTheKeyAreaInset() {
-        let theme = Theme.current(for: traits, device: .current)
+        let theme = Theme.current(for: traits)
         let lastRow = collectionView.numberOfSections - 1
         let frame = keyFrame(at: IndexPath(item: 1, section: lastRow))
         XCTAssertEqual(frame.maxY, sut.bounds.maxY - theme.keyArea.bottomInset, accuracy: 0.5)
@@ -372,7 +372,7 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     func test_outerKeys_areInsetFromTheEdges_butTheirCellsReachThem() throws {
-        let theme = Theme.current(for: traits, device: .current)
+        let theme = Theme.current(for: traits)
         let row = collectionView.numberOfItems(inSection: 0)
         let first = try XCTUnwrap(collectionView.cellForItem(at: IndexPath(item: 0, section: 0)))
         let last = try XCTUnwrap(collectionView.cellForItem(at: IndexPath(item: row - 1, section: 0)))
@@ -388,8 +388,7 @@ final class KeyboardViewTests: XCTestCase {
     func test_numberRowKeys_useTheNumberRowFont_whenTheNumberRowIsShort() throws {
         // The short number row is only on 13-inch iPads.
         let theme = ThemeFactory.make(appearance: .light, design: .iOS26,
-                                      device: DeviceContext(device: .iPadPro13M4, isLandscape: false),
-                                      traits: UITraitCollection(userInterfaceIdiom: .pad))
+                                      device: DeviceContext(device: .iPadPro13M4, isLandscape: false))
         XCTAssertNotNil(theme.keyArea.shortNumberRowKeyHeight(rowCount: 3, startsWithNumberRow: true),
                         "test assumes a short number row")
         try showNumberRowLayout(theme: theme)
@@ -398,7 +397,7 @@ final class KeyboardViewTests: XCTestCase {
     }
 
     func test_numberRowKeys_useTheUsualFont_whenTheNumberRowIsFullHeight() throws {
-        let theme = Theme.current(for: traits, device: .current)
+        let theme = Theme.current(for: traits)
         XCTAssertNil(theme.keyArea.shortNumberRowKeyHeight(rowCount: 3, startsWithNumberRow: true),
                      "test assumes iPhones have no short number row")
         try showNumberRowLayout(theme: theme)
@@ -427,7 +426,7 @@ final class KeyboardViewTests: XCTestCase {
     /// A light theme for an iPhone 17 Pro in portrait.
     private func iPhoneTheme(_ design: KeyboardDesign, appearance: KeyboardAppearance = .light) -> Theme {
         ThemeFactory.make(appearance: appearance, design: design,
-                          device: DeviceContext(device: .iPhone17Pro, isLandscape: false), traits: traits)
+                          device: DeviceContext(device: .iPhone17Pro, isLandscape: false, traitCollection: traits))
     }
 
     /// Every view of type `T` inside `view`, not looking inside those it finds.
@@ -510,7 +509,7 @@ final class KeyboardViewTests: XCTestCase {
 
     /// The split keyboard's space bar is in two halves, and only the right one has the label.
     func test_rowWithTwoSpaceBars_labelsOnlyTheRightOne() throws {
-        let theme = Theme.current(for: traits, device: .current)
+        let theme = Theme.current(for: traits)
         try XCTSkipUnless(theme.spaceBarLanguageLabel != nil, "The language label is from iOS 26")
         sut.removeFromSuperview()
         sut = KeyboardView(definition: try makeDefinition(normal: [["q", "w", "e"], ["_spacebar", "_spacebar"],
@@ -577,7 +576,7 @@ final class KeyboardViewTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
     }
 
     /// A long press that has just begun at a fixed point.
@@ -606,7 +605,7 @@ final class KeyRowWidthTests: XCTestCase {
         try super.setUpWithError()
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1400, height: 1000))
         window.isHidden = false
-        sut = KeyboardView(definition: try makeDefinition(), theme: Theme.current(for: traits, device: .current))
+        sut = KeyboardView(definition: try makeDefinition(), theme: Theme.current(for: traits))
         sut.translatesAutoresizingMaskIntoConstraints = false
         window.addSubview(sut)
         sut.topAnchor.constraint(equalTo: window.topAnchor).isActive = true
@@ -701,7 +700,7 @@ final class KeyRowWidthTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
     }
 }
 
@@ -772,8 +771,7 @@ final class AutoShiftTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        let definition = try KeyboardDefinition(fromRaw: raw, traits: UITraitCollection(userInterfaceIdiom: .phone),
-                                                needsInputModeSwitchKey: false)
+        let definition = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
         var handler = DeadKeyHandler(keyboard: definition)
 
         guard case .transforming = handler.handleInput("´", page: .autoShifted) else {

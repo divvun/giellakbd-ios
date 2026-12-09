@@ -6,7 +6,7 @@ final class KeyViewTests: XCTestCase {
     private let theme = Theme.current(for: UITraitCollection(traitsFrom: [
         UITraitCollection(userInterfaceIdiom: .phone),
         UITraitCollection(userInterfaceStyle: .light)
-    ]), device: .current)
+    ]))
     private var window: UIWindow!
     private var heightConstraint: NSLayoutConstraint!
 
@@ -262,7 +262,7 @@ final class KeyLabelCornerTests: XCTestCase {
     private static let tolerance: CGFloat = 0.34
 
     private func theme(_ device: DeviceContext, design: KeyboardDesign = .iOS26) -> Theme {
-        ThemeFactory.make(appearance: .light, design: design, device: device, traits: padTraits)
+        ThemeFactory.make(appearance: .light, design: design, device: device.with(padTraits))
     }
 
     private func makeKey(_ type: KeyType, side: KeyView.Side, theme: Theme, width: CGFloat = 120) -> KeyView {

@@ -185,10 +185,6 @@ extension UIView {
         centerXAnchor.constraint(equalTo: other.centerXAnchor).isActive = true
         centerYAnchor.constraint(equalTo: other.centerYAnchor).isActive = true
     }
-
-    var shouldUseiPadLayout: Bool {
-        return DeviceContext.current.shouldUseIPadLayout(traitCollection: self.traitCollection)
-    }
 }
 
 extension UIViewController {

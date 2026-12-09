@@ -18,11 +18,9 @@ final class KeyboardDefinitionLoadingTests: XCTestCase {
     func test_chosenLayout_buildsTheSameKeyboard() throws {
         let data = makeJSON(locales: locales)
         let all = try JSONDecoder().decode([RawKeyboardDefinition].self, from: data)
-        let traits = UITraitCollection(userInterfaceIdiom: .phone)
-
         let raw = try RawKeyboardDefinition.decodeOne(from: data) { _ in 2 }
-        let built = try KeyboardDefinition(fromRaw: raw, traits: traits, needsInputModeSwitchKey: false)
-        let expected = try KeyboardDefinition(fromRaw: all[2], traits: traits, needsInputModeSwitchKey: false)
+        let built = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
+        let expected = try KeyboardDefinition(fromRaw: all[2], form: .iPhone, needsGlobeKey: false)
 
         XCTAssertEqual(built.locale, "cc")
         XCTAssertEqual(built.name, expected.name)

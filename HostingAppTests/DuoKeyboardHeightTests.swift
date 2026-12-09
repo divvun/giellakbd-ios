@@ -15,8 +15,9 @@ struct DuoKeyboardHeightTests {
     private func height(screenSize: CGSize, design: KeyboardDesign = .iOS26) -> CGFloat {
         let context = DeviceContext(device: .iPhoneDuo,
                                     isLandscape: screenSize.width > screenSize.height,
-                                    screenSize: screenSize)
-        return KeyboardHeightProvider.height(for: context, traitCollection: phoneTraits, design: design)
+                                    screenSize: screenSize,
+                                    traitCollection: phoneTraits)
+        return KeyboardHeightProvider.height(for: context, design: design)
     }
 
     @Test("Folded outer display uses the system keyboard's key sizes plus the banner")

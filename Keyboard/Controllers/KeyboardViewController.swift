@@ -37,6 +37,9 @@ open class KeyboardViewController: UIInputViewController {
     private var keyboardContainer: UIView!
     private var keyboardView: KeyboardViewProvider!
     private var bannerContainerView: UIView?
+    /// The message shown in place of the keys when the keyboard has no layout for its form, or `nil` when the keys are
+    /// shown.
+    private var notSupportedView: UIView?
     private var bannerHeightConstraint: NSLayoutConstraint?
     private var heightConstraint: NSLayoutConstraint!
     private var extraSpacingView: UIView!
@@ -46,12 +49,9 @@ open class KeyboardViewController: UIInputViewController {
     private var keyboardMode: KeyboardMode = KeyboardSettings.keyboardMode.flatMap(KeyboardMode.init) ?? .normal {
         didSet { KeyboardSettings.keyboardMode = keyboardMode.rawValue }
     }
-    /// Lets tests show the iPad's keyboard modes on an iPhone, which otherwise always shows the normal keyboard.
-    var usesIPadLayoutOverride: Bool?
-    /// The `needsInputModeSwitchKey` value the current layout was built with.
-    private var layoutIncludesInputModeSwitchKey: Bool?
-    /// The keyboard form the current layout was built for.
-    private var builtKeyboardForm: KeyboardForm?
+    /// What the current layout was built for, or `nil` before it is first built. The layout is rebuilt when either
+    /// changes.
+    private var layoutBuiltFor: (form: KeyboardForm, needsInputModeSwitchKey: Bool)?
 
     private var bannerManager: BannerManager?
 
@@ -82,14 +82,14 @@ open class KeyboardViewController: UIInputViewController {
         return Theme.current(for: self.traitCollection, device: context)
     }()
 
-    /// Device and screen geometry for the screen this keyboard is currently on, as the keyboard's sizes see it.
+    /// The device, the screen this keyboard is currently on, and the keyboard's form for the current traits.
     private var deviceContext: DeviceContext {
-        makeDeviceContext(viewIfLoaded).forKeyboard(traitCollection: traitCollection)
+        makeDeviceContext(viewIfLoaded, traitCollection)
     }
 
-    /// Works out the device and screen for the keyboard's view. Tests replace it to move the keyboard to another
-    /// screen, which a simulator can't do.
-    var makeDeviceContext: (UIView?) -> DeviceContext = DeviceContext.current(in:)
+    /// Works out the device, screen and form for the keyboard's view and traits. Tests replace it to move the keyboard
+    /// to another screen, which a simulator can't do.
+    var makeDeviceContext: (UIView?, UITraitCollection) -> DeviceContext = DeviceContext.current(in:traitCollection:)
 
     /// The screen size the current theme and height were computed for.
     private var lastScreenSize: CGSize?
@@ -98,7 +98,6 @@ open class KeyboardViewController: UIInputViewController {
     private var preferredHeight: CGFloat {
         var height = KeyboardHeightProvider.height(
             for: deviceContext,
-            traitCollection: traitCollection,
             rowCount: keyboardDefinition.currentDeviceLayout?.normal.count,
             startsWithNumberRow: keyboardDefinition.currentDeviceLayout?.normal.startsWithNumberRow,
             design: theme.design
@@ -129,11 +128,20 @@ open class KeyboardViewController: UIInputViewController {
     /// Regenerates the theme and height for the screen the keyboard is now on.
     /// Runs after rotation and whenever the screen size changes, e.g. when iPhone Duo folds or unfolds.
     private func applyScreenGeometryChange() {
-        let context = deviceContext
+        applyTheme(for: deviceContext)
+        view.layoutIfNeeded()
+    }
+
+    /// Regenerates the theme and height for `context`. If its form isn't the one the keys were built for, the keys are
+    /// rebuilt too, after the theme they are built with and before the height, which depends on the new layout's rows.
+    /// Before the keys are first built, only the theme changes: `viewDidLoad` builds them.
+    private func applyTheme(for context: DeviceContext) {
         lastScreenSize = context.screenSize
         apply(Theme.current(for: traitCollection, device: context))
+        if let built = layoutBuiltFor, built.form != context.form {
+            setupKeyboard(for: context)
+        }
         updateHeightConstraint()
-        view.layoutIfNeeded()
     }
 
     private func initHeightConstraint() {
@@ -153,7 +161,7 @@ open class KeyboardViewController: UIInputViewController {
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        setupKeyboard()
+        setupKeyboard(for: deviceContext)
     }
 
     open override func viewDidAppear(_ animated: Bool) {
@@ -162,9 +170,17 @@ open class KeyboardViewController: UIInputViewController {
         capitalizesAfterPeriod = KeyboardSettings.isAutoCapitalizeEnabled
     }
 
-    private func setupKeyboard() {
-        builtKeyboardForm = deviceContext.keyboardForm(traitCollection: traitCollection)
-        self.keyboardDefinition = loadKeyboardDefinition()
+    /// Builds the keys for `context`'s form. The theme is regenerated first if it was made for another form, so the
+    /// keys and the theme are always for the same one.
+    private func setupKeyboard(for context: DeviceContext) {
+        let form = context.form
+        if theme.form != form {
+            lastScreenSize = context.screenSize
+            apply(Theme.current(for: traitCollection, device: context))
+        }
+        let needsSwitchKey = needsInputModeSwitchKey
+        layoutBuiltFor = (form, needsSwitchKey)
+        self.keyboardDefinition = loadKeyboardDefinition(form: form, needsInputModeSwitchKey: needsSwitchKey)
 
         guard keyboardDefinition.supportsCurrentDevice else {
             setupKeyboardNotSupportedOnThisDeviceView()
@@ -175,20 +191,29 @@ open class KeyboardViewController: UIInputViewController {
         setupKeyboardView(keyboardDefinition, withBanner: showsBanner)
     }
 
-    private func loadKeyboardDefinition() -> KeyboardDefinition {
+    /// This keyboard's layouts for every form, read once from the app's `KeyboardDefinitions.json`, as the keys are
+    /// rebuilt whenever the form changes. Tests replace it to show a keyboard without some of its layouts.
+    lazy var rawKeyboardDefinition: RawKeyboardDefinition = {
         let path = Bundle.top.url(forResource: "KeyboardDefinitions", withExtension: "json")!
         do {
             let data = try String(contentsOf: path).data(using: .utf8)!
-            // The file holds every layout in the app; decode and build only this keyboard's.
-            let raw = try RawKeyboardDefinition.decodeOne(from: data) { locales in
+            // The file holds every layout in the app; decode only this keyboard's.
+            return try RawKeyboardDefinition.decodeOne(from: data) { locales in
                 print("keyboard definition locales: \(locales)")
                 return isBeingRunFromTests() ? 0 : keyboardDefinitionIndex(locales: locales)
             }
-            let needsSwitchKey = needsInputModeSwitchKey
-            layoutIncludesInputModeSwitchKey = needsSwitchKey
-            return try KeyboardDefinition(fromRaw: raw, traits: self.traitCollection, needsInputModeSwitchKey: needsSwitchKey)
         } catch {
             fatalError("Error getting keyboard definitions from json file: \(error)")
+        }
+    }()
+
+    private func loadKeyboardDefinition(form: KeyboardForm, needsInputModeSwitchKey: Bool) -> KeyboardDefinition {
+        let needsGlobeKey = SystemKeys.needsGlobeKey(systemAsks: needsInputModeSwitchKey, form: form,
+                                                     design: theme.design)
+        do {
+            return try KeyboardDefinition(fromRaw: rawKeyboardDefinition, form: form, needsGlobeKey: needsGlobeKey)
+        } catch {
+            fatalError("Error building the keyboard definition: \(error)")
         }
     }
 
@@ -224,8 +249,20 @@ open class KeyboardViewController: UIInputViewController {
         return storedIndex
     }
 
+    /// Shows the message in place of the keys and the banner, replacing any message already shown: a theme change
+    /// rebuilds it, and the form can change from one with a layout to one without while the keyboard is open.
     private func setupKeyboardNotSupportedOnThisDeviceView() {
         setupKeyboardContainer()
+        removeKeyboardView()
+        notSupportedView?.removeFromSuperview()
+        // Hidden rather than removed, so the banner and its speller are kept for when the keys come back.
+        bannerContainerView?.isHidden = true
+
+        let messageView = UIView()
+        messageView.translatesAutoresizingMaskIntoConstraints = false
+        keyboardContainer.addSubview(messageView)
+        messageView.fill(superview: keyboardContainer)
+        notSupportedView = messageView
 
         let notSupportedLabel = UILabel()
         let notSupported = String(format: NSLocalizedString("The %@ keyboard is currently not supported on this device.", comment: ""), keyboardDefinition.name)
@@ -254,21 +291,21 @@ open class KeyboardViewController: UIInputViewController {
         let githubIssueButton = actionButton("Submit GitHub Issue", #selector(githubIssueButtonTapped))
 
         let vstack = UIStackView(arrangedSubviews: [notSupportedLabel, emailButton, githubIssueButton])
-        keyboardContainer.addSubview(vstack)
+        messageView.addSubview(vstack)
         vstack.axis = .vertical
         vstack.spacing = 20
         vstack.alignment = .center
         vstack.translatesAutoresizingMaskIntoConstraints = false
-        vstack.centerXAnchor.constraint(equalTo: keyboardContainer.centerXAnchor).enable()
-        vstack.centerYAnchor.constraint(equalTo: keyboardContainer.centerYAnchor).enable()
-        vstack.widthAnchor.constraint(equalTo: keyboardContainer.widthAnchor, multiplier: 0.9).enable()
+        vstack.centerXAnchor.constraint(equalTo: messageView.centerXAnchor).enable()
+        vstack.centerYAnchor.constraint(equalTo: messageView.centerYAnchor).enable()
+        vstack.widthAnchor.constraint(equalTo: messageView.widthAnchor, multiplier: 0.9).enable()
 
         if needsInputModeSwitchKey {
             let symbolConfig = UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)
             let globeImage = UIImage(systemName: "globe", withConfiguration: symbolConfig)
 
             let globeButton = UIButton()
-            keyboardContainer.addSubview(globeButton)
+            messageView.addSubview(globeButton)
             globeButton.setImage(globeImage, for: .normal)
             globeButton.backgroundColor = .clear
             globeButton.tintColor = theme.textColor
@@ -277,22 +314,25 @@ open class KeyboardViewController: UIInputViewController {
             globeButton.translatesAutoresizingMaskIntoConstraints = false
             globeButton.widthAnchor.constraint(equalToConstant: 44).enable()
             globeButton.heightAnchor.constraint(equalToConstant: 44).enable()
-            globeButton.bottomAnchor.constraint(equalTo: keyboardContainer.bottomAnchor, constant: -10).enable()
-            globeButton.leftAnchor.constraint(equalTo: keyboardContainer.leftAnchor, constant: 10).enable()
+            globeButton.bottomAnchor.constraint(equalTo: messageView.bottomAnchor, constant: -10).enable()
+            globeButton.leftAnchor.constraint(equalTo: messageView.leftAnchor, constant: 10).enable()
             globeButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         }
     }
 
+    private func removeKeyboardView() {
+        keyboardView?.remove()
+        keyboardView = nil
+    }
+
     private func setupKeyboardView(_ keyboardDefinition: KeyboardDefinition, withBanner: Bool) {
-        if keyboardView != nil {
-            keyboardView.remove()
-            keyboardView = nil
-        }
+        removeKeyboardView()
+        notSupportedView?.removeFromSuperview()
+        notSupportedView = nil
 
         setupKeyboardContainer()
 
-        let usesIPadLayout = usesIPadLayoutOverride ?? deviceContext.shouldUseIPadLayout(traitCollection: traitCollection)
-        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: usesIPadLayout)
+        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: theme.form.usesIPadLayout)
         switch mode {
         case .split:
             setupSplitKeyboard(keyboardDefinition)
@@ -307,6 +347,7 @@ open class KeyboardViewController: UIInputViewController {
             // Removing the previous keyboard view also removed its constraint to the banner, so anchor the new one.
             let bannerContainer = bannerContainerView ?? makeBannerContainerView()
             bannerContainerView = bannerContainer
+            bannerContainer.isHidden = false
             bannerContainer.bottomAnchor.constraint(equalTo: keyboardView.topAnchor).enable()
 
             if bannerManager == nil {
@@ -441,12 +482,12 @@ open class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
 
         self.disablesDelayingGestureRecognizers = true
-        updateThemeIfAppearanceChanged()
+        updateThemeIfNeeded()
 
         // needsInputModeSwitchKey isn't guaranteed to be accurate in viewDidLoad, where the layout is first built.
         // Rebuild if it has changed so the globe key appears exactly when the system expects us to provide one.
-        if let layoutHasSwitchKey = layoutIncludesInputModeSwitchKey, layoutHasSwitchKey != needsInputModeSwitchKey {
-            setupKeyboard()
+        if let built = layoutBuiltFor, built.needsInputModeSwitchKey != needsInputModeSwitchKey {
+            setupKeyboard(for: deviceContext)
             updateHeightConstraint()
         }
     }
@@ -601,32 +642,28 @@ open class KeyboardViewController: UIInputViewController {
                                       with coordinator: UIViewControllerTransitionCoordinator) {
         super.willTransition(to: newCollection, with: coordinator)
         coordinator.animate(alongsideTransition: { _ in
-            self.updateThemeIfAppearanceChanged()
+            self.updateThemeIfNeeded()
         }, completion: nil)
     }
 
     override open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        // An iPad's keyboard changes form when it starts or stops floating, and when the idiom first arrives, as it
-        // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
-        // between forms, so both are rebuilt whatever the appearance.
-        if deviceContext.keyboardForm(traitCollection: traitCollection) != builtKeyboardForm {
-            apply(Theme.current(for: traitCollection, device: deviceContext))
-            setupKeyboard()
-            updateHeightConstraint()
-        } else {
-            updateThemeIfAppearanceChanged()
-        }
+        updateThemeIfNeeded()
     }
 
-    /// Light/dark changes arrive as trait changes, including a text field asking for a dark or light keyboard:
-    /// iOS changes our trait collection when the user moves into or out of such a field.
-    private func updateThemeIfAppearanceChanged() {
-        // Most trait changes aren't light/dark, and applying a theme rebuilds every key, so check cheaply first.
-        guard KeyboardAppearance(traitCollection) != theme.appearance else {
+    /// Regenerates the theme, and the keys with it, when the keyboard's appearance or form has changed.
+    ///
+    /// Both arrive as trait changes. Light/dark changes include a text field asking for a dark or light keyboard: iOS
+    /// changes our trait collection when the user moves into or out of such a field. An iPad's keyboard changes form
+    /// when it starts or stops floating, and when the idiom first arrives, as it may not have when the keyboard was
+    /// first built.
+    private func updateThemeIfNeeded() {
+        // Most trait changes are neither, and applying a theme rebuilds every key, so check cheaply first.
+        let context = deviceContext
+        guard KeyboardAppearance(traitCollection) != theme.appearance || context.form != theme.form else {
             return
         }
-        apply(Theme.current(for: traitCollection, device: deviceContext))
+        applyTheme(for: context)
     }
 
     private func apply(_ newTheme: Theme) {
@@ -679,7 +716,7 @@ open class KeyboardViewController: UIInputViewController {
     @objc private func emailButtonTapped() {
         let keyboardName = keyboardDefinition.name
         let keyboardLocale = keyboardDefinition.locale
-        let deviceName = DeviceVariant.from(traits: self.traitCollection).displayName()
+        let deviceName = DeviceVariant(form: deviceContext.form).displayName()
 
         // TODO: get email dynamically from kbdgen bundle
         let email = Bundle.main.object(forInfoDictionaryKey: "DivvunContactEmail") as? String ?? "feedback@divvun.no"
@@ -705,7 +742,7 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func githubIssueButtonTapped() {
-        let deviceName = DeviceVariant.from(traits: self.traitCollection).displayName()
+        let deviceName = DeviceVariant(form: deviceContext.form).displayName()
         let repo = "keyboard-\(keyboardDefinition.locale)"
         let coded = "https://github.com/giellalt/\(repo)/issues/new?labels=enhancement&title=Add Support for \(deviceName)&body=Additional notes (optional):\n\n"
 

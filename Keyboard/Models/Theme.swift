@@ -11,6 +11,10 @@ struct Theme {
     /// Whether this theme copies the light or the dark system keyboard.
     let appearance: KeyboardAppearance
 
+    /// Which of the system's keyboards this theme copies, from the device context it was made for. Views ask this
+    /// rather than the device, so the keys match the theme they are drawn with.
+    let form: KeyboardForm
+
     // Colors
     let regularKeyColor: UIColor
     let specialKeyColor: UIColor
@@ -86,12 +90,14 @@ struct Theme {
 
     // MARK: - Static Factory Methods
 
-    /// Get the current theme for the given trait collection
-    /// This is the main entry point for creating themes
-    /// - Parameter device: The context for the screen the keyboard is on. Orientation-dependent sizes
-    ///   come from it, so pass `DeviceContext.current(in:)` with the view the theme is for.
+    /// The theme for the running system. This is the main entry point for creating themes.
+    /// - Parameters:
+    ///   - traits: Decide whether the theme is light or dark.
+    ///   - device: The context for the screen the keyboard is on, made with the same traits. The keyboard's form and
+    ///     orientation-dependent sizes come from it, so pass `DeviceContext.current(in:traitCollection:)` with the
+    ///     view the theme is for.
     static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
-        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device, traits: traits)
+        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device)
     }
 }
 
@@ -246,16 +252,16 @@ struct FloatingPopupMetrics: Equatable {
 // MARK: - Theme Factory
 
 struct ThemeFactory {
-    static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext,
-                     traits: UITraitCollection) -> Theme {
-        let form = device.keyboardForm(traitCollection: traits)
+    static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext) -> Theme {
+        let form = device.form
         let metrics = makeMetrics(for: device, form: form, design: design)
-        let fonts = makeFonts(for: device, traits: traits, design: design)
+        let fonts = makeFonts(for: device, design: design)
         let colors = makeColors(appearance: appearance, design: design, form: form)
 
         return Theme(
             design: design,
             appearance: appearance,
+            form: form,
 
             // Colors
             regularKeyColor: colors.regularKey,
@@ -281,7 +287,7 @@ struct ThemeFactory {
             popupCornerRadius: 12.0,
             popupStyle: metrics.popupStyle,
             keyHorizontalMargin: metrics.keyHorizontalMargin,
-            keyArea: KeyboardHeightProvider.keyArea(for: device, traitCollection: traits, design: design),
+            keyArea: KeyboardHeightProvider.keyArea(for: device, design: design),
 
             // Fonts
             lowerKeyFont: fonts.lowerKey,
@@ -299,18 +305,15 @@ struct ThemeFactory {
             // SF Symbols
             sfSymbolConfiguration: metrics.sfSymbolConfiguration,
             specialKeyLabelCorner: metrics.specialKeyLabelCorner,
-            spaceBarLanguageLabel: spaceBarLanguageLabel(appearance: appearance, design: design, device: device,
-                                                         traits: traits),
+            spaceBarLanguageLabel: spaceBarLanguageLabel(appearance: appearance, design: design, form: form),
 
             // Banner
             bannerBackgroundColor: colors.background,
             bannerSeparatorColor: colors.bannerSeparator,
-            bannerSeparatorBottomInset: KeyboardHeightProvider.bannerSeparatorBottomInset(
-                for: device, traitCollection: traits, design: design),
+            bannerSeparatorBottomInset: KeyboardHeightProvider.bannerSeparatorBottomInset(for: device, design: design),
             bannerTextColor: colors.bannerText,
             bannerHorizontalMargin: 16.0,
-            bannerHeight: KeyboardHeightProvider.bannerHeight(for: device, traitCollection: traits,
-                                                              design: design),
+            bannerHeight: KeyboardHeightProvider.bannerHeight(for: device, design: design),
 
             // Layout
             altLabelTopAnchorConstant: metrics.altLabelTop,
@@ -334,8 +337,8 @@ struct ThemeFactory {
 
     private static func makeMetrics(for device: DeviceContext, form: KeyboardForm,
                                     design: KeyboardDesign) -> Metrics {
-        if form.usesIPadLayout {
-            return makeiPadMetrics(for: device, design: design)
+        if case .iPad(let size) = form {
+            return makeiPadMetrics(size: size, isLandscape: device.usesLandscapeSizes, design: design)
         } else {
             return makeiPhoneMetrics(for: device, form: form, design: design)
         }
@@ -348,7 +351,7 @@ struct ThemeFactory {
         let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : (form == .floatingIPad ? 8.0 : 10.0)
 
         let sfSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: device.isLandscape ? 19 : 20,
+            pointSize: device.usesLandscapeSizes ? 19 : 20,
             weight: .regular
         )
 
@@ -364,37 +367,34 @@ struct ThemeFactory {
         )
     }
 
-    private static func makeiPadMetrics(for device: DeviceContext, design: KeyboardDesign) -> Metrics {
+    /// Metrics for the iPad layout on an iPad of `size`.
+    private static func makeiPadMetrics(size: IPadSize, isLandscape: Bool, design: KeyboardDesign) -> Metrics {
+        let isLarge = size == .large
+
         let keyCornerRadius: CGFloat = {
             if design == .iOS18 {
-                if device.isLargeLandscape { return 7.0 }
-                else if device.isSmallOrMediumLandscape { return 6.0 }
-                else { return 5.0 }
+                if isLandscape { return isLarge ? 7.0 : 6.0 }
+                return 5.0
             } else {
                 // iOS 26 style - significantly larger corner radius for rounder keys
-                if device.isLargeLandscape { return 12.0 }
-                else if device.isSmallOrMediumLandscape { return 11.0 }
-                else { return 10.0 }
+                if isLandscape { return isLarge ? 12.0 : 11.0 }
+                return 10.0
             }
         }()
 
         let keyHorizontalMargin: CGFloat = {
-            if device.isLargeLandscape { return 4.0 }
-            else if device.isSmallOrMediumLandscape { return 7.0 }
-            else if device.isLargeIPad { return 3.0 } // Large iPad in portrait
-            else { return 5.0 } // Small/medium iPad in portrait
+            if isLandscape { return isLarge ? 4.0 : 7.0 }
+            return isLarge ? 3.0 : 5.0
         }()
 
         let altLabelTop: CGFloat = {
-            if device.isLargeIPad { return 3.0 } // More spacing from top edge
-            else if device.isSmallOrMediumLandscape { return 4.0 }
-            else { return 5.0 }
+            if isLarge { return 3.0 } // More spacing from top edge
+            return isLandscape ? 4.0 : 5.0
         }()
 
         let altLabelBottom: CGFloat = {
-            if device.isLargeIPad { return -3.0 } // More spacing from bottom
-            else if device.isSmallOrMediumLandscape { return -5.0 }
-            else { return -4.0 }
+            if isLarge { return -3.0 } // More spacing from bottom
+            return isLandscape ? -5.0 : -4.0
         }()
 
         return Metrics(
@@ -404,35 +404,38 @@ struct ThemeFactory {
             altLabelBottom: altLabelBottom,
             // The system keyboard's iOS 26 long press shows up to 5 keys in a row.
             popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
-            sfSymbolConfiguration: UIImage.SymbolConfiguration(pointSize: iPadSymbolPointSize(for: device, design: design),
-                                                               weight: .light),
-            specialKeyLabelCorner: iPadSpecialKeyLabelCorner(for: device, design: design),
+            sfSymbolConfiguration: UIImage.SymbolConfiguration(
+                pointSize: iPadSymbolPointSize(size: size, isLandscape: isLandscape, design: design),
+                weight: .light
+            ),
+            specialKeyLabelCorner: iPadSpecialKeyLabelCorner(size: size, design: design),
             // The iPad layout has no typing popups, only long-press ones.
-            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: isLandscape))
         )
     }
 
     /// Size of the special keys' symbols on iPad. From iOS 26, in portrait, they match the system keyboard's, measured
     /// on an iPad mini, an 11-inch and a 13-inch iPad. Landscape hasn't been measured.
-    private static func iPadSymbolPointSize(for device: DeviceContext, design: KeyboardDesign) -> CGFloat {
-        guard design == .iOS26, !device.isLandscape else {
-            return device.isLandscape ? 24 : 21
+    private static func iPadSymbolPointSize(size: IPadSize, isLandscape: Bool, design: KeyboardDesign) -> CGFloat {
+        guard design == .iOS26, !isLandscape else {
+            return isLandscape ? 24 : 21
         }
-        if device.isMiniIPad { return 24 }
-        if device.isLargeIPad { return 20.5 }
-        return 23
+        switch size {
+        case .mini: return 24
+        case .medium: return 23
+        case .large: return 20.5
+        }
     }
 
     /// From iOS 26, the system keyboard on 11- and 13-inch iPads puts special keys' symbols and text in a bottom
     /// corner. Measured in portrait; landscape hasn't been measured and uses the same insets. The iPad mini centres
     /// them, as earlier versions do. On 13-inch iPads the system keyboard draws the globe, return and dismiss symbols
     /// higher or lower than the others.
-    private static func iPadSpecialKeyLabelCorner(for device: DeviceContext,
-                                                  design: KeyboardDesign) -> SpecialKeyLabelCorner? {
-        guard design == .iOS26, !device.isMiniIPad else {
+    private static func iPadSpecialKeyLabelCorner(size: IPadSize, design: KeyboardDesign) -> SpecialKeyLabelCorner? {
+        guard design == .iOS26, size != .mini else {
             return nil
         }
-        return device.isLargeIPad
+        return size == .large
             ? SpecialKeyLabelCorner(inset: UIOffset(horizontal: 14, vertical: 10), textInset: 13, textBaseline: 13.5,
                                     symbolPadding: UIOffset(horizontal: 2.25, vertical: 1.5),
                                     symbolRaise: ["globe": 1, "return": 2, "keyboard.chevron.compact.down": -3])
@@ -444,12 +447,11 @@ struct ThemeFactory {
     /// bottom right corner, in a compressed font: 13 pt on iPhone and 15 pt on iPad, measured from its letters' size.
     /// Grey 204 on a white key in light mode; dark mode hasn't been measured.
     private static func spaceBarLanguageLabel(appearance: KeyboardAppearance, design: KeyboardDesign,
-                                              device: DeviceContext,
-                                              traits: UITraitCollection) -> SpaceBarLanguageLabel? {
+                                              form: KeyboardForm) -> SpaceBarLanguageLabel? {
         guard design == .iOS26 else {
             return nil
         }
-        let isPad = device.shouldUseIPadLayout(traitCollection: traits)
+        let isPad = form.usesIPadLayout
         let size: CGFloat = isPad ? 15 : 13
         let font: UIFont
         if #available(iOS 16.0, *) {
@@ -481,31 +483,26 @@ struct ThemeFactory {
         let banner: UIFont
     }
 
-    private static func makeFonts(for device: DeviceContext, traits: UITraitCollection,
-                                  design: KeyboardDesign) -> Fonts {
-        if device.shouldUseIPadLayout(traitCollection: traits) {
-            let altKeySize: CGFloat = device.isSmallOrMediumLandscape ? 16.0 : 13.0
-            let lowerKey: UIFont = {
-                (device.isLargeLandscape || device.isSmallOrMediumLandscape)
+    private static func makeFonts(for device: DeviceContext, design: KeyboardDesign) -> Fonts {
+        if case .iPad(let size) = device.form {
+            let isLandscape = device.usesLandscapeSizes
+            let altKeySize: CGFloat = isLandscape && size != .large ? 16.0 : 13.0
+            let lowerKey = isLandscape
                 ? UIFont.systemFont(ofSize: 29.0)
                 : UIFont.systemFont(ofSize: 24.0, weight: .light)
-            }()
-            let capitalKey: UIFont = {
-                (device.isLargeLandscape || device.isSmallOrMediumLandscape)
+            let capitalKey = isLandscape
                 ? UIFont.systemFont(ofSize: 28.0)
                 : UIFont.systemFont(ofSize: 22.0)
-            }()
 
             return Fonts(
                 lowerKey: lowerKey,
                 capitalKey: capitalKey,
                 // From iOS 26 the system keyboard's .?123 is smaller on 11-inch iPads in portrait.
-                modifierKeySize: design == .iOS26 && !device.isLandscape && !device.isMiniIPad && !device.isLargeIPad
-                    ? 15.0 : 17.0,
+                modifierKeySize: design == .iOS26 && !isLandscape && size == .medium ? 15.0 : 17.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height
-                numberRowKey: UIFont.systemFont(ofSize: device.isLandscape ? 19.0 : 14.0),
+                numberRowKey: UIFont.systemFont(ofSize: isLandscape ? 19.0 : 14.0),
                 popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
                 popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
                 longpressLowerKey: lowerKey,
@@ -518,8 +515,8 @@ struct ThemeFactory {
             // were 53 px, as they are in portrait, and an H or K 40 px, where ours at 22 pt were 46 px.
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
-                : UIFont.systemFont(ofSize: device.isLandscape ? 22.0 : 25.0)
-            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.isLandscape ? 19.0 : 22.0)
+                : UIFont.systemFont(ofSize: device.usesLandscapeSizes ? 22.0 : 25.0)
+            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.usesLandscapeSizes ? 19.0 : 22.0)
 
             // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
             // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'
