@@ -342,8 +342,8 @@ struct ThemeFactory {
 
     private static func makeMetrics(for device: DeviceContext, form: KeyboardForm,
                                     design: KeyboardDesign) -> Metrics {
-        if form.usesIPadLayout {
-            return makeiPadMetrics(for: device, design: design)
+        if case .iPad(let size) = form {
+            return makeiPadMetrics(size: size, isLandscape: device.isLandscape, design: design)
         } else {
             return makeiPhoneMetrics(for: device, form: form, design: design)
         }
@@ -372,37 +372,34 @@ struct ThemeFactory {
         )
     }
 
-    private static func makeiPadMetrics(for device: DeviceContext, design: KeyboardDesign) -> Metrics {
+    /// Metrics for the iPad layout on an iPad of `size`.
+    private static func makeiPadMetrics(size: IPadSize, isLandscape: Bool, design: KeyboardDesign) -> Metrics {
+        let isLarge = size == .large
+
         let keyCornerRadius: CGFloat = {
             if design == .iOS18 {
-                if device.isLargeLandscape { return 7.0 }
-                else if device.isSmallOrMediumLandscape { return 6.0 }
-                else { return 5.0 }
+                if isLandscape { return isLarge ? 7.0 : 6.0 }
+                return 5.0
             } else {
                 // iOS 26 style - significantly larger corner radius for rounder keys
-                if device.isLargeLandscape { return 12.0 }
-                else if device.isSmallOrMediumLandscape { return 11.0 }
-                else { return 10.0 }
+                if isLandscape { return isLarge ? 12.0 : 11.0 }
+                return 10.0
             }
         }()
 
         let keyHorizontalMargin: CGFloat = {
-            if device.isLargeLandscape { return 4.0 }
-            else if device.isSmallOrMediumLandscape { return 7.0 }
-            else if device.isLargeIPad { return 3.0 } // Large iPad in portrait
-            else { return 5.0 } // Small/medium iPad in portrait
+            if isLandscape { return isLarge ? 4.0 : 7.0 }
+            return isLarge ? 3.0 : 5.0
         }()
 
         let altLabelTop: CGFloat = {
-            if device.isLargeIPad { return 3.0 } // More spacing from top edge
-            else if device.isSmallOrMediumLandscape { return 4.0 }
-            else { return 5.0 }
+            if isLarge { return 3.0 } // More spacing from top edge
+            return isLandscape ? 4.0 : 5.0
         }()
 
         let altLabelBottom: CGFloat = {
-            if device.isLargeIPad { return -3.0 } // More spacing from bottom
-            else if device.isSmallOrMediumLandscape { return -5.0 }
-            else { return -4.0 }
+            if isLarge { return -3.0 } // More spacing from bottom
+            return isLandscape ? -5.0 : -4.0
         }()
 
         return Metrics(
@@ -412,35 +409,38 @@ struct ThemeFactory {
             altLabelBottom: altLabelBottom,
             // The system keyboard's iOS 26 long press shows up to 5 keys in a row.
             popupLongpressKeysPerRow: design == .iOS18 ? 4 : 5,
-            sfSymbolConfiguration: UIImage.SymbolConfiguration(pointSize: iPadSymbolPointSize(for: device, design: design),
-                                                               weight: .light),
-            specialKeyLabelCorner: iPadSpecialKeyLabelCorner(for: device, design: design),
+            sfSymbolConfiguration: UIImage.SymbolConfiguration(
+                pointSize: iPadSymbolPointSize(size: size, isLandscape: isLandscape, design: design),
+                weight: .light
+            ),
+            specialKeyLabelCorner: iPadSpecialKeyLabelCorner(size: size, design: design),
             // The iPad layout has no typing popups, only long-press ones.
-            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: device.isLandscape))
+            popupStyle: design == .iOS18 ? .joinedToKey : .floating(.iPad(landscape: isLandscape))
         )
     }
 
     /// Size of the special keys' symbols on iPad. From iOS 26, in portrait, they match the system keyboard's, measured
     /// on an iPad mini, an 11-inch and a 13-inch iPad. Landscape hasn't been measured.
-    private static func iPadSymbolPointSize(for device: DeviceContext, design: KeyboardDesign) -> CGFloat {
-        guard design == .iOS26, !device.isLandscape else {
-            return device.isLandscape ? 24 : 21
+    private static func iPadSymbolPointSize(size: IPadSize, isLandscape: Bool, design: KeyboardDesign) -> CGFloat {
+        guard design == .iOS26, !isLandscape else {
+            return isLandscape ? 24 : 21
         }
-        if device.isMiniIPad { return 24 }
-        if device.isLargeIPad { return 20.5 }
-        return 23
+        switch size {
+        case .mini: return 24
+        case .medium: return 23
+        case .large: return 20.5
+        }
     }
 
     /// From iOS 26, the system keyboard on 11- and 13-inch iPads puts special keys' symbols and text in a bottom
     /// corner. Measured in portrait; landscape hasn't been measured and uses the same insets. The iPad mini centres
     /// them, as earlier versions do. On 13-inch iPads the system keyboard draws the globe, return and dismiss symbols
     /// higher or lower than the others.
-    private static func iPadSpecialKeyLabelCorner(for device: DeviceContext,
-                                                  design: KeyboardDesign) -> SpecialKeyLabelCorner? {
-        guard design == .iOS26, !device.isMiniIPad else {
+    private static func iPadSpecialKeyLabelCorner(size: IPadSize, design: KeyboardDesign) -> SpecialKeyLabelCorner? {
+        guard design == .iOS26, size != .mini else {
             return nil
         }
-        return device.isLargeIPad
+        return size == .large
             ? SpecialKeyLabelCorner(inset: UIOffset(horizontal: 14, vertical: 10), textInset: 13, textBaseline: 13.5,
                                     symbolPadding: UIOffset(horizontal: 2.25, vertical: 1.5),
                                     symbolRaise: ["globe": 1, "return": 2, "keyboard.chevron.compact.down": -3])
@@ -489,29 +489,25 @@ struct ThemeFactory {
     }
 
     private static func makeFonts(for device: DeviceContext, design: KeyboardDesign) -> Fonts {
-        if device.form.usesIPadLayout {
-            let altKeySize: CGFloat = device.isSmallOrMediumLandscape ? 16.0 : 13.0
-            let lowerKey: UIFont = {
-                (device.isLargeLandscape || device.isSmallOrMediumLandscape)
+        if case .iPad(let size) = device.form {
+            let isLandscape = device.isLandscape
+            let altKeySize: CGFloat = isLandscape && size != .large ? 16.0 : 13.0
+            let lowerKey = isLandscape
                 ? UIFont.systemFont(ofSize: 29.0)
                 : UIFont.systemFont(ofSize: 24.0, weight: .light)
-            }()
-            let capitalKey: UIFont = {
-                (device.isLargeLandscape || device.isSmallOrMediumLandscape)
+            let capitalKey = isLandscape
                 ? UIFont.systemFont(ofSize: 28.0)
                 : UIFont.systemFont(ofSize: 22.0)
-            }()
 
             return Fonts(
                 lowerKey: lowerKey,
                 capitalKey: capitalKey,
                 // From iOS 26 the system keyboard's .?123 is smaller on 11-inch iPads in portrait.
-                modifierKeySize: design == .iOS26 && !device.isLandscape && !device.isMiniIPad && !device.isLargeIPad
-                    ? 15.0 : 17.0,
+                modifierKeySize: design == .iOS26 && !isLandscape && size == .medium ? 15.0 : 17.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height
-                numberRowKey: UIFont.systemFont(ofSize: device.isLandscape ? 19.0 : 14.0),
+                numberRowKey: UIFont.systemFont(ofSize: isLandscape ? 19.0 : 14.0),
                 popupLowerKey: lowerKey.withSize(lowerKey.pointSize + 16.0),
                 popupCapitalKey: capitalKey.withSize(capitalKey.pointSize + 16.0),
                 longpressLowerKey: lowerKey,

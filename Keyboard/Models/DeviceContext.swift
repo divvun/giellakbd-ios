@@ -61,22 +61,10 @@ struct DeviceContext {
 
     // MARK: - iPad Size Categories
 
-    // The hardware's size, whatever the keyboard's form: an iPhone app on a 13-inch iPad is still on a large iPad.
-    // All false on iPhone.
-
-    var isMiniIPad: Bool { device.iPadSize == .mini }
-    var isMediumIPad: Bool { device.iPadSize == .medium }
+    /// Whether the hardware is a large iPad, whatever the keyboard's form: an iPhone app on a 13-inch iPad is still on
+    /// a large iPad. False on iPhone. Only for forms that don't carry a size: the iPad layout's sizes come from
+    /// `KeyboardForm.iPad(_:)`.
     var isLargeIPad: Bool { device.iPadSize == .large }
-
-    // MARK: - Orientation-Specific iPad Categories
-
-    var isLargeLandscape: Bool {
-        isLargeIPad && isLandscape
-    }
-
-    var isSmallOrMediumLandscape: Bool {
-        (isMiniIPad || isMediumIPad) && isLandscape
-    }
 
     // MARK: - Factory
 

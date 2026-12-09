@@ -188,11 +188,16 @@ struct KeyboardHeightProvider {
         return fittedKeyArea(for: deviceContext, design: design)
     }
 
-    /// Rows in a layout for the device: 4, or 5 on large iPads, whose layouts start with a number row. The floating
-    /// keyboard has the iPhone layout on every iPad.
+    /// Rows in a layout for the keyboard's form: 4, or 5 for the large iPad layout, which starts with a number row.
     private static func normalRowCount(for deviceContext: DeviceContext) -> Int {
-        let isFloating = deviceContext.form == .floatingIPad
-        return deviceContext.isLargeIPad && !isFloating ? 5 : 4
+        switch deviceContext.form {
+        case .iPad(.large):
+            return 5
+        case .iPhoneAppOnIPad:
+            return deviceContext.isLargeIPad ? 5 : 4
+        case .iPad, .iPhone, .floatingIPad:
+            return 4
+        }
     }
 
     /// The system keyboard's key area, measured from simulator screenshots and screen recordings, or `nil` where it
@@ -336,11 +341,9 @@ struct KeyboardHeightProvider {
 
     /// Space above and below each row's keys in the fitted key area.
     private static func keyMargin(for deviceContext: DeviceContext, design: KeyboardDesign) -> CGFloat {
-        if deviceContext.form.usesIPadLayout {
-            if deviceContext.isLargeLandscape { return 4.0 }
-            if deviceContext.isSmallOrMediumLandscape { return 6.0 }
-            if deviceContext.isLargeIPad { return 3.5 }
-            return 5.0
+        if case .iPad(let size) = deviceContext.form {
+            if deviceContext.isLandscape { return size == .large ? 4.0 : 6.0 }
+            return size == .large ? 3.5 : 5.0
         }
         if deviceContext.isLandscape { return 3.5 }
         return design == .iOS18 ? 6.0 : 5.5
