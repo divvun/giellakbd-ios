@@ -225,7 +225,8 @@ final class FloatingKeyPopupTests: XCTestCase {
         let phone = UITraitCollection(userInterfaceIdiom: .phone)
         let pad = UITraitCollection(userInterfaceIdiom: .pad)
         func style(_ design: KeyboardDesign, _ device: DeviceContext, _ traits: UITraitCollection) -> PopupStyle {
-            ThemeFactory.make(appearance: .light, design: design, device: device.with(traits)).popupStyle
+            ThemeFactory.make(appearance: .light, design: design,
+                              device: device.with(traits, design: design)).popupStyle
         }
         XCTAssertEqual(style(.iOS26, iPhone, phone), .floating(phoneMetrics))
         XCTAssertEqual(style(.iOS26, iPhoneLandscape, phone), .floating(phoneMetrics))

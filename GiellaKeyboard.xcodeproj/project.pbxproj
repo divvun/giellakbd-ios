@@ -66,7 +66,6 @@
 		B2993E132EABC4FA00CA493D /* dicts.bundle in Resources */ = {isa = PBXBuildFile; fileRef = B2993E122EABC4FA00CA493D /* dicts.bundle */; };
 		B2A808EA308918EE00A0D478 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A808E9308918EE00A0D478 /* SceneDelegate.swift */; };
 		B2D88A8A2EB75A16002B04A2 /* DeviceContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D88A892EB75A16002B04A2 /* DeviceContext.swift */; };
-		B2D88A8B2EB75A5A002B04A2 /* DeviceContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D88A892EB75A16002B04A2 /* DeviceContext.swift */; };
 		C0FFEE0000000000000000A2 /* KeyboardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A1 /* KeyboardViewTests.swift */; };
 		C0FFEE0000000000000000B2 /* SpellBannerViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000B1 /* SpellBannerViewTests.swift */; };
 		C0FFEE0000000000000000C2 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000C1 /* ThemeTests.swift */; };
@@ -1079,7 +1078,6 @@
 				9930BD8F243CD2BF00C0EF7F /* FolderWatcher.swift in Sources */,
 				997550B623EAC631004ED6A5 /* UserDictionary.swift in Sources */,
 				999790B223F2F484003F7885 /* WordContextViewController.swift in Sources */,
-				B2D88A8B2EB75A5A002B04A2 /* DeviceContext.swift in Sources */,
 				99C4E5642431E89A005F8C8A /* PahkatWrapper.swift in Sources */,
 				C6629244254B302000620D6F /* FeatureFlag.swift in Sources */,
 				C655E8541EC5551100B12BE4 /* Extensions.swift in Sources */,

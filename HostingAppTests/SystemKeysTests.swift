@@ -95,4 +95,31 @@ struct SystemKeysTests {
         let row = bottomRow(device: floatingIPad, needsInputModeSwitchKey: true, design: .iOS18)
         #expect(types(row) == [.keyboard, .symbols, .spacebar(name: "space"), .returnkey(name: "return")])
     }
+
+    /// From iOS 26 iPhone apps on iPad also get the docked iPad keyboard, but the system asks for no globe key there,
+    /// as if it would draw the iPhone's bar below the keyboard, and draws none. So the iPad layout always has one.
+    @Test("From iOS 26 the iPad bottom row has a globe key even when the system asks for none")
+    func iPadLayoutFromIOS26AlwaysHasGlobe() {
+        let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
+        for systemAsks in [false, true] {
+            let row = bottomRow(device: device, needsInputModeSwitchKey: systemAsks, design: .iOS26)
+            #expect(types(row).prefix(2) == [.keyboard, .symbols], "system asks: \(systemAsks)")
+        }
+    }
+
+    /// Before iOS 26 the iPad layout follows the system, as the other keyboards do.
+    @Test("Before iOS 26 the iPad bottom row has no globe key when the system asks for none")
+    func iPadLayoutBeforeIOS26FollowsTheSystem() {
+        let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
+        let row = bottomRow(device: device, needsInputModeSwitchKey: false, design: .iOS18)
+        #expect(!types(row).contains(.keyboard))
+    }
+
+    /// Before iOS 26 the system draws the iPhone's globe and dictation bar below an iPhone app's keyboard on iPad.
+    @Test("Before iOS 26 an iPhone app on iPad has no globe key when the system asks for none")
+    func iPhoneAppOnIPadBeforeIOS26WithoutGlobe() {
+        let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPhoneAppOnIPad)
+        let row = bottomRow(device: device, needsInputModeSwitchKey: false, design: .iOS18)
+        #expect(types(row) == [.symbols, .spacebar(name: "space"), .returnkey(name: "return")])
+    }
 }

@@ -91,12 +91,13 @@ final class ThemeTests: XCTestCase {
 
     private func keyArea(_ context: DeviceContext, traits: UITraitCollection? = nil,
                          design: KeyboardDesign = .iOS26) -> KeyAreaMetrics {
-        KeyboardHeightProvider.keyArea(for: traits.map(context.with) ?? context, design: design)
+        KeyboardHeightProvider.keyArea(for: traits.map { context.with($0, design: design) } ?? context, design: design)
     }
 
     private func height(_ context: DeviceContext, traits: UITraitCollection? = nil, rowCount: Int? = nil,
                         design: KeyboardDesign = .iOS26) -> CGFloat {
-        KeyboardHeightProvider.height(for: traits.map(context.with) ?? context, rowCount: rowCount, design: design)
+        KeyboardHeightProvider.height(for: traits.map { context.with($0, design: design) } ?? context,
+                                      rowCount: rowCount, design: design)
     }
 
     private static let duoInner = CGSize(width: 669, height: 951)
@@ -155,7 +156,8 @@ final class ThemeTests: XCTestCase {
     func test_bannerHeight_putsTheTopOfTheKeyboardWhereTheSystemKeyboardsIs() {
         func banner(_ context: DeviceContext, traits: UITraitCollection? = nil,
                     design: KeyboardDesign = .iOS26) -> CGFloat {
-            KeyboardHeightProvider.bannerHeight(for: traits.map(context.with) ?? context, design: design)
+            KeyboardHeightProvider.bannerHeight(for: traits.map { context.with($0, design: design) } ?? context,
+                                                design: design)
         }
         let iPhone = DeviceContext(device: .iPhone17Pro, isLandscape: false)
         XCTAssertEqual(banner(iPhone), 39.33)
@@ -165,11 +167,12 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(banner(DeviceContext(device: .iPhoneDuo, isLandscape: false, screenSize: Self.duoInner)), 38)
         XCTAssertEqual(banner(DeviceContext(device: .iPhoneDuo, isLandscape: false, screenSize: Self.duoOuter)), 44)
 
-        // Unchanged on iPad, where the system shows its own suggestion bar above the keyboard, before iOS 26 and on
-        // devices that haven't been measured.
+        // Unchanged on iPad, where the system shows its own suggestion bar above the keyboard, also in iPhone apps
+        // from iOS 26, which have the iPad's keyboard; and before iOS 26 and on devices that haven't been measured.
         let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
         XCTAssertEqual(banner(iPad), 55)
-        XCTAssertEqual(banner(iPad, traits: phoneTraits), 48)
+        XCTAssertEqual(banner(iPad, traits: phoneTraits), 55)
+        XCTAssertEqual(banner(iPad, traits: phoneTraits, design: .iOS18), 48)
         XCTAssertEqual(banner(iPhone, design: .iOS18), 48)
         XCTAssertEqual(banner(DeviceContext(device: .iPhone8Plus, isLandscape: false)), 48)
     }
@@ -212,11 +215,10 @@ final class ThemeTests: XCTestCase {
     }
 
     func test_height_isUnchanged_onDevicesThatHaveNotBeenMeasured() {
-        let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
+        // Not iPhone apps on iPad: from iOS 26 they have the iPad's keyboard, which has been measured.
         let cases: [(String, DeviceContext, UITraitCollection?)] = [
             ("iPhone 8 Plus", DeviceContext(device: .iPhone8Plus, isLandscape: false), nil),
             ("iPhone 8 Plus, landscape", DeviceContext(device: .iPhone8Plus, isLandscape: true), nil),
-            ("iPhone app on iPad", iPad, phoneTraits),
             ("unrecognised device", DeviceContext(device: .unknown("iPhone99,1"), isLandscape: false), nil)
         ]
         for (name, context, traits) in cases {
@@ -243,7 +245,8 @@ final class ThemeTests: XCTestCase {
              .iOS26, nil)
         ]
         for (name, context, traits, design, expected) in cases {
-            XCTAssertEqual(KeyboardHeightProvider.bannerSeparatorBottomInset(for: context.with(traits), design: design),
+            XCTAssertEqual(KeyboardHeightProvider.bannerSeparatorBottomInset(for: context.with(traits, design: design),
+                                                                             design: design),
                            expected, name)
         }
     }
@@ -284,10 +287,16 @@ final class ThemeTests: XCTestCase {
             ("11-inch iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits, .iOS18,
              nil),
             ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits, .iOS26, nil),
-            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits, .iOS26, nil)
+            // From iOS 26 an iPhone app on iPad has the iPad's keyboard; before, the iPhone's.
+            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits, .iOS26,
+             SpecialKeyLabelCorner(inset: UIOffset(horizontal: 7, vertical: 5), textInset: 7, textBaseline: 8,
+                                   symbolPadding: UIOffset(horizontal: 2.5, vertical: 1.75))),
+            ("iPhone app on iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits,
+             .iOS18, nil)
         ]
         for (name, context, traits, design, expected) in cases {
-            let theme = ThemeFactory.make(appearance: .light, design: design, device: context.with(traits))
+            let theme = ThemeFactory.make(appearance: .light, design: design,
+                                          device: context.with(traits, design: design))
             XCTAssertEqual(theme.specialKeyLabelCorner, expected, name)
         }
     }
@@ -347,17 +356,22 @@ final class ThemeTests: XCTestCase {
 }
 
 extension DeviceContext {
-    /// A context for a keyboard shown on `device` with `traitCollection`, as `current(in:traitCollection:)` makes one,
-    /// or without traits for the device's own docked keyboard: the iPad layout on iPad, the iPhone's on iPhone.
-    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, traitCollection: UITraitCollection? = nil) {
-        let form = traitCollection.map { KeyboardForm(device: device, traitCollection: $0) }
-            ?? device.iPadSize.map(KeyboardForm.iPad) ?? .iPhone
-        self.init(device: device, isLandscape: isLandscape, screenSize: screenSize, form: form,
-                  displayScale: traitCollection?.displayScale ?? 0)
+    /// The device's own docked keyboard: the iPad layout on iPad, the iPhone's on iPhone.
+    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero) {
+        self.init(device: device, isLandscape: isLandscape, screenSize: screenSize,
+                  form: device.iPadSize.map(KeyboardForm.iPad) ?? .iPhone)
     }
 
-    /// The same device and screen, for a keyboard shown with `traits`, such as an iPhone app's on an iPad.
-    func with(_ traits: UITraitCollection) -> DeviceContext {
-        DeviceContext(device: device, isLandscape: isLandscape, screenSize: screenSize, traitCollection: traits)
+    /// A keyboard shown on `device` with `traitCollection`, on the running system.
+    init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, traitCollection: UITraitCollection) {
+        self.init(device: device, isLandscape: isLandscape, screenSize: screenSize, traitCollection: traitCollection,
+                  design: .current)
+    }
+
+    /// The same device and screen, for a keyboard shown with `traits`, such as an iPhone app's on an iPad, on a system
+    /// with `design`.
+    func with(_ traits: UITraitCollection, design: KeyboardDesign = .current) -> DeviceContext {
+        DeviceContext(device: device, isLandscape: isLandscape, screenSize: screenSize, traitCollection: traits,
+                      design: design)
     }
 }

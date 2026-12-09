@@ -1000,8 +1000,9 @@ final class FloatingKeyboardTests: XCTestCase {
         DeviceContext(device: device, isLandscape: isLandscape, form: .floatingIPad)
     }
 
-    private func form(_ device: Device, _ traits: UITraitCollection) -> KeyboardForm {
-        KeyboardForm(device: device, traitCollection: traits)
+    private func form(_ device: Device, _ traits: UITraitCollection,
+                      design: KeyboardDesign = .current) -> KeyboardForm {
+        DeviceContext(device: device, isLandscape: false, traitCollection: traits, design: design).form
     }
 
     func test_aCompactIPadKeyboard_floats_andUsesTheIPhoneLayout() {
@@ -1026,13 +1027,39 @@ final class FloatingKeyboardTests: XCTestCase {
     func test_aContextFromTraits_hasTheirFormAndScale() {
         let traits = UITraitCollection(traitsFrom: [padTraits(.compact), UITraitCollection(displayScale: 2)])
         let context = DeviceContext.current(traitCollection: traits)
-        XCTAssertEqual(context.form, KeyboardForm(device: context.device, traitCollection: traits))
+        XCTAssertEqual(context.form, form(context.device, traits))
         XCTAssertEqual(context.displayScale, 2)
     }
 
     func test_iPhoneAppsOnIPad_andIPhones_neverFloat() {
-        XCTAssertEqual(form(.iPadPro11M4, phoneTraits), .iPhoneAppOnIPad)
-        XCTAssertEqual(form(.iPhone17, phoneTraits), .iPhone)
+        for design in [KeyboardDesign.iOS18, .iOS26] {
+            XCTAssertNotEqual(form(.iPadPro11M4, phoneTraits, design: design), .floatingIPad, "\(design)")
+            XCTAssertEqual(form(.iPhone17, phoneTraits, design: design), .iPhone, "\(design)")
+        }
+    }
+
+    func test_beforeIOS26_anIPhoneAppOnIPad_hasTheIPhoneLayout() {
+        XCTAssertEqual(form(.iPadPro13M4, phoneTraits, design: .iOS18), .iPhoneAppOnIPad)
+        XCTAssertEqual(form(.iPadMini6, phoneTraits, design: .iOS18), .iPhoneAppOnIPad)
+    }
+
+    func test_fromIOS26_anIPhoneAppOnIPad_hasTheDockedIPadKeyboard_whateverItsWidth() {
+        // From iOS 26 its keyboard spans the screen, measured with a regular width; a narrow window may be compact.
+        for sizeClass in [UIUserInterfaceSizeClass.compact, .regular] {
+            let traits = UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceIdiom: .phone),
+                                                        UITraitCollection(horizontalSizeClass: sizeClass)])
+            XCTAssertEqual(form(.iPadPro13M4, traits, design: .iOS26), .iPad(.large), "\(sizeClass.rawValue)")
+            XCTAssertEqual(form(.iPadMini6, traits, design: .iOS26), .iPad(.mini), "\(sizeClass.rawValue)")
+        }
+    }
+
+    /// Before iOS 26 the iPhone layout in an iPhone app on a 13-inch iPad is as tall as an iPhone's keyboard, as the
+    /// system's is there: its keys are sized for 5 rows of the height table, not stretched to fill it with 4.
+    func test_beforeIOS26_anIPhoneAppOnA13InchIPad_isAsTallAsAnIPhoneKeyboard() {
+        let context = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPhoneAppOnIPad)
+        let height = KeyboardHeightProvider.height(for: context, rowCount: 4, startsWithNumberRow: false,
+                                                   design: .iOS18)
+        XCTAssertEqual(height, 272, accuracy: 0.001)
     }
 
     func test_theFloatingKeyboard_isSizedAsInPortrait_onALandscapeScreen() {
