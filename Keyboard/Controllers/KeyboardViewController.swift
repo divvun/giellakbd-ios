@@ -46,12 +46,9 @@ open class KeyboardViewController: UIInputViewController {
     private var keyboardMode: KeyboardMode = KeyboardSettings.keyboardMode.flatMap(KeyboardMode.init) ?? .normal {
         didSet { KeyboardSettings.keyboardMode = keyboardMode.rawValue }
     }
-    /// Lets tests show the iPad's keyboard modes on an iPhone, which otherwise always shows the normal keyboard.
-    var usesIPadLayoutOverride: Bool?
-    /// The `needsInputModeSwitchKey` value the current layout was built with.
-    private var layoutIncludesInputModeSwitchKey: Bool?
-    /// The keyboard form the current layout was built for.
-    private var builtKeyboardForm: KeyboardForm?
+    /// What the current layout was built for, or `nil` before it is first built. The layout is rebuilt when either
+    /// changes.
+    private var layoutBuiltFor: (form: KeyboardForm, needsInputModeSwitchKey: Bool)?
 
     private var bannerManager: BannerManager?
 
@@ -128,11 +125,15 @@ open class KeyboardViewController: UIInputViewController {
     /// Regenerates the theme and height for the screen the keyboard is now on.
     /// Runs after rotation and whenever the screen size changes, e.g. when iPhone Duo folds or unfolds.
     private func applyScreenGeometryChange() {
-        let context = deviceContext
+        applyThemeAndHeight(for: deviceContext)
+        view.layoutIfNeeded()
+    }
+
+    /// Regenerates the theme and height for `context`, and records the screen size they are for.
+    private func applyThemeAndHeight(for context: DeviceContext) {
         lastScreenSize = context.screenSize
         apply(Theme.current(for: traitCollection, device: context))
         updateHeightConstraint()
-        view.layoutIfNeeded()
     }
 
     private func initHeightConstraint() {
@@ -163,8 +164,9 @@ open class KeyboardViewController: UIInputViewController {
 
     private func setupKeyboard() {
         let form = deviceContext.form
-        builtKeyboardForm = form
-        self.keyboardDefinition = loadKeyboardDefinition(form: form)
+        let needsSwitchKey = needsInputModeSwitchKey
+        layoutBuiltFor = (form, needsSwitchKey)
+        self.keyboardDefinition = loadKeyboardDefinition(form: form, needsInputModeSwitchKey: needsSwitchKey)
 
         guard keyboardDefinition.supportsCurrentDevice else {
             setupKeyboardNotSupportedOnThisDeviceView()
@@ -175,7 +177,7 @@ open class KeyboardViewController: UIInputViewController {
         setupKeyboardView(keyboardDefinition, withBanner: showsBanner)
     }
 
-    private func loadKeyboardDefinition(form: KeyboardForm) -> KeyboardDefinition {
+    private func loadKeyboardDefinition(form: KeyboardForm, needsInputModeSwitchKey: Bool) -> KeyboardDefinition {
         let path = Bundle.top.url(forResource: "KeyboardDefinitions", withExtension: "json")!
         do {
             let data = try String(contentsOf: path).data(using: .utf8)!
@@ -184,9 +186,7 @@ open class KeyboardViewController: UIInputViewController {
                 print("keyboard definition locales: \(locales)")
                 return isBeingRunFromTests() ? 0 : keyboardDefinitionIndex(locales: locales)
             }
-            let needsSwitchKey = needsInputModeSwitchKey
-            layoutIncludesInputModeSwitchKey = needsSwitchKey
-            return try KeyboardDefinition(fromRaw: raw, form: form, needsInputModeSwitchKey: needsSwitchKey)
+            return try KeyboardDefinition(fromRaw: raw, form: form, needsInputModeSwitchKey: needsInputModeSwitchKey)
         } catch {
             fatalError("Error getting keyboard definitions from json file: \(error)")
         }
@@ -291,8 +291,7 @@ open class KeyboardViewController: UIInputViewController {
 
         setupKeyboardContainer()
 
-        let usesIPadLayout = usesIPadLayoutOverride ?? deviceContext.form.usesIPadLayout
-        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: usesIPadLayout)
+        let mode = KeyboardMode.shown(saved: keyboardMode, usesIPadLayout: deviceContext.form.usesIPadLayout)
         switch mode {
         case .split:
             setupSplitKeyboard(keyboardDefinition)
@@ -445,7 +444,7 @@ open class KeyboardViewController: UIInputViewController {
 
         // needsInputModeSwitchKey isn't guaranteed to be accurate in viewDidLoad, where the layout is first built.
         // Rebuild if it has changed so the globe key appears exactly when the system expects us to provide one.
-        if let layoutHasSwitchKey = layoutIncludesInputModeSwitchKey, layoutHasSwitchKey != needsInputModeSwitchKey {
+        if let built = layoutBuiltFor, built.needsInputModeSwitchKey != needsInputModeSwitchKey {
             setupKeyboard()
             updateHeightConstraint()
         }
@@ -611,10 +610,9 @@ open class KeyboardViewController: UIInputViewController {
         // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
         // between forms, so both are rebuilt whatever the appearance.
         let context = deviceContext
-        if context.form != builtKeyboardForm {
-            apply(Theme.current(for: traitCollection, device: context))
+        if context.form != layoutBuiltFor?.form {
+            applyThemeAndHeight(for: context)
             setupKeyboard()
-            updateHeightConstraint()
         } else {
             updateThemeIfAppearanceChanged()
         }

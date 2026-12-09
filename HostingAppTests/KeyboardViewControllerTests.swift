@@ -547,7 +547,7 @@ final class KeyboardModeSwitchingTests: XCTestCase {
         sut.didTriggerKey(KeyDefinition(type: .splitKeyboard))
         window.rootViewController = nil
         sut = KeyboardViewController()
-        sut.usesIPadLayoutOverride = false
+        sut.makeDeviceContext = { _, _ in DeviceContext(device: .iPhone17, isLandscape: false, form: .iPhone) }
         window.rootViewController = sut
         layout()
         XCTAssertEqual(keyboardViews().count, 1)
@@ -598,10 +598,12 @@ final class KeyboardModeSwitchingTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// A keyboard showing the iPad's keyboard modes, which an iPhone doesn't have.
+    /// A keyboard with the docked iPad layout, whose keyboard modes an iPhone doesn't have, on any simulator.
     private func makeKeyboardWithIPadLayout() -> KeyboardViewController {
         let keyboard = KeyboardViewController()
-        keyboard.usesIPadLayoutOverride = true
+        keyboard.makeDeviceContext = { _, _ in
+            DeviceContext(device: .iPadPro11M4, isLandscape: false, form: .iPad(.medium))
+        }
         return keyboard
     }
 
