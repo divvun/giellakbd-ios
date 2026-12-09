@@ -5,8 +5,7 @@ import UIKit
 /// imitates there. Wraps DeviceKit's Device to provide additional computed properties.
 struct DeviceContext {
     let device: Device
-    /// Whether the keyboard is sized as in landscape. The floating keyboard is the same in either orientation, so it
-    /// is never sized as in landscape, even on a landscape screen.
+    /// Whether the screen is in landscape. Sizes ask `usesLandscapeSizes` instead.
     let isLandscape: Bool
     /// Size of the screen the keyboard is on, in the current interface orientation.
     /// `.zero` when unknown, which only happens in tests.
@@ -23,11 +22,15 @@ struct DeviceContext {
     ///     from the keyboard's traits.
     init(device: Device, isLandscape: Bool, screenSize: CGSize = .zero, form: KeyboardForm, displayScale: CGFloat = 0) {
         self.device = device
-        self.isLandscape = isLandscape && form != .floatingIPad
+        self.isLandscape = isLandscape
         self.screenSize = screenSize
         self.form = form
         self.displayScale = displayScale
     }
+
+    /// Whether the keyboard takes the system keyboard's landscape sizes. The floating keyboard is the same in either
+    /// orientation, so it never does, even on a landscape screen.
+    var usesLandscapeSizes: Bool { isLandscape && form != .floatingIPad }
 
     // MARK: - Device Property Accessors
 

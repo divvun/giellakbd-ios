@@ -162,7 +162,7 @@ struct KeyboardHeightProvider {
     /// The system keyboard's sizes, measured from simulator screenshots and screen recordings, or `nil` where they
     /// haven't been measured.
     private static func measuredSizes(for deviceContext: DeviceContext, design: KeyboardDesign) -> MeasuredSizes? {
-        MeasuredKeyboard(deviceContext, design: design)?.sizes(isLandscape: deviceContext.isLandscape, design: design)
+        MeasuredKeyboard(deviceContext, design: design)?.sizes(isLandscape: deviceContext.usesLandscapeSizes, design: design)
     }
 
     /// One measured system keyboard's sizes.
@@ -333,7 +333,7 @@ struct KeyboardHeightProvider {
     /// every row. Key heights may be fractional here; the row layout rounds them to whole pixels.
     private static func fittedKeyArea(for deviceContext: DeviceContext, design: KeyboardDesign) -> KeyAreaMetrics {
         let heights = heights(for: deviceContext)
-        let tableHeight = deviceContext.isLandscape ? heights.landscape : heights.portrait
+        let tableHeight = deviceContext.usesLandscapeSizes ? heights.landscape : heights.portrait
         let height = tableHeight - tableBannerHeight(for: deviceContext)
         let margin = keyMargin(for: deviceContext, design: design)
         let rows = CGFloat(normalRowCount(for: deviceContext))
@@ -344,10 +344,10 @@ struct KeyboardHeightProvider {
     /// Space above and below each row's keys in the fitted key area.
     private static func keyMargin(for deviceContext: DeviceContext, design: KeyboardDesign) -> CGFloat {
         if case .iPad(let size) = deviceContext.form {
-            if deviceContext.isLandscape { return size == .large ? 4.0 : 6.0 }
+            if deviceContext.usesLandscapeSizes { return size == .large ? 4.0 : 6.0 }
             return size == .large ? 3.5 : 5.0
         }
-        if deviceContext.isLandscape { return 3.5 }
+        if deviceContext.usesLandscapeSizes { return 3.5 }
         return design == .iOS18 ? 6.0 : 5.5
     }
 
@@ -356,10 +356,10 @@ struct KeyboardHeightProvider {
     /// otherwise cover most of the screen.
     private static func maximumHeight(for deviceContext: DeviceContext, rowCount: Int) -> CGFloat {
         let heights = heights(for: deviceContext)
-        let tableHeight = deviceContext.isLandscape ? heights.landscape : heights.portrait
+        let tableHeight = deviceContext.usesLandscapeSizes ? heights.landscape : heights.portrait
         let normalRowCount = normalRowCount(for: deviceContext)
         var height = tableHeight / CGFloat(normalRowCount) * CGFloat(rowCount)
-        if !deviceContext.isLargeIPad, rowCount > 4, deviceContext.isLandscape {
+        if !deviceContext.isLargeIPad, rowCount > 4, deviceContext.usesLandscapeSizes {
             height -= 40
         }
         return height

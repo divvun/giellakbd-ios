@@ -343,7 +343,7 @@ struct ThemeFactory {
     private static func makeMetrics(for device: DeviceContext, form: KeyboardForm,
                                     design: KeyboardDesign) -> Metrics {
         if case .iPad(let size) = form {
-            return makeiPadMetrics(size: size, isLandscape: device.isLandscape, design: design)
+            return makeiPadMetrics(size: size, isLandscape: device.usesLandscapeSizes, design: design)
         } else {
             return makeiPhoneMetrics(for: device, form: form, design: design)
         }
@@ -356,7 +356,7 @@ struct ThemeFactory {
         let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : (form == .floatingIPad ? 8.0 : 10.0)
 
         let sfSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: device.isLandscape ? 19 : 20,
+            pointSize: device.usesLandscapeSizes ? 19 : 20,
             weight: .regular
         )
 
@@ -490,7 +490,7 @@ struct ThemeFactory {
 
     private static func makeFonts(for device: DeviceContext, design: KeyboardDesign) -> Fonts {
         if case .iPad(let size) = device.form {
-            let isLandscape = device.isLandscape
+            let isLandscape = device.usesLandscapeSizes
             let altKeySize: CGFloat = isLandscape && size != .large ? 16.0 : 13.0
             let lowerKey = isLandscape
                 ? UIFont.systemFont(ofSize: 29.0)
@@ -520,8 +520,8 @@ struct ThemeFactory {
             // were 53 px, as they are in portrait, and an H or K 40 px, where ours at 22 pt were 46 px.
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
-                : UIFont.systemFont(ofSize: device.isLandscape ? 22.0 : 25.0)
-            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.isLandscape ? 19.0 : 22.0)
+                : UIFont.systemFont(ofSize: device.usesLandscapeSizes ? 22.0 : 25.0)
+            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.usesLandscapeSizes ? 19.0 : 22.0)
 
             // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
             // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'

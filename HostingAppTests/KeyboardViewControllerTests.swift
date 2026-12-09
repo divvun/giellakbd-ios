@@ -1036,8 +1036,9 @@ final class FloatingKeyboardTests: XCTestCase {
     }
 
     func test_theFloatingKeyboard_isSizedAsInPortrait_onALandscapeScreen() {
-        XCTAssertFalse(floating(.iPadPro11M4, isLandscape: true).isLandscape)
-        XCTAssertTrue(DeviceContext(device: .iPadPro11M4, isLandscape: true, form: .iPad(.medium)).isLandscape)
+        XCTAssertFalse(floating(.iPadPro11M4, isLandscape: true).usesLandscapeSizes)
+        XCTAssertTrue(floating(.iPadPro11M4, isLandscape: true).isLandscape, "the screen is still in landscape")
+        XCTAssertTrue(DeviceContext(device: .iPadPro11M4, isLandscape: true, form: .iPad(.medium)).usesLandscapeSizes)
     }
 
     /// Measured from the system's floating keyboard on an iPad Air 11-inch: on iOS 26 a 49 pt banner over four rows,
