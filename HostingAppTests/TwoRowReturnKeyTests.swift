@@ -153,7 +153,7 @@ final class TwoRowReturnKeyTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        let definition = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
+        let definition = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
         let theme = design.map {
             ThemeFactory.make(appearance: .light, design: $0,
                               device: DeviceContext(device: .iPhone17Pro, isLandscape: false))

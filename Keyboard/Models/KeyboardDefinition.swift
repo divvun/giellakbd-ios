@@ -229,8 +229,10 @@ public struct KeyboardDefinition: Codable {
         return Set()
     }
 
-    /// - Parameter form: The keyboard's form, which picks the layout and its bottom row.
-    init(fromRaw raw: RawKeyboardDefinition, form: KeyboardForm, needsInputModeSwitchKey: Bool) throws {
+    /// - Parameters:
+    ///   - form: The keyboard's form, which picks the layout and its bottom row.
+    ///   - needsGlobeKey: Whether the bottom row includes a globe key, from `SystemKeys.needsGlobeKey`.
+    init(fromRaw raw: RawKeyboardDefinition, form: KeyboardForm, needsGlobeKey: Bool) throws {
         let deviceVariant = DeviceVariant(form: form)
 
         self.name = raw.name
@@ -294,28 +296,28 @@ public struct KeyboardDefinition: Codable {
             spaceName: spaceName,
             returnName: returnName,
             form: form,
-            needsInputModeSwitchKey: needsInputModeSwitchKey
+            needsGlobeKey: needsGlobeKey
         )
         currentDeviceLayout!.shifted.platformize(
             page: .shifted,
             spaceName: spaceName,
             returnName: returnName,
             form: form,
-            needsInputModeSwitchKey: needsInputModeSwitchKey
+            needsGlobeKey: needsGlobeKey
         )
         currentDeviceLayout!.symbols1.platformize(
             page: .symbols1,
             spaceName: spaceName,
             returnName: returnName,
             form: form,
-            needsInputModeSwitchKey: needsInputModeSwitchKey
+            needsGlobeKey: needsGlobeKey
         )
         currentDeviceLayout!.symbols2.platformize(
             page: .symbols2,
             spaceName: spaceName,
             returnName: returnName,
             form: form,
-            needsInputModeSwitchKey: needsInputModeSwitchKey
+            needsGlobeKey: needsGlobeKey
         )
     }
 

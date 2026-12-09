@@ -186,7 +186,9 @@ open class KeyboardViewController: UIInputViewController {
                 print("keyboard definition locales: \(locales)")
                 return isBeingRunFromTests() ? 0 : keyboardDefinitionIndex(locales: locales)
             }
-            return try KeyboardDefinition(fromRaw: raw, form: form, needsInputModeSwitchKey: needsInputModeSwitchKey)
+            let needsGlobeKey = SystemKeys.needsGlobeKey(systemAsks: needsInputModeSwitchKey, form: form,
+                                                         design: theme.design)
+            return try KeyboardDefinition(fromRaw: raw, form: form, needsGlobeKey: needsGlobeKey)
         } catch {
             fatalError("Error getting keyboard definitions from json file: \(error)")
         }

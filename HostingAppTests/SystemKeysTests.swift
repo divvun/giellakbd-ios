@@ -19,8 +19,8 @@ struct SystemKeysTests {
             spaceName: "space",
             returnName: "return",
             form: device.form,
-            needsInputModeSwitchKey: needsInputModeSwitchKey,
-            design: design
+            needsGlobeKey: SystemKeys.needsGlobeKey(systemAsks: needsInputModeSwitchKey, form: device.form,
+                                                    design: design)
         )
     }
 

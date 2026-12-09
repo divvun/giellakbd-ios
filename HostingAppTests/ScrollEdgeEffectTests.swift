@@ -67,7 +67,7 @@ final class ScrollEdgeEffectTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
     }
 }
 

@@ -576,7 +576,7 @@ final class KeyboardViewTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
     }
 
     /// A long press that has just begun at a fixed point.
@@ -700,7 +700,7 @@ final class KeyRowWidthTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
+        return try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
     }
 }
 
@@ -771,7 +771,7 @@ final class AutoShiftTests: XCTestCase {
         }
         """
         let raw = try JSONDecoder().decode(RawKeyboardDefinition.self, from: Data(json.utf8))
-        let definition = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsInputModeSwitchKey: false)
+        let definition = try KeyboardDefinition(fromRaw: raw, form: .iPhone, needsGlobeKey: false)
         var handler = DeadKeyHandler(keyboard: definition)
 
         guard case .transforming = handler.handleInput("´", page: .autoShifted) else {
