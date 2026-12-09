@@ -62,14 +62,12 @@ enum DeviceVariant: String, Decodable {
     case iphone = "iphone"
 
     static func from(traits: UITraitCollection) -> DeviceVariant {
-        let device = DeviceContext.current
-        if device.shouldUseIPadLayout(traitCollection: traits) {
-            if device.isLargeIPad {
-                return .ipad12in
-            } else {
-                return .ipad9in
-            }
-        } else {
+        switch DeviceContext.current.keyboardForm(traitCollection: traits) {
+        case .iPad(.large):
+            return .ipad12in
+        case .iPad:
+            return .ipad9in
+        case .iPhone, .iPhoneAppOnIPad, .floatingIPad:
             return .iphone
         }
     }

@@ -69,4 +69,30 @@ struct SystemKeysTests {
         let row = bottomRow(device: device, traits: padTraits, needsInputModeSwitchKey: true)
         #expect(types(row).prefix(2) == [.keyboard, .symbols], name)
     }
+
+    private let floatingTraits = UITraitCollection(traitsFrom: [
+        UITraitCollection(userInterfaceIdiom: .pad),
+        UITraitCollection(horizontalSizeClass: .compact)
+    ])
+
+    /// From iOS 26 iOS asks the floating keyboard for a globe key but draws its own below it, as for the system's
+    /// floating keyboard, whose bottom row is 123, the space bar and return.
+    @Test("From iOS 26 the floating iPad keyboard has the iPhone bottom row without a globe key")
+    func floatingKeyboardHasIPhoneRowWithoutGlobe() {
+        let row = SystemKeys.systemKeyRowsForCurrentDevice(
+            spaceName: "space", returnName: "return", traits: floatingTraits, needsInputModeSwitchKey: true,
+            device: DeviceContext(device: .iPadPro11M4, isLandscape: false), design: .iOS26)
+        #expect(types(row) == [.symbols, .spacebar(name: "space"), .returnkey(name: "return")])
+        #expect(row.first?.size.width == 2.5)
+    }
+
+    /// Before iOS 26 the system draws no globe below the floating keyboard. Its own has the globe furthest left, then
+    /// 123, dictation, the space bar and return.
+    @Test("Before iOS 26 the floating iPad keyboard puts the globe key furthest left")
+    func floatingKeyboardBeforeIOS26HasGlobeFirst() {
+        let row = SystemKeys.systemKeyRowsForCurrentDevice(
+            spaceName: "space", returnName: "return", traits: floatingTraits, needsInputModeSwitchKey: true,
+            device: DeviceContext(device: .iPadPro11M4, isLandscape: false), design: .iOS18)
+        #expect(types(row) == [.keyboard, .symbols, .spacebar(name: "space"), .returnkey(name: "return")])
+    }
 }

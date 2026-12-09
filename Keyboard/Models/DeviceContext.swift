@@ -76,16 +76,39 @@ struct DeviceContext {
         (isMiniIPad || isMediumIPad) && isLandscape
     }
 
-    // MARK: - Trait Collection Helpers
+    // MARK: - Keyboard Form
 
-    /// Check if trait collection represents a true iPad app (not iPhone app on iPad)
-    func shouldUseIPadLayout(traitCollection: UITraitCollection) -> Bool {
-        isPad && traitCollection.userInterfaceIdiom == .pad
+    /// Which of the system's keyboards this keyboard imitates, given the trait collection it is shown with. The only
+    /// place that reads the trait collection's idiom and size class: everything that depends on them asks this.
+    func keyboardForm(traitCollection: UITraitCollection) -> KeyboardForm {
+        guard isPad else {
+            return .iPhone
+        }
+        guard traitCollection.userInterfaceIdiom == .pad else {
+            return .iPhoneAppOnIPad
+        }
+        // Only the floating keyboard has a compact width: in narrow windows an iPad app's keyboard is still docked.
+        if traitCollection.horizontalSizeClass == .compact {
+            return .floatingIPad
+        }
+        if isLargeIPad {
+            return .iPad(.large)
+        }
+        return .iPad(isMiniIPad ? .mini : .medium)
     }
 
-    /// Check if this is an iPhone app running on iPad in compatibility mode
-    func isIPhoneAppRunningOnIPad(traitCollection: UITraitCollection) -> Bool {
-        isPad && traitCollection.userInterfaceIdiom == .phone
+    /// Whether the keyboard uses the iPad layout: an iPad app's keyboard, docked.
+    func shouldUseIPadLayout(traitCollection: UITraitCollection) -> Bool {
+        keyboardForm(traitCollection: traitCollection).usesIPadLayout
+    }
+
+    /// The context the keyboard's sizes come from. The floating keyboard is the same in either orientation, so on a
+    /// landscape screen its sizes are still those of portrait.
+    func forKeyboard(traitCollection: UITraitCollection) -> DeviceContext {
+        guard isLandscape, keyboardForm(traitCollection: traitCollection) == .floatingIPad else {
+            return self
+        }
+        return DeviceContext(device: device, isLandscape: false, screenSize: screenSize)
     }
 
     // MARK: - Factory
@@ -110,5 +133,33 @@ struct DeviceContext {
     /// Context without a view. Prefer `current(in:)` whenever orientation or screen size matter.
     static var current: DeviceContext {
         current(in: nil)
+    }
+}
+
+/// The system keyboard a keyboard imitates: its layout, and the sizes measured from it.
+enum KeyboardForm: Equatable {
+    /// An iPhone's keyboard.
+    case iPhone
+    /// The keyboard of an iPhone app running on iPad: the iPhone layout, at the iPad's sizes.
+    case iPhoneAppOnIPad
+    /// The small keyboard an iPad app's keyboard becomes when the user makes it float: the iPhone layout, the same
+    /// size on every iPad.
+    case floatingIPad
+    /// An iPad app's docked keyboard: the iPad layout.
+    case iPad(IPadSize)
+
+    enum IPadSize: Equatable {
+        /// Under 9 inches.
+        case mini
+        case medium
+        /// 12 inches and over, whose layouts start with a number row.
+        case large
+    }
+
+    var usesIPadLayout: Bool {
+        if case .iPad = self {
+            return true
+        }
+        return false
     }
 }

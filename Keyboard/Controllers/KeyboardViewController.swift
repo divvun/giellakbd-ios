@@ -50,6 +50,8 @@ open class KeyboardViewController: UIInputViewController {
     var usesIPadLayoutOverride: Bool?
     /// The `needsInputModeSwitchKey` value the current layout was built with.
     private var layoutIncludesInputModeSwitchKey: Bool?
+    /// The keyboard form the current layout was built for.
+    private var builtKeyboardForm: KeyboardForm?
 
     private var bannerManager: BannerManager?
 
@@ -80,9 +82,9 @@ open class KeyboardViewController: UIInputViewController {
         return Theme.current(for: self.traitCollection, device: context)
     }()
 
-    /// Device and screen geometry for the screen this keyboard is currently on.
+    /// Device and screen geometry for the screen this keyboard is currently on, as the keyboard's sizes see it.
     private var deviceContext: DeviceContext {
-        makeDeviceContext(viewIfLoaded)
+        makeDeviceContext(viewIfLoaded).forKeyboard(traitCollection: traitCollection)
     }
 
     /// Works out the device and screen for the keyboard's view. Tests replace it to move the keyboard to another
@@ -161,6 +163,7 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     private func setupKeyboard() {
+        builtKeyboardForm = deviceContext.keyboardForm(traitCollection: traitCollection)
         self.keyboardDefinition = loadKeyboardDefinition()
 
         guard keyboardDefinition.supportsCurrentDevice else {
@@ -604,11 +607,15 @@ open class KeyboardViewController: UIInputViewController {
 
     override open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        updateThemeIfAppearanceChanged()
-        if traitCollection.userInterfaceIdiom == .pad,
-            previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
+        // An iPad's keyboard changes form when it starts or stops floating, and when the idiom first arrives, as it
+        // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
+        // between forms, so both are rebuilt whatever the appearance.
+        if deviceContext.keyboardForm(traitCollection: traitCollection) != builtKeyboardForm {
+            apply(Theme.current(for: traitCollection, device: deviceContext))
             setupKeyboard()
             updateHeightConstraint()
+        } else {
+            updateThemeIfAppearanceChanged()
         }
     }
 
@@ -628,7 +635,7 @@ open class KeyboardViewController: UIInputViewController {
         bannerHeightConstraint?.constant = theme.bannerHeight
         bannerManager?.updateTheme(theme)
         keyboardView?.updateTheme(theme: theme)
-        if keyboardDefinition.supportsCurrentDevice == false {
+        if keyboardDefinition?.supportsCurrentDevice == false {
             // Rebuilt so its globe button picks up the new text colour
             setupKeyboardNotSupportedOnThisDeviceView()
         }

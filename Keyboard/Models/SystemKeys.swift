@@ -10,14 +10,23 @@ final class SystemKeys {
                                               returnName: String,
                                               traits: UITraitCollection,
                                               needsInputModeSwitchKey: Bool,
-                                              device: DeviceContext = .current) -> [KeyDefinition] {
+                                              device: DeviceContext = .current,
+                                              design: KeyboardDesign = .current) -> [KeyDefinition] {
         var keys = [KeyDefinition]()
 
-        let shouldUseIPadLayout = device.shouldUseIPadLayout(traitCollection: traits)
+        let form = device.keyboardForm(traitCollection: traits)
+        let shouldUseIPadLayout = form.usesIPadLayout
+        // From iOS 26 the system draws the floating keyboard's globe in a bar below it, though it still asks for one.
+        // Before, it draws none, and the system's floating keyboard has the globe first in its bottom row, as the iPad
+        // layout does.
+        let systemDrawsGlobe = form == .floatingIPad && design == .iOS26
+        let needsInputModeSwitchKey = needsInputModeSwitchKey && !systemDrawsGlobe
+        let globeComesFirst = shouldUseIPadLayout || form == .floatingIPad
 
-        // Left side of space bar. The iPad keyboard's globe key is furthest left; the iPhone's follows the symbols key.
+        // Left side of space bar. The iPad and floating keyboards' globe key is furthest left; the iPhone's follows the
+        // symbols key.
         if needsInputModeSwitchKey {
-            if shouldUseIPadLayout {
+            if globeComesFirst {
                 keys.append(KeyDefinition(type: .keyboard, size: CGSize(width: 1.25, height: 1.0)))
                 keys.append(KeyDefinition(type: .symbols, size: CGSize(width: 1.25, height: 1.0)))
             } else {
