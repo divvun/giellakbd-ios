@@ -35,18 +35,7 @@ struct DeviceContext {
     var isPad: Bool { device.isPad }
     var isPhone: Bool { device.isPhone }
 
-    var screenInches: CGFloat {
-        Self.screenInches(of: device)
-    }
-
-    fileprivate static func screenInches(of device: Device) -> CGFloat {
-        // Default to maxSupportedInches for legacy reasons
-        // TODO: this could be improved to guess screen size based on device bounds
-        let maxSupportedInches = 13.0
-        return device.diagonal > 0
-            ? device.diagonal
-            : maxSupportedInches
-    }
+    var screenInches: CGFloat { device.screenInches }
 
     /// Whether the system shows its own bar below the keyboard, holding the globe and dictation keys.
     ///
@@ -72,17 +61,12 @@ struct DeviceContext {
 
     // MARK: - iPad Size Categories
 
-    var isMiniIPad: Bool {
-        isPad && KeyboardForm.IPadSize(screenInches: screenInches) == .mini
-    }
+    // The hardware's size, whatever the keyboard's form: an iPhone app on a 13-inch iPad is still on a large iPad.
+    // All false on iPhone.
 
-    var isMediumIPad: Bool {
-        isPad && KeyboardForm.IPadSize(screenInches: screenInches) == .medium
-    }
-
-    var isLargeIPad: Bool {
-        isPad && KeyboardForm.IPadSize(screenInches: screenInches) == .large
-    }
+    var isMiniIPad: Bool { device.iPadSize == .mini }
+    var isMediumIPad: Bool { device.iPadSize == .medium }
+    var isLargeIPad: Bool { device.iPadSize == .large }
 
     // MARK: - Orientation-Specific iPad Categories
 
@@ -130,7 +114,7 @@ enum KeyboardForm: Equatable {
     /// The form of the keyboard shown with `traitCollection`, or of the device's own docked keyboard when it is `nil`.
     /// The only place that reads the trait collection's idiom and size class.
     init(device: Device, traitCollection: UITraitCollection?) {
-        guard device.isPad else {
+        guard let size = device.iPadSize else {
             self = .iPhone
             return
         }
@@ -145,25 +129,7 @@ enum KeyboardForm: Equatable {
                 return
             }
         }
-        self = .iPad(IPadSize(screenInches: DeviceContext.screenInches(of: device)))
-    }
-
-    enum IPadSize: Equatable {
-        /// Under 9 inches.
-        case mini
-        case medium
-        /// 12 inches and over, whose layouts start with a number row.
-        case large
-
-        init(screenInches: CGFloat) {
-            if screenInches >= 12 {
-                self = .large
-            } else if screenInches < 9 {
-                self = .mini
-            } else {
-                self = .medium
-            }
-        }
+        self = .iPad(size)
     }
 
     var usesIPadLayout: Bool {
@@ -171,5 +137,39 @@ enum KeyboardForm: Equatable {
             return true
         }
         return false
+    }
+}
+
+/// An iPad's size. The system keyboard's layout and sizes differ between them.
+enum IPadSize: Equatable {
+    /// Under 9 inches.
+    case mini
+    case medium
+    /// 12 inches and over, whose layouts start with a number row.
+    case large
+
+    init(screenInches: CGFloat) {
+        if screenInches >= 12 {
+            self = .large
+        } else if screenInches < 9 {
+            self = .mini
+        } else {
+            self = .medium
+        }
+    }
+}
+
+extension Device {
+    /// The screen's diagonal in inches, or 13 for devices DeviceKit doesn't know.
+    var screenInches: CGFloat {
+        // Default to maxSupportedInches for legacy reasons
+        // TODO: this could be improved to guess screen size based on device bounds
+        let maxSupportedInches = 13.0
+        return diagonal > 0 ? diagonal : maxSupportedInches
+    }
+
+    /// The iPad's size, or `nil` on iPhone.
+    var iPadSize: IPadSize? {
+        isPad ? IPadSize(screenInches: screenInches) : nil
     }
 }
