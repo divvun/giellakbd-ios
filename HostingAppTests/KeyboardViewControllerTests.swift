@@ -503,6 +503,100 @@ final class KeyboardScreenChangeTests: XCTestCase {
     }
 }
 
+/// Changing the keyboard's form while it is open, as when an iPad's keyboard starts or stops floating, rebuilds the
+/// keys and sizes the keyboard for the new layout.
+final class KeyboardFormChangeTests: XCTestCase {
+    private var window: UIWindow!
+    private var sut: KeyboardViewController!
+    private var device = KeyboardFormChangeTests.dockedLargeIPad
+
+    private static let dockedLargeIPad = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
+    private static let floating = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .floatingIPad)
+
+    override func setUp() {
+        super.setUp()
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        sut = KeyboardViewController()
+        sut.makeDeviceContext = { [unowned self] _, _ in device }
+        window.rootViewController = sut
+        window.isHidden = false
+        layout()
+    }
+
+    override func tearDown() {
+        window.isHidden = true
+        window.rootViewController = nil
+        sut = nil
+        window = nil
+        super.tearDown()
+    }
+
+    func test_startsDocked_withTheLargeIPadLayout() throws {
+        XCTAssertEqual(sut.theme.form, .iPad(.large))
+        XCTAssertEqual(sut.keyboardDefinition.currentDeviceLayout?.normal.startsWithNumberRow, true)
+        XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.dockedLargeIPad), accuracy: pixel)
+    }
+
+    func test_startingToFloat_sizesTheKeyboardForTheFloatingLayout() throws {
+        let docked = try keyboardHeight()
+        float()
+        XCTAssertEqual(sut.theme.form, .floatingIPad)
+        XCTAssertEqual(sut.keyboardDefinition.currentDeviceLayout?.normal.startsWithNumberRow, false)
+        let floating = expectedHeight(for: Self.floating)
+        XCTAssertNotEqual(floating, docked, accuracy: pixel, "the test needs the two forms to differ in height")
+        XCTAssertEqual(try keyboardHeight(), floating, accuracy: pixel)
+    }
+
+    func test_dockingAgain_sizesTheKeyboardForTheDockedLayout() throws {
+        float()
+        device = Self.dockedLargeIPad
+        sut.traitCollectionDidChange(sut.traitCollection)
+        layout()
+        XCTAssertEqual(sut.theme.form, .iPad(.large))
+        XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.dockedLargeIPad), accuracy: pixel)
+    }
+
+    // MARK: - Helpers
+
+    /// Layout puts the keyboard's edges on whole pixels, so its height may be up to a pixel off the computed one.
+    private var pixel: CGFloat { 1 / window.screen.scale }
+
+    private func float() {
+        device = Self.floating
+        sut.traitCollectionDidChange(sut.traitCollection)
+        layout()
+    }
+
+    /// The height for `context` with the layout the keyboard now shows, as the keyboard works it out.
+    private func expectedHeight(for context: DeviceContext) -> CGFloat {
+        let layout = sut.keyboardDefinition.currentDeviceLayout
+        var height = KeyboardHeightProvider.height(for: context, rowCount: layout?.normal.count,
+                                                   startsWithNumberRow: layout?.normal.startsWithNumberRow,
+                                                   design: sut.theme.design)
+        if !sut.bannerVisible {
+            height -= sut.theme.bannerHeight
+        }
+        return height
+    }
+
+    /// Height of the view holding the keys and the banner.
+    private func keyboardHeight() throws -> CGFloat {
+        func keyboardViews(in view: UIView) -> [KeyboardView] {
+            view.subviews.flatMap { ($0 as? KeyboardView).map { [$0] } ?? keyboardViews(in: $0) }
+        }
+        let keyboardView = try XCTUnwrap(keyboardViews(in: sut.view).first)
+        return try XCTUnwrap(keyboardView.superview).frame.height
+    }
+
+    private func layout() {
+        window.layoutIfNeeded()
+        sut.view.layoutIfNeeded()
+        // The height constraint is made and updated on the next turn of the run loop.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        window.layoutIfNeeded()
+    }
+}
+
 /// Switching keyboard modes (normal, split, one-handed) replaces the keyboard view. The old views must be freed and
 /// the banner kept, not duplicated, or every switch leaks a keyboard's worth of views.
 final class KeyboardModeSwitchingTests: XCTestCase {

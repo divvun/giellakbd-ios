@@ -125,14 +125,19 @@ open class KeyboardViewController: UIInputViewController {
     /// Regenerates the theme and height for the screen the keyboard is now on.
     /// Runs after rotation and whenever the screen size changes, e.g. when iPhone Duo folds or unfolds.
     private func applyScreenGeometryChange() {
-        applyThemeAndHeight(for: deviceContext)
+        let context = deviceContext
+        lastScreenSize = context.screenSize
+        apply(Theme.current(for: traitCollection, device: context))
+        updateHeightConstraint()
         view.layoutIfNeeded()
     }
 
-    /// Regenerates the theme and height for `context`, and records the screen size they are for.
-    private func applyThemeAndHeight(for context: DeviceContext) {
+    /// Rebuilds the theme, the keys and the height for a keyboard whose form has changed, in that order: the keys are
+    /// built with the theme, and the height depends on the new layout's rows.
+    private func applyFormChange(_ context: DeviceContext) {
         lastScreenSize = context.screenSize
         apply(Theme.current(for: traitCollection, device: context))
+        setupKeyboard()
         updateHeightConstraint()
     }
 
@@ -613,8 +618,7 @@ open class KeyboardViewController: UIInputViewController {
         // between forms, so both are rebuilt whatever the appearance.
         let context = deviceContext
         if context.form != layoutBuiltFor?.form {
-            applyThemeAndHeight(for: context)
-            setupKeyboard()
+            applyFormChange(context)
         } else {
             updateThemeIfAppearanceChanged()
         }
