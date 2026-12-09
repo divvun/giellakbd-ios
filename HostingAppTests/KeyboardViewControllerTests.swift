@@ -571,7 +571,77 @@ final class KeyboardFormChangeTests: XCTestCase {
         XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.floatingOnAnotherScreen), accuracy: pixel)
     }
 
+    func test_aKeyboardWithoutIPadLayouts_showsOnlyTheMessage_whenDocked() throws {
+        try showKeyboardWithoutIPadLayouts()
+        XCTAssertEqual(messageCount(), 1)
+        XCTAssertEqual(keyboardViewCount(), 0)
+        XCTAssertFalse(sut.bannerVisible)
+    }
+
+    func test_aKeyboardWithoutIPadLayouts_replacesTheMessageWithTheKeys_whenItStartsToFloat() throws {
+        try showKeyboardWithoutIPadLayouts()
+        float()
+        XCTAssertEqual(messageCount(), 0, "the message shouldn't stay over the keys")
+        XCTAssertEqual(keyboardViewCount(), 1)
+        XCTAssertTrue(sut.bannerVisible)
+        XCTAssertEqual(try keyboardHeight(), expectedHeight(for: Self.floating), accuracy: pixel)
+    }
+
+    func test_aKeyboardWithoutIPadLayouts_replacesTheKeysWithTheMessage_whenItDocksAgain() throws {
+        try showKeyboardWithoutIPadLayouts()
+        float()
+        device = Self.dockedLargeIPad
+        sut.traitCollectionDidChange(sut.traitCollection)
+        layout()
+        XCTAssertEqual(messageCount(), 1)
+        XCTAssertEqual(keyboardViewCount(), 0, "the keys shouldn't stay under the message")
+        XCTAssertFalse(sut.bannerVisible)
+    }
+
+    func test_theMessage_isReplaced_notAddedTo_whenTheAppearanceChanges() throws {
+        try showKeyboardWithoutIPadLayouts()
+        for style in [UIUserInterfaceStyle.dark, .light, .dark] {
+            sut.overrideUserInterfaceStyle = style
+            layout()
+        }
+        XCTAssertEqual(messageCount(), 1)
+    }
+
     // MARK: - Helpers
+
+    /// Replaces the keyboard with a docked one whose definition has only the iPhone layout, as some keyboards do.
+    private func showKeyboardWithoutIPadLayouts() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "KeyboardDefinitions", withExtension: "json"))
+        let all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url), options: .json5Allowed)
+                                    as? [[String: Any]])
+        var definition = try XCTUnwrap(all.first)
+        definition["ipad-9in"] = nil
+        definition["ipad-12in"] = nil
+        let data = try JSONSerialization.data(withJSONObject: [definition])
+        let raw = try XCTUnwrap(JSONDecoder().decode([RawKeyboardDefinition].self, from: data).first)
+        XCTAssertNil(raw.ipad12in)
+
+        window.rootViewController = nil
+        device = Self.dockedLargeIPad
+        sut = KeyboardViewController()
+        sut.makeDeviceContext = { [unowned self] _, _ in device }
+        sut.rawKeyboardDefinition = raw
+        window.rootViewController = sut
+        layout()
+    }
+
+    /// How many "not supported" messages are shown, counted by their email buttons.
+    private func messageCount() -> Int {
+        all(in: sut.view).filter { ($0 as? UIButton)?.title(for: .normal) == "Email Us" }.count
+    }
+
+    private func keyboardViewCount() -> Int {
+        all(in: sut.view).filter { $0 is KeyboardView }.count
+    }
+
+    private func all(in view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap { all(in: $0) }
+    }
 
     /// Layout puts the keyboard's edges on whole pixels, so its height may be up to a pixel off the computed one.
     private var pixel: CGFloat { 1 / window.screen.scale }

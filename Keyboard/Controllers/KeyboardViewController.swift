@@ -37,6 +37,9 @@ open class KeyboardViewController: UIInputViewController {
     private var keyboardContainer: UIView!
     private var keyboardView: KeyboardViewProvider!
     private var bannerContainerView: UIView?
+    /// The message shown in place of the keys when the keyboard has no layout for its form, or `nil` when the keys are
+    /// shown.
+    private var notSupportedView: UIView?
     private var bannerHeightConstraint: NSLayoutConstraint?
     private var heightConstraint: NSLayoutConstraint!
     private var extraSpacingView: UIView!
@@ -188,20 +191,29 @@ open class KeyboardViewController: UIInputViewController {
         setupKeyboardView(keyboardDefinition, withBanner: showsBanner)
     }
 
-    private func loadKeyboardDefinition(form: KeyboardForm, needsInputModeSwitchKey: Bool) -> KeyboardDefinition {
+    /// This keyboard's layouts for every form, read once from the app's `KeyboardDefinitions.json`, as the keys are
+    /// rebuilt whenever the form changes. Tests replace it to show a keyboard without some of its layouts.
+    lazy var rawKeyboardDefinition: RawKeyboardDefinition = {
         let path = Bundle.top.url(forResource: "KeyboardDefinitions", withExtension: "json")!
         do {
             let data = try String(contentsOf: path).data(using: .utf8)!
-            // The file holds every layout in the app; decode and build only this keyboard's.
-            let raw = try RawKeyboardDefinition.decodeOne(from: data) { locales in
+            // The file holds every layout in the app; decode only this keyboard's.
+            return try RawKeyboardDefinition.decodeOne(from: data) { locales in
                 print("keyboard definition locales: \(locales)")
                 return isBeingRunFromTests() ? 0 : keyboardDefinitionIndex(locales: locales)
             }
-            let needsGlobeKey = SystemKeys.needsGlobeKey(systemAsks: needsInputModeSwitchKey, form: form,
-                                                         design: theme.design)
-            return try KeyboardDefinition(fromRaw: raw, form: form, needsGlobeKey: needsGlobeKey)
         } catch {
             fatalError("Error getting keyboard definitions from json file: \(error)")
+        }
+    }()
+
+    private func loadKeyboardDefinition(form: KeyboardForm, needsInputModeSwitchKey: Bool) -> KeyboardDefinition {
+        let needsGlobeKey = SystemKeys.needsGlobeKey(systemAsks: needsInputModeSwitchKey, form: form,
+                                                     design: theme.design)
+        do {
+            return try KeyboardDefinition(fromRaw: rawKeyboardDefinition, form: form, needsGlobeKey: needsGlobeKey)
+        } catch {
+            fatalError("Error building the keyboard definition: \(error)")
         }
     }
 
@@ -237,8 +249,20 @@ open class KeyboardViewController: UIInputViewController {
         return storedIndex
     }
 
+    /// Shows the message in place of the keys and the banner, replacing any message already shown: a theme change
+    /// rebuilds it, and the form can change from one with a layout to one without while the keyboard is open.
     private func setupKeyboardNotSupportedOnThisDeviceView() {
         setupKeyboardContainer()
+        removeKeyboardView()
+        notSupportedView?.removeFromSuperview()
+        // Hidden rather than removed, so the banner and its speller are kept for when the keys come back.
+        bannerContainerView?.isHidden = true
+
+        let messageView = UIView()
+        messageView.translatesAutoresizingMaskIntoConstraints = false
+        keyboardContainer.addSubview(messageView)
+        messageView.fill(superview: keyboardContainer)
+        notSupportedView = messageView
 
         let notSupportedLabel = UILabel()
         let notSupported = String(format: NSLocalizedString("The %@ keyboard is currently not supported on this device.", comment: ""), keyboardDefinition.name)
@@ -267,21 +291,21 @@ open class KeyboardViewController: UIInputViewController {
         let githubIssueButton = actionButton("Submit GitHub Issue", #selector(githubIssueButtonTapped))
 
         let vstack = UIStackView(arrangedSubviews: [notSupportedLabel, emailButton, githubIssueButton])
-        keyboardContainer.addSubview(vstack)
+        messageView.addSubview(vstack)
         vstack.axis = .vertical
         vstack.spacing = 20
         vstack.alignment = .center
         vstack.translatesAutoresizingMaskIntoConstraints = false
-        vstack.centerXAnchor.constraint(equalTo: keyboardContainer.centerXAnchor).enable()
-        vstack.centerYAnchor.constraint(equalTo: keyboardContainer.centerYAnchor).enable()
-        vstack.widthAnchor.constraint(equalTo: keyboardContainer.widthAnchor, multiplier: 0.9).enable()
+        vstack.centerXAnchor.constraint(equalTo: messageView.centerXAnchor).enable()
+        vstack.centerYAnchor.constraint(equalTo: messageView.centerYAnchor).enable()
+        vstack.widthAnchor.constraint(equalTo: messageView.widthAnchor, multiplier: 0.9).enable()
 
         if needsInputModeSwitchKey {
             let symbolConfig = UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)
             let globeImage = UIImage(systemName: "globe", withConfiguration: symbolConfig)
 
             let globeButton = UIButton()
-            keyboardContainer.addSubview(globeButton)
+            messageView.addSubview(globeButton)
             globeButton.setImage(globeImage, for: .normal)
             globeButton.backgroundColor = .clear
             globeButton.tintColor = theme.textColor
@@ -290,17 +314,21 @@ open class KeyboardViewController: UIInputViewController {
             globeButton.translatesAutoresizingMaskIntoConstraints = false
             globeButton.widthAnchor.constraint(equalToConstant: 44).enable()
             globeButton.heightAnchor.constraint(equalToConstant: 44).enable()
-            globeButton.bottomAnchor.constraint(equalTo: keyboardContainer.bottomAnchor, constant: -10).enable()
-            globeButton.leftAnchor.constraint(equalTo: keyboardContainer.leftAnchor, constant: 10).enable()
+            globeButton.bottomAnchor.constraint(equalTo: messageView.bottomAnchor, constant: -10).enable()
+            globeButton.leftAnchor.constraint(equalTo: messageView.leftAnchor, constant: 10).enable()
             globeButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         }
     }
 
+    private func removeKeyboardView() {
+        keyboardView?.remove()
+        keyboardView = nil
+    }
+
     private func setupKeyboardView(_ keyboardDefinition: KeyboardDefinition, withBanner: Bool) {
-        if keyboardView != nil {
-            keyboardView.remove()
-            keyboardView = nil
-        }
+        removeKeyboardView()
+        notSupportedView?.removeFromSuperview()
+        notSupportedView = nil
 
         setupKeyboardContainer()
 
@@ -319,6 +347,7 @@ open class KeyboardViewController: UIInputViewController {
             // Removing the previous keyboard view also removed its constraint to the banner, so anchor the new one.
             let bannerContainer = bannerContainerView ?? makeBannerContainerView()
             bannerContainerView = bannerContainer
+            bannerContainer.isHidden = false
             bannerContainer.bottomAnchor.constraint(equalTo: keyboardView.topAnchor).enable()
 
             if bannerManager == nil {
