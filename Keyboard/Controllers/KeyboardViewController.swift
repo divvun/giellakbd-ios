@@ -50,6 +50,8 @@ open class KeyboardViewController: UIInputViewController {
     var usesIPadLayoutOverride: Bool?
     /// The `needsInputModeSwitchKey` value the current layout was built with.
     private var layoutIncludesInputModeSwitchKey: Bool?
+    /// The keyboard form the current layout was built for.
+    private var builtKeyboardForm: KeyboardForm?
 
     private var bannerManager: BannerManager?
 
@@ -161,6 +163,7 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     private func setupKeyboard() {
+        builtKeyboardForm = deviceContext.keyboardForm(traitCollection: traitCollection)
         self.keyboardDefinition = loadKeyboardDefinition()
 
         guard keyboardDefinition.supportsCurrentDevice else {
@@ -604,26 +607,16 @@ open class KeyboardViewController: UIInputViewController {
 
     override open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if layoutChanged(since: previousTraitCollection) {
-            // The theme's sizes and fonts, and the keys themselves, differ between the two layouts, so both are rebuilt
-            // whatever the appearance.
+        // An iPad's keyboard changes form when it starts or stops floating, and when the idiom first arrives, as it
+        // may not have when the keyboard was first built. The theme's sizes and fonts, and the keys themselves, differ
+        // between forms, so both are rebuilt whatever the appearance.
+        if deviceContext.keyboardForm(traitCollection: traitCollection) != builtKeyboardForm {
             apply(Theme.current(for: traitCollection, device: deviceContext))
             setupKeyboard()
             updateHeightConstraint()
         } else {
             updateThemeIfAppearanceChanged()
         }
-    }
-
-    /// Whether the keyboard has switched between the iPad and iPhone layouts: an iPad's keyboard does when it starts
-    /// or stops floating, and when the idiom first arrives, as it may not have when the keyboard was first built.
-    private func layoutChanged(since previousTraitCollection: UITraitCollection?) -> Bool {
-        let device = deviceContext
-        guard let previousTraitCollection else {
-            return traitCollection.userInterfaceIdiom == .pad
-        }
-        return device.shouldUseIPadLayout(traitCollection: previousTraitCollection)
-            != device.shouldUseIPadLayout(traitCollection: traitCollection)
     }
 
     /// Light/dark changes arrive as trait changes, including a text field asking for a dark or light keyboard:

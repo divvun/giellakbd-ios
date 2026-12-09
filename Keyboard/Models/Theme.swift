@@ -248,9 +248,10 @@ struct FloatingPopupMetrics: Equatable {
 struct ThemeFactory {
     static func make(appearance: KeyboardAppearance, design: KeyboardDesign, device: DeviceContext,
                      traits: UITraitCollection) -> Theme {
-        let metrics = makeMetrics(for: device, traits: traits, design: design)
+        let form = device.keyboardForm(traitCollection: traits)
+        let metrics = makeMetrics(for: device, form: form, design: design)
         let fonts = makeFonts(for: device, traits: traits, design: design)
-        let colors = makeColors(appearance: appearance, design: design, device: device)
+        let colors = makeColors(appearance: appearance, design: design, form: form)
 
         return Theme(
             design: design,
@@ -331,21 +332,20 @@ struct ThemeFactory {
         let popupStyle: PopupStyle
     }
 
-    private static func makeMetrics(for device: DeviceContext, traits: UITraitCollection,
+    private static func makeMetrics(for device: DeviceContext, form: KeyboardForm,
                                     design: KeyboardDesign) -> Metrics {
-        if device.shouldUseIPadLayout(traitCollection: traits) {
+        if form.usesIPadLayout {
             return makeiPadMetrics(for: device, design: design)
         } else {
-            return makeiPhoneMetrics(for: device, design: design,
-                                     isFloating: device.isFloatingKeyboard(traitCollection: traits))
+            return makeiPhoneMetrics(for: device, form: form, design: design)
         }
     }
 
-    private static func makeiPhoneMetrics(for device: DeviceContext, design: KeyboardDesign,
-                                          isFloating: Bool = false) -> Metrics {
+    private static func makeiPhoneMetrics(for device: DeviceContext, form: KeyboardForm,
+                                          design: KeyboardDesign) -> Metrics {
         // iOS 26 has significantly larger corner radius for rounder keys. The floating iPad keyboard's narrower keys
         // are less round, about 8 pt, measured on an iPad Air 11-inch (M4).
-        let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : (isFloating ? 8.0 : 10.0)
+        let keyCornerRadius: CGFloat = design == .iOS18 ? 5.0 : (form == .floatingIPad ? 8.0 : 10.0)
 
         let sfSymbolConfiguration = UIImage.SymbolConfiguration(
             pointSize: device.isLandscape ? 19 : 20,
@@ -576,14 +576,14 @@ struct ThemeFactory {
     private static let blueLegacy = UIColor(r: 31, g: 126, b: 249)
 
     private static func makeColors(appearance: KeyboardAppearance, design: KeyboardDesign,
-                                   device: DeviceContext) -> Colors {
+                                   form: KeyboardForm) -> Colors {
         switch appearance {
-        case .light: return makeLightColors(design: design, device: device)
-        case .dark: return makeDarkColors(design: design, device: device)
+        case .light: return makeLightColors(design: design, form: form)
+        case .dark: return makeDarkColors(design: design, form: form)
         }
     }
 
-    private static func makeDarkColors(design: KeyboardDesign, device: DeviceContext) -> Colors {
+    private static func makeDarkColors(design: KeyboardDesign, form: KeyboardForm) -> Colors {
         let keyShadow = design == .iOS18
             ? UIColor(r: 103, g: 106, b: 110, a: 0.5)
             : .clear
@@ -614,10 +614,11 @@ struct ThemeFactory {
             : UIColor(r: 188, g: 188, b: 188, a: 0.5)
 
         // iOS 26: a faint, slightly blue lightening of the popup, (106, 106, 109) over the system keyboard's 97 panel
-        // on a white page, with white text. The iPad's is about twice as light, 24 over its panel on a black page.
+        // on a white page, with white text. The iPad layout's is about twice as light, 24 over its panel on a black
+        // page. The floating keyboard's is the iPhone's: about 12 over its popup, on a 13-inch iPad.
         let longPressActive = design == .iOS18
             ? blueLegacy
-            : UIColor(r: 188, g: 188, b: 220, a: device.isPad ? 0.2 : 0.1)
+            : UIColor(r: 188, g: 188, b: 220, a: form.usesIPadLayout ? 0.2 : 0.1)
 
         return Colors(
             regularKey: regularKey,
@@ -636,13 +637,13 @@ struct ThemeFactory {
             activeText: .white,
             longPressActive: longPressActive,
             longPressActiveText: .white,
-            altKeyText: device.isLargeIPad ? UIColor.white : UIColor.lightGray,
+            altKeyText: form == .iPad(.large) ? UIColor.white : UIColor.lightGray,
             bannerSeparator: UIColor(r: 56, g: 56, b: 57),
             bannerText: UIColor(r: 233, g: 233, b: 233)
         )
     }
 
-    private static func makeLightColors(design: KeyboardDesign, device: DeviceContext) -> Colors {
+    private static func makeLightColors(design: KeyboardDesign, form: KeyboardForm) -> Colors {
         let keyShadow = design == .iOS18
             ? UIColor(r: 136, g: 138, b: 141)
             : .clear
@@ -700,7 +701,7 @@ struct ThemeFactory {
             activeText: .white,
             longPressActive: longPressActive,
             longPressActiveText: design == .iOS18 ? .white : .black,
-            altKeyText: device.isLargeIPad ? UIColor.black : UIColor(white: 0.0, alpha: 0.3),
+            altKeyText: form == .iPad(.large) ? UIColor.black : UIColor(white: 0.0, alpha: 0.3),
             // The system keyboard's separators: black at 6.6%, (211, 212, 217) over the keyboard's background
             bannerSeparator: design == .iOS18 ? UIColor(r: 188, g: 191, b: 195) : UIColor(white: 0, alpha: 0.066),
             bannerText: UIColor(r: 21, g: 21, b: 21)
