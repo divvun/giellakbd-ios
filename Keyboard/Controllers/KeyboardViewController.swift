@@ -79,8 +79,19 @@ open class KeyboardViewController: UIInputViewController {
         // the screen the keyboard ends up on. Recording it lets viewDidLayoutSubviews correct the theme.
         let context = self.deviceContext
         self.lastScreenSize = context.screenSize
-        return Theme.current(for: self.traitCollection, device: context)
+        return Theme.current(for: self.traitCollection, requested: self.requestedAppearance(), device: context)
     }()
+
+    /// The keyboard appearance the text field asks for, `.default` if it doesn't say. Tests replace it, as their
+    /// keyboard has no text field.
+    lazy var requestedAppearance: () -> UIKeyboardAppearance = { [unowned self] in
+        self.textDocumentProxy.keyboardAppearance ?? .default
+    }
+
+    /// Whether the keyboard should be light or dark now.
+    private var appearance: KeyboardAppearance {
+        KeyboardAppearance(traitCollection, requested: requestedAppearance())
+    }
 
     /// The device, the screen this keyboard is currently on, and the keyboard's form for the current traits.
     private var deviceContext: DeviceContext {
@@ -137,7 +148,7 @@ open class KeyboardViewController: UIInputViewController {
     /// Before the keys are first built, only the theme changes: `viewDidLoad` builds them.
     private func applyTheme(for context: DeviceContext) {
         lastScreenSize = context.screenSize
-        apply(Theme.current(for: traitCollection, device: context))
+        apply(Theme.current(for: traitCollection, requested: requestedAppearance(), device: context))
         if let built = layoutBuiltFor, built.form != context.form {
             setupKeyboard(for: context)
         }
@@ -176,7 +187,7 @@ open class KeyboardViewController: UIInputViewController {
         let form = context.form
         if theme.form != form {
             lastScreenSize = context.screenSize
-            apply(Theme.current(for: traitCollection, device: context))
+            apply(Theme.current(for: traitCollection, requested: requestedAppearance(), device: context))
         }
         let needsSwitchKey = needsInputModeSwitchKey
         layoutBuiltFor = (form, needsSwitchKey)
@@ -667,7 +678,7 @@ open class KeyboardViewController: UIInputViewController {
     private func updateThemeIfNeeded() {
         // Most trait changes are neither, and applying a theme rebuilds every key, so check cheaply first.
         let context = deviceContext
-        guard KeyboardAppearance(traitCollection) != theme.appearance || context.form != theme.form else {
+        guard appearance != theme.appearance || context.form != theme.form else {
             return
         }
         applyTheme(for: context)

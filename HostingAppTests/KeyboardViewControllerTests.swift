@@ -928,6 +928,18 @@ final class KeyboardAppearanceTests: XCTestCase {
         XCTAssertEqual(keyViewIDs(), keys)
     }
 
+    func test_aFieldAskingForDark_keepsTheDarkThemeAndKeys_whenTheTraitsTurnLight() {
+        // As they do for the whole of a rotation, before turning dark again.
+        sut.requestedAppearance = { .dark }
+        setStyle(.dark)
+        let keys = keyViewIDs()
+        setStyle(.light)
+        XCTAssertEqual(sut.theme.appearance, .dark)
+        XCTAssertEqual(keyViewIDs(), keys, "keys shouldn't be rebuilt")
+        setStyle(.dark)
+        XCTAssertEqual(keyViewIDs(), keys, "keys shouldn't be rebuilt")
+    }
+
     // MARK: - Helpers
 
     private func setStyle(_ style: UIUserInterfaceStyle) {

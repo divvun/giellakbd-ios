@@ -92,12 +92,15 @@ struct Theme {
 
     /// The theme for the running system. This is the main entry point for creating themes.
     /// - Parameters:
-    ///   - traits: Decide whether the theme is light or dark.
+    ///   - traits: Decide whether the theme is light or dark, unless the text field asks for one.
+    ///   - requested: The keyboard appearance the text field asks for.
     ///   - device: The context for the screen the keyboard is on, made with the same traits. The keyboard's form and
     ///     orientation-dependent sizes come from it, so pass `DeviceContext.current(in:traitCollection:)` with the
     ///     view the theme is for.
-    static func current(for traits: UITraitCollection, device: DeviceContext) -> Theme {
-        ThemeFactory.make(appearance: KeyboardAppearance(traits), design: .current, device: device)
+    static func current(for traits: UITraitCollection, requested: UIKeyboardAppearance = .default,
+                        device: DeviceContext) -> Theme {
+        ThemeFactory.make(appearance: KeyboardAppearance(traits, requested: requested), design: .current,
+                          device: device)
     }
 }
 
@@ -139,10 +142,22 @@ enum KeyboardAppearance {
     case light
     case dark
 
-    /// The appearance for these traits. Only the interface style decides it, so callers can check for a light/dark
-    /// switch cheaply, without building a theme. An unspecified style is light.
-    init(_ traits: UITraitCollection) {
-        self = traits.userInterfaceStyle == .dark ? .dark : .light
+    /// The appearance a text field asking for `requested` gets with these traits: the one it asks for, or the
+    /// traits' interface style when it asks for the default. Callers can check for a light/dark switch cheaply,
+    /// without building a theme. An unspecified style is light.
+    ///
+    /// The request comes first because the traits only follow it some of the time. iOS gives a keyboard in a field
+    /// asking for a dark keyboard the dark style, but while the screen rotates it gives the system's style instead,
+    /// from the start of the rotation to its end, and only then the dark style again. Measured on iOS 27.2.
+    init(_ traits: UITraitCollection, requested: UIKeyboardAppearance = .default) {
+        switch requested {
+        case .dark:
+            self = .dark
+        case .light:
+            self = .light
+        default:
+            self = traits.userInterfaceStyle == .dark ? .dark : .light
+        }
     }
 }
 

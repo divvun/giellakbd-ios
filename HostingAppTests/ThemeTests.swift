@@ -28,6 +28,16 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(KeyboardAppearance(UITraitCollection(userInterfaceStyle: .unspecified)), .light)
     }
 
+    func test_appearance_isTheOneTheTextFieldAsksFor_whateverTheStyle() {
+        for style in styles {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            XCTAssertEqual(KeyboardAppearance(traits, requested: .dark), .dark, "style \(style.rawValue)")
+            XCTAssertEqual(KeyboardAppearance(traits, requested: .light), .light, "style \(style.rawValue)")
+            XCTAssertEqual(KeyboardAppearance(traits, requested: .default), KeyboardAppearance(traits),
+                           "style \(style.rawValue)")
+        }
+    }
+
     func test_lightKeys_letTheBackdropThrough_onIOS26() {
         // As the system keyboard's do, greying over a dark page; the shift key when on looks like the others.
         for (device, idiom) in [(DeviceContext(device: .iPhone17Pro, isLandscape: false), UIUserInterfaceIdiom.phone),
