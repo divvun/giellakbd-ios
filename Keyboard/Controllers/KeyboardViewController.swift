@@ -478,6 +478,13 @@ open class KeyboardViewController: UIInputViewController {
         super.viewDidLayoutSubviews()
     }
 
+    deinit {
+        // UIKit can keep a keyboard's root view after the keyboard is freed, as on iPad when the user moves between
+        // an iPad app and an iPhone app: each move makes a new keyboard, and the old one's root view stays. Take our
+        // views out of it, or every move keeps a whole keyboard's keys and banner alive.
+        keyboardContainer?.removeFromSuperview()
+    }
+
     open override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
 

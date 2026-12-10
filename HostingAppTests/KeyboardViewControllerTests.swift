@@ -825,6 +825,44 @@ private final class Weak {
     init(_ view: UIView) { self.view = view }
 }
 
+/// On iPad, moving between an iPad app and an iPhone app makes a new keyboard each time, and UIKit keeps the old
+/// keyboard's root view after the keyboard is freed. The keys and banner must not stay in it.
+final class KeyboardRootViewKeptByUIKitTests: XCTestCase {
+    func test_freeingTheKeyboard_freesItsViews_whenSomethingKeepsItsRootView() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.isHidden = false
+        var keptRootView: UIView?
+        var keyboardViews: [Weak] = []
+        weak var keyboard: KeyboardViewController?
+
+        autoreleasepool {
+            let sut = KeyboardViewController()
+            sut.makeDeviceContext = { _, _ in
+                DeviceContext(device: .iPadPro11M4, isLandscape: false, form: .iPad(.medium))
+            }
+            window.rootViewController = sut
+            window.layoutIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+
+            keptRootView = sut.view
+            keyboardViews = all(in: sut.view).filter { $0 is KeyboardView || $0 is SpellBannerView }.map(Weak.init)
+            keyboard = sut
+            window.rootViewController = nil
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+
+        XCTAssertNil(keyboard, "the test needs the keyboard itself to be freed")
+        XCTAssertEqual(keyboardViews.count, 2, "a keyboard view and a banner")
+        XCTAssertEqual(keyboardViews.filter { $0.view != nil }.count, 0, "views still alive in the kept root view")
+        XCTAssertNotNil(keptRootView)
+        window.isHidden = true
+    }
+
+    private func all(in view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap { all(in: $0) }
+    }
+}
+
 /// Switching between light and dark mode while the keyboard is open.
 final class KeyboardAppearanceTests: XCTestCase {
     private var window: UIWindow!
