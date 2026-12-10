@@ -650,7 +650,7 @@ struct ThemeFactory {
             longPressActive: longPressActive,
             longPressActiveText: .white,
             altKeyText: form == .iPad(.large) ? UIColor.white : UIColor.lightGray,
-            bannerSeparator: UIColor(r: 56, g: 56, b: 57),
+            bannerSeparator: design == .iOS18 ? UIColor(r: 56, g: 56, b: 57) : UIColor(white: 1, alpha: 0.045),
             bannerText: UIColor(r: 233, g: 233, b: 233)
         )
     }

@@ -54,6 +54,18 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func test_darkBannerSeparators_showOverTheBackground_onIOS26() {
+        // The system keyboard's are 62 over its 53 background, on a white page. A solid colour near the background's
+        // vanished into it.
+        let device = DeviceContext(device: .iPhone17Pro, isLandscape: false)
+            .with(UITraitCollection(userInterfaceIdiom: .phone))
+        let theme = ThemeFactory.make(appearance: .dark, design: .iOS26, device: device)
+        var white: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(theme.bannerSeparatorColor.getWhite(&white, alpha: &alpha))
+        XCTAssertEqual(53 + (white * 255 - 53) * alpha, 62, accuracy: 0.5)
+    }
+
     func test_keyLetters_areSmallerInLandscape_onIOS26IPhones() {
         func theme(_ design: KeyboardDesign, landscape: Bool) -> Theme {
             ThemeFactory.make(appearance: .light, design: design,
