@@ -313,7 +313,13 @@ class LongPressOverlayController: NSObject,
         cell.label.font = labelFont
 
         func setupKeyboardModeCell(imageName: String) {
-            cell.imageView.image = UIImage(named: imageName, in: Bundle.top, compatibleWith: collectionView.traitCollection)
+            // The images come only in iPhone and iPad variants, and an iPhone app's keyboard on iPad has traits that
+            // match neither, which left the cells blank. Pick the variant by the keyboard's form, as the menu's keys
+            // are, keeping the view's other traits, such as its scale.
+            let idiom = UITraitCollection(userInterfaceIdiom: theme.form.usesIPadLayout ? .pad : .phone)
+            let traits = UITraitCollection(traitsFrom: [collectionView.traitCollection, idiom])
+            cell.imageView.image = UIImage(named: imageName, in: Bundle.top, compatibleWith: traits)
+                ?? UIImage(named: imageName, in: Bundle.top, compatibleWith: nil)
         }
 
         // SF Symbols doesn't provide a split keyboard icon. Use our own images.
