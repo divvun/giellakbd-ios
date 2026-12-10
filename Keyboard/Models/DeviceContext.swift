@@ -99,14 +99,14 @@ struct DeviceContext {
 enum KeyboardForm: Equatable {
     /// An iPhone's keyboard.
     case iPhone
-    /// Before iOS 26, the keyboard of an iPhone app running on iPad, inside the app's zoomed iPhone frame: the iPhone
-    /// layout, at the iPad's sizes. From iOS 26 an iPhone app's keyboard spans the screen as an iPad app's does, and
+    /// Before iOS 27, the keyboard of an iPhone app running on iPad, inside the app's zoomed iPhone frame: the iPhone
+    /// layout, at the iPad's sizes. From iOS 27 an iPhone app's keyboard spans the screen as an iPad app's does, and
     /// is the docked iPad keyboard.
     case iPhoneAppOnIPad
     /// The small keyboard an iPad app's keyboard becomes when the user makes it float: the iPhone layout, the same
     /// size on every iPad.
     case floatingIPad
-    /// An iPad app's docked keyboard, and from iOS 26 an iPhone app's on iPad: the iPad layout.
+    /// An iPad app's docked keyboard, and from iOS 27 an iPhone app's on iPad: the iPad layout.
     case iPad(IPadSize)
 
     /// The form of the keyboard shown on `device` with `traitCollection`, on a system with `design`. The only place
@@ -118,7 +118,7 @@ enum KeyboardForm: Equatable {
         }
         if traitCollection.userInterfaceIdiom != .pad {
             // An iPhone app's. Before the size class: its window may be compact, but its keyboard never floats.
-            self = design == .iOS26 ? .iPad(size) : .iPhoneAppOnIPad
+            self = design >= .iOS27 ? .iPad(size) : .iPhoneAppOnIPad
         } else if traitCollection.horizontalSizeClass == .compact {
             // Only the floating keyboard has a compact width: in narrow windows an iPad app's keyboard is still docked.
             self = .floatingIPad

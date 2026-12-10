@@ -96,30 +96,36 @@ struct SystemKeysTests {
         #expect(types(row) == [.keyboard, .symbols, .spacebar(name: "space"), .returnkey(name: "return")])
     }
 
-    /// From iOS 26 iPhone apps on iPad also get the docked iPad keyboard, but the system asks for no globe key there,
+    /// From iOS 27 iPhone apps on iPad also get the docked iPad keyboard, but the system asks for no globe key there,
     /// as if it would draw the iPhone's bar below the keyboard, and draws none. So the iPad layout always has one.
-    @Test("From iOS 26 the iPad bottom row has a globe key even when the system asks for none")
-    func iPadLayoutFromIOS26AlwaysHasGlobe() {
+    @Test("From iOS 27 the iPad bottom row has a globe key even when the system asks for none")
+    func iPadLayoutFromIOS27AlwaysHasGlobe() {
         let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
         for systemAsks in [false, true] {
-            let row = bottomRow(device: device, needsInputModeSwitchKey: systemAsks, design: .iOS26)
+            let row = bottomRow(device: device, needsInputModeSwitchKey: systemAsks, design: .iOS27)
             #expect(types(row).prefix(2) == [.keyboard, .symbols], "system asks: \(systemAsks)")
         }
     }
 
-    /// Before iOS 26 the iPad layout follows the system, as the other keyboards do.
-    @Test("Before iOS 26 the iPad bottom row has no globe key when the system asks for none")
-    func iPadLayoutBeforeIOS26FollowsTheSystem() {
+    /// Before iOS 27, also on iOS 26, the iPad layout follows the system, as the other keyboards do.
+    @Test("Before iOS 27 the iPad bottom row has a globe key exactly when the system asks for one")
+    func iPadLayoutBeforeIOS27FollowsTheSystem() {
         let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPad(.large))
-        let row = bottomRow(device: device, needsInputModeSwitchKey: false, design: .iOS18)
-        #expect(!types(row).contains(.keyboard))
+        for design in [KeyboardDesign.iOS18, .iOS26] {
+            #expect(!types(bottomRow(device: device, needsInputModeSwitchKey: false, design: design))
+                .contains(.keyboard), "\(design)")
+            #expect(types(bottomRow(device: device, needsInputModeSwitchKey: true, design: design))
+                .prefix(2) == [.keyboard, .symbols], "\(design)")
+        }
     }
 
-    /// Before iOS 26 the system draws the iPhone's globe and dictation bar below an iPhone app's keyboard on iPad.
-    @Test("Before iOS 26 an iPhone app on iPad has no globe key when the system asks for none")
-    func iPhoneAppOnIPadBeforeIOS26WithoutGlobe() {
+    /// Before iOS 27 the system draws the iPhone's globe and dictation bar below an iPhone app's keyboard on iPad.
+    @Test("Before iOS 27 an iPhone app on iPad has no globe key when the system asks for none")
+    func iPhoneAppOnIPadBeforeIOS27WithoutGlobe() {
         let device = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPhoneAppOnIPad)
-        let row = bottomRow(device: device, needsInputModeSwitchKey: false, design: .iOS18)
-        #expect(types(row) == [.symbols, .spacebar(name: "space"), .returnkey(name: "return")])
+        for design in [KeyboardDesign.iOS18, .iOS26] {
+            let row = bottomRow(device: device, needsInputModeSwitchKey: false, design: design)
+            #expect(types(row) == [.symbols, .spacebar(name: "space"), .returnkey(name: "return")], "\(design)")
+        }
     }
 }

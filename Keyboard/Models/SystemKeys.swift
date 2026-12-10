@@ -5,20 +5,18 @@ final class SystemKeys {
     /// Whether the bottom row needs a globe key, given the input view controller's `needsInputModeSwitchKey`.
     ///
     /// The system asks for one when it draws no globe for us (Touch ID iPhones, iPhone Duo, iPads). Face ID iPhones
-    /// and single-keyboard setups don't ask. From iOS 26 its answer can't be trusted on iPad:
-    /// - It asks the floating keyboard for a globe key but draws its own in a bar below it, so the row has none.
-    /// - iPhone apps also get the docked iPad keyboard, but there it asks for no globe key, as if it would draw the
-    ///   iPhone's bar below the keyboard, and draws none. So the iPad layout always has one, even with only one
-    ///   keyboard enabled.
+    /// and single-keyboard setups don't ask. Its answer can't always be trusted on iPad:
+    /// - From iOS 26 it asks the floating keyboard for a globe key but draws its own in a bar below it, so the row has
+    ///   none.
+    /// - From iOS 27 iPhone apps also get the docked iPad keyboard, but there it asks for no globe key, as if it would
+    ///   draw the iPhone's bar below the keyboard, and draws none. So from iOS 27 the iPad layout always has one, even
+    ///   with only one keyboard enabled.
     static func needsGlobeKey(systemAsks: Bool, form: KeyboardForm, design: KeyboardDesign) -> Bool {
-        guard design == .iOS26 else {
-            return systemAsks
-        }
         switch form {
         case .floatingIPad:
-            return false
+            return systemAsks && design < .iOS26
         case .iPad:
-            return true
+            return systemAsks || design >= .iOS27
         case .iPhone, .iPhoneAppOnIPad:
             return systemAsks
         }

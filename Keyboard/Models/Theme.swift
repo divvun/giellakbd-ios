@@ -164,15 +164,32 @@ enum KeyboardAppearance {
 // MARK: - Keyboard Design
 
 /// The system keyboard whose sizes, colours and keys the keyboard copies.
-enum KeyboardDesign {
+///
+/// Ordered by release. Ask whether a design is from a release or later with `>=`, not `==`: a later release keeps
+/// what it doesn't change, so `== .iOS26` would leave iOS 27 with the iOS 18 keyboard.
+enum KeyboardDesign: Int, Comparable {
     /// The keyboard from iOS 18 and earlier: every version the app supports before iOS 26.
     case iOS18
-    /// The keyboard from iOS 26. Later versions use it until their keyboard is measured.
+    /// The keyboard from iOS 26, with its new look.
     case iOS26
+    /// The keyboard from iOS 27: iOS 26's look and sizes, but iPhone apps on iPad have the docked iPad keyboard.
+    /// Later versions use it until their keyboard is measured.
+    case iOS27
 
     /// The design for the running system. The only place the keyboard checks the iOS version.
     static var current: KeyboardDesign {
-        iOSVersion.isIOS26OrNewer ? .iOS26 : .iOS18
+        switch iOSVersion.majorVersion {
+        case 27...:
+            return .iOS27
+        case 26:
+            return .iOS26
+        default:
+            return .iOS18
+        }
+    }
+
+    static func < (lhs: KeyboardDesign, rhs: KeyboardDesign) -> Bool {
+        lhs.rawValue < rhs.rawValue
     }
 }
 
@@ -432,7 +449,7 @@ struct ThemeFactory {
     /// Size of the special keys' symbols on iPad. From iOS 26, in portrait, they match the system keyboard's, measured
     /// on an iPad mini, an 11-inch and a 13-inch iPad. Landscape hasn't been measured.
     private static func iPadSymbolPointSize(size: IPadSize, isLandscape: Bool, design: KeyboardDesign) -> CGFloat {
-        guard design == .iOS26, !isLandscape else {
+        guard design >= .iOS26, !isLandscape else {
             return isLandscape ? 24 : 21
         }
         switch size {
@@ -447,7 +464,7 @@ struct ThemeFactory {
     /// them, as earlier versions do. On 13-inch iPads the system keyboard draws the globe, return and dismiss symbols
     /// higher or lower than the others.
     private static func iPadSpecialKeyLabelCorner(size: IPadSize, design: KeyboardDesign) -> SpecialKeyLabelCorner? {
-        guard design == .iOS26, size != .mini else {
+        guard design >= .iOS26, size != .mini else {
             return nil
         }
         return size == .large
@@ -463,7 +480,7 @@ struct ThemeFactory {
     /// Grey 204 on a white key in light mode; dark mode hasn't been measured.
     private static func spaceBarLanguageLabel(appearance: KeyboardAppearance, design: KeyboardDesign,
                                               form: KeyboardForm) -> SpaceBarLanguageLabel? {
-        guard design == .iOS26 else {
+        guard design >= .iOS26 else {
             return nil
         }
         let isPad = form.usesIPadLayout
@@ -513,7 +530,7 @@ struct ThemeFactory {
                 lowerKey: lowerKey,
                 capitalKey: capitalKey,
                 // From iOS 26 the system keyboard's .?123 is smaller on 11-inch iPads in portrait.
-                modifierKeySize: design == .iOS26 && !isLandscape && size == .medium ? 15.0 : 17.0,
+                modifierKeySize: design >= .iOS26 && !isLandscape && size == .medium ? 15.0 : 17.0,
                 altKeySize: altKeySize,
                 altKey: UIFont.systemFont(ofSize: altKeySize),
                 // The system keyboard's number row on 13-inch iPads, measured from its digits' cap height
@@ -531,7 +548,7 @@ struct ThemeFactory {
             let lowerKey = design == .iOS18
                 ? UIFont.systemFont(ofSize: 25.0, weight: .light)
                 : UIFont.systemFont(ofSize: device.usesLandscapeSizes ? 22.0 : 25.0)
-            let capitalKey = UIFont.systemFont(ofSize: design == .iOS26 && device.usesLandscapeSizes ? 19.0 : 22.0)
+            let capitalKey = UIFont.systemFont(ofSize: design >= .iOS26 && device.usesLandscapeSizes ? 19.0 : 22.0)
 
             // iOS 18 draws the popup letters in SF Pro Light, 16 pt larger than the keys' letters. iOS 26 draws them
             // in SF Compact Regular at about 37.6 pt, which apps can't use: these SF Pro sizes match its letters'
@@ -687,7 +704,7 @@ struct ThemeFactory {
         // the keyboard's background behind ours is 223 and 190 (where it's over the page it's darker, about 215 over
         // black, but ours never covers the page). White at 85% gives 250 and 244, about as white as the keys. The iPad's
         // long press is the same, 253 over a white page.
-        let popup = design == .iOS26 ? UIColor(white: 1, alpha: 0.85) : .white
+        let popup = design >= .iOS26 ? UIColor(white: 1, alpha: 0.85) : .white
 
         // iOS 26 highlights the long-press key under the finger in light grey with black text: (226, 226, 229) over a
         // white page and 202 over a black one. A faint, slightly blue darkening of the translucent popup follows the

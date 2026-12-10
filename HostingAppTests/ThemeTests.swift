@@ -104,6 +104,45 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(iOS26.popupCapitalKeyFont, UIFont.systemFont(ofSize: 36))
     }
 
+    /// iOS 27 only changes which keyboard iPhone apps on iPad have. Everywhere else its keyboard is iOS 26's, so a
+    /// check for `design == .iOS26` that should be `>= .iOS26` shows up here.
+    func test_iOS27_hasTheIOS26Theme_whereTheFormIsTheSame() {
+        let cases: [(String, DeviceContext, UITraitCollection)] = [
+            ("iPhone 17 Pro", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits),
+            ("iPhone 17 Pro, landscape", DeviceContext(device: .iPhone17Pro, isLandscape: true), phoneTraits),
+            ("iPhone SE", DeviceContext(device: .iPhoneSE3, isLandscape: false), phoneTraits),
+            ("iPad mini", DeviceContext(device: .iPadMini6, isLandscape: false), padTraits),
+            ("11-inch iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits),
+            ("11-inch iPad, landscape", DeviceContext(device: .iPadPro11M4, isLandscape: true), padTraits),
+            ("13-inch iPad", DeviceContext(device: .iPadPro13M4, isLandscape: false), padTraits),
+            ("floating", DeviceContext(device: .iPadPro11M4, isLandscape: false, form: .floatingIPad), padTraits)
+        ]
+        for appearance in [KeyboardAppearance.light, .dark] {
+            for (name, context, traits) in cases {
+                let device = context.form == .floatingIPad ? context : context.with(traits)
+                let iOS26 = ThemeFactory.make(appearance: appearance, design: .iOS26, device: device)
+                let iOS27 = ThemeFactory.make(appearance: appearance, design: .iOS27, device: device)
+                XCTAssertEqual(Self.properties(of: iOS27), Self.properties(of: iOS26), "\(name), \(appearance)")
+                XCTAssertEqual(iOS27.specialKeyLabelCorner, iOS26.specialKeyLabelCorner, "\(name), \(appearance)")
+            }
+        }
+    }
+
+    /// A theme's stored properties but its design, described so they can be compared: fonts by name and size, as a
+    /// font's description holds its address. Leaves out the special key label corner, whose dictionary is described
+    /// in no fixed order: compare it with `==`.
+    private static func properties(of theme: Theme) -> [String] {
+        Mirror(reflecting: theme).children.compactMap { child in
+            guard let label = child.label, label != "design", label != "specialKeyLabelCorner" else {
+                return nil
+            }
+            if let font = child.value as? UIFont {
+                return "\(label): \(font.fontName) \(font.pointSize)"
+            }
+            return "\(label): \(String(describing: child.value))"
+        }
+    }
+
     // MARK: - Key area
 
     // The tests link DeviceKit's enum cases but not its type metadata, so they build DeviceContexts directly rather
@@ -190,10 +229,12 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(banner(DeviceContext(device: .iPhoneDuo, isLandscape: false, screenSize: Self.duoOuter)), 44)
 
         // Unchanged on iPad, where the system shows its own suggestion bar above the keyboard, also in iPhone apps
-        // from iOS 26, which have the iPad's keyboard; and before iOS 26 and on devices that haven't been measured.
+        // from iOS 27, which have the iPad's keyboard; and in iPhone apps before iOS 27, before iOS 26 and on devices
+        // that haven't been measured.
         let iPad = DeviceContext(device: .iPadPro11M4, isLandscape: false)
         XCTAssertEqual(banner(iPad), 55)
-        XCTAssertEqual(banner(iPad, traits: phoneTraits), 55)
+        XCTAssertEqual(banner(iPad, traits: phoneTraits, design: .iOS27), 55)
+        XCTAssertEqual(banner(iPad, traits: phoneTraits), 48)
         XCTAssertEqual(banner(iPad, traits: phoneTraits, design: .iOS18), 48)
         XCTAssertEqual(banner(iPhone, design: .iOS18), 48)
         XCTAssertEqual(banner(DeviceContext(device: .iPhone8Plus, isLandscape: false)), 48)
@@ -237,10 +278,11 @@ final class ThemeTests: XCTestCase {
     }
 
     func test_height_isUnchanged_onDevicesThatHaveNotBeenMeasured() {
-        // Not iPhone apps on iPad: from iOS 26 they have the iPad's keyboard, which has been measured.
+        // iPhone apps on iPad only before iOS 27: from iOS 27 they have the iPad's keyboard, which has been measured.
         let cases: [(String, DeviceContext, UITraitCollection?)] = [
             ("iPhone 8 Plus", DeviceContext(device: .iPhone8Plus, isLandscape: false), nil),
             ("iPhone 8 Plus, landscape", DeviceContext(device: .iPhone8Plus, isLandscape: true), nil),
+            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits),
             ("unrecognised device", DeviceContext(device: .unknown("iPhone99,1"), isLandscape: false), nil)
         ]
         for (name, context, traits) in cases {
@@ -261,7 +303,8 @@ final class ThemeTests: XCTestCase {
              phoneTraits, .iOS18, 12),
             ("iPad", iPad, padTraits, .iOS26, nil),
             ("iPad before iOS 26", iPad, padTraits, .iOS18, nil),
-            ("iPhone app on iPad", iPad, phoneTraits, .iOS26, nil),
+            ("iPhone app on iPad", iPad, phoneTraits, .iOS27, nil),
+            ("iPhone app on iPad before iOS 27", iPad, phoneTraits, .iOS26, nil),
             ("iPhone app on iPad before iOS 26", iPad, phoneTraits, .iOS18, nil),
             ("unrecognised device", DeviceContext(device: .unknown("iPhone99,1"), isLandscape: false), phoneTraits,
              .iOS26, nil)
@@ -309,10 +352,12 @@ final class ThemeTests: XCTestCase {
             ("11-inch iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), padTraits, .iOS18,
              nil),
             ("iPhone", DeviceContext(device: .iPhone17Pro, isLandscape: false), phoneTraits, .iOS26, nil),
-            // From iOS 26 an iPhone app on iPad has the iPad's keyboard; before, the iPhone's.
-            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits, .iOS26,
+            // From iOS 27 an iPhone app on iPad has the iPad's keyboard; before, the iPhone's.
+            ("iPhone app on iPad", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits, .iOS27,
              SpecialKeyLabelCorner(inset: UIOffset(horizontal: 7, vertical: 5), textInset: 7, textBaseline: 8,
                                    symbolPadding: UIOffset(horizontal: 2.5, vertical: 1.75))),
+            ("iPhone app on iPad before iOS 27", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits,
+             .iOS26, nil),
             ("iPhone app on iPad before iOS 26", DeviceContext(device: .iPadPro11M4, isLandscape: false), phoneTraits,
              .iOS18, nil)
         ]

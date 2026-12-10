@@ -133,7 +133,9 @@ final class SpellBannerViewTests: XCTestCase {
             ("iPhone 17 Pro", iPhone, phone, .iOS26),
             ("iPhone 17 Pro before iOS 26", iPhone, phone, .iOS18),
             ("iPhone Duo inner display", duoInner, phone, .iOS26),
-            // From iOS 26 an iPhone app on iPad has the iPad's keyboard and banner, which this test doesn't cover.
+            // Before iOS 27; from iOS 27 an iPhone app on iPad has the iPad's keyboard and banner, which this test
+            // doesn't cover.
+            ("iPhone app on iPad", iPad, phone, .iOS26),
             ("iPhone app on iPad before iOS 26", iPad, phone, .iOS18)
         ]
         sut.setBannerItems([human("hi", false), normal("ho")])

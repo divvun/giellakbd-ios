@@ -153,7 +153,7 @@ struct KeyboardHeightProvider {
         case .iPad(.large):
             return 5
         case .iPhoneAppOnIPad:
-            // Before iOS 26 an iPhone app on a 13-inch iPad shows the iPhone layout in the app's zoomed iPhone frame.
+            // Before iOS 27 an iPhone app on a 13-inch iPad shows the iPhone layout in the app's zoomed iPhone frame.
             // Its keys take their height from 5 rows of the height table, which makes the 4-row keyboard 272 pt tall
             // in portrait, an iPhone keyboard's height, where 4 rows would stretch its keys to fill the table's.
             return deviceContext.isLargeIPad ? 5 : 4
@@ -205,7 +205,7 @@ struct KeyboardHeightProvider {
         /// everything but the floating keyboard.
         init?(_ deviceContext: DeviceContext, design: KeyboardDesign) {
             let form = deviceContext.form
-            guard design == .iOS26 || form == .floatingIPad else {
+            guard design >= .iOS26 || form == .floatingIPad else {
                 return nil
             }
             switch form {

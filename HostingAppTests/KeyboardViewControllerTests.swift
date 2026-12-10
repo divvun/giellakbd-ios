@@ -1082,30 +1082,33 @@ final class FloatingKeyboardTests: XCTestCase {
     }
 
     func test_iPhoneAppsOnIPad_andIPhones_neverFloat() {
-        for design in [KeyboardDesign.iOS18, .iOS26] {
+        for design in [KeyboardDesign.iOS18, .iOS26, .iOS27] {
             XCTAssertNotEqual(form(.iPadPro11M4, phoneTraits, design: design), .floatingIPad, "\(design)")
             XCTAssertEqual(form(.iPhone17, phoneTraits, design: design), .iPhone, "\(design)")
         }
     }
 
-    func test_beforeIOS26_anIPhoneAppOnIPad_hasTheIPhoneLayout() {
-        XCTAssertEqual(form(.iPadPro13M4, phoneTraits, design: .iOS18), .iPhoneAppOnIPad)
-        XCTAssertEqual(form(.iPadMini6, phoneTraits, design: .iOS18), .iPhoneAppOnIPad)
-    }
-
-    func test_fromIOS26_anIPhoneAppOnIPad_hasTheDockedIPadKeyboard_whateverItsWidth() {
-        // From iOS 26 its keyboard spans the screen, measured with a regular width; a narrow window may be compact.
-        for sizeClass in [UIUserInterfaceSizeClass.compact, .regular] {
-            let traits = UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceIdiom: .phone),
-                                                        UITraitCollection(horizontalSizeClass: sizeClass)])
-            XCTAssertEqual(form(.iPadPro13M4, traits, design: .iOS26), .iPad(.large), "\(sizeClass.rawValue)")
-            XCTAssertEqual(form(.iPadMini6, traits, design: .iOS26), .iPad(.mini), "\(sizeClass.rawValue)")
+    /// Before iOS 27, also on iOS 26 with its new look, an iPhone app on iPad keeps the iPhone layout.
+    func test_beforeIOS27_anIPhoneAppOnIPad_hasTheIPhoneLayout() {
+        for design in [KeyboardDesign.iOS18, .iOS26] {
+            XCTAssertEqual(form(.iPadPro13M4, phoneTraits, design: design), .iPhoneAppOnIPad, "\(design)")
+            XCTAssertEqual(form(.iPadMini6, phoneTraits, design: design), .iPhoneAppOnIPad, "\(design)")
         }
     }
 
-    /// Before iOS 26 the iPhone layout in an iPhone app on a 13-inch iPad is as tall as an iPhone's keyboard, as the
+    func test_fromIOS27_anIPhoneAppOnIPad_hasTheDockedIPadKeyboard_whateverItsWidth() {
+        // From iOS 27 its keyboard spans the screen, measured with a regular width; a narrow window may be compact.
+        for sizeClass in [UIUserInterfaceSizeClass.compact, .regular] {
+            let traits = UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceIdiom: .phone),
+                                                        UITraitCollection(horizontalSizeClass: sizeClass)])
+            XCTAssertEqual(form(.iPadPro13M4, traits, design: .iOS27), .iPad(.large), "\(sizeClass.rawValue)")
+            XCTAssertEqual(form(.iPadMini6, traits, design: .iOS27), .iPad(.mini), "\(sizeClass.rawValue)")
+        }
+    }
+
+    /// Before iOS 27 the iPhone layout in an iPhone app on a 13-inch iPad is as tall as an iPhone's keyboard, as the
     /// system's is there: its keys are sized for 5 rows of the height table, not stretched to fill it with 4.
-    func test_beforeIOS26_anIPhoneAppOnA13InchIPad_isAsTallAsAnIPhoneKeyboard() {
+    func test_beforeIOS27_anIPhoneAppOnA13InchIPad_isAsTallAsAnIPhoneKeyboard() {
         let context = DeviceContext(device: .iPadPro13M4, isLandscape: false, form: .iPhoneAppOnIPad)
         let height = KeyboardHeightProvider.height(for: context, rowCount: 4, startsWithNumberRow: false,
                                                    design: .iOS18)
