@@ -64,3 +64,6 @@
 
 /* %@ is one or more languages */
 "There is no speller for %@ yet." = "There is no speller for %@ yet.";
+
+/* Title of the list of the licences of the open-source libraries in the app */
+"Licences" = "Licences";

@@ -148,6 +148,10 @@
 		B2A1D0060000000000000009 /* IPCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000009 /* IPCTests.swift */; };
 		B2A1D006000000000000000A /* ProofingInstallerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000A /* ProofingInstallerTests.swift */; };
 		B2A1D0030000000000000007 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000007 /* SQLite */; };
+		B2A1D005000000000000000B /* LicenceNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000B /* LicenceNotice.swift */; };
+		B2A1D005000000000000000C /* NoticesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000C /* NoticesController.swift */; };
+		B2A1D005000000000000000D /* notices.json in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000D /* notices.json */; };
+		B2A1D005000000000000000E /* LicenceNoticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000E /* LicenceNoticeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -345,6 +349,10 @@
 		B2A1D0040000000000000008 /* ProofingFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingFixture.swift; sourceTree = "<group>"; };
 		B2A1D0040000000000000009 /* IPCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPCTests.swift; sourceTree = "<group>"; };
 		B2A1D004000000000000000A /* ProofingInstallerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingInstallerTests.swift; sourceTree = "<group>"; };
+		B2A1D004000000000000000B /* LicenceNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenceNotice.swift; sourceTree = "<group>"; };
+		B2A1D004000000000000000C /* NoticesController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticesController.swift; sourceTree = "<group>"; };
+		B2A1D004000000000000000D /* notices.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = notices.json; sourceTree = "<group>"; };
+		B2A1D004000000000000000E /* LicenceNoticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenceNoticeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -493,6 +501,7 @@
 				C655E85B1EC55D0800B12BE4 /* Localizable.strings */,
 				C67A3F3C1EE7F24900C9015C /* About.txt */,
 				B2A1D0040000000000000006 /* pahkat-keys.styx */,
+				B2A1D004000000000000000D /* notices.json */,
 			);
 			name = "Supporting Files";
 			sourceTree = "<group>";
@@ -569,6 +578,7 @@
 				B2A1D0040000000000000008 /* ProofingFixture.swift */,
 				B2A1D0040000000000000009 /* IPCTests.swift */,
 				B2A1D004000000000000000A /* ProofingInstallerTests.swift */,
+				B2A1D004000000000000000E /* LicenceNoticeTests.swift */,
 			);
 			path = HostingAppTests;
 			sourceTree = "<group>";
@@ -628,6 +638,7 @@
 			children = (
 				B2A1D0040000000000000003 /* PackageClient.swift */,
 				B2A1D0040000000000000004 /* ProofingInstaller.swift */,
+				B2A1D004000000000000000B /* LicenceNotice.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -648,6 +659,7 @@
 				C676AD5A1EC9679000523FF3 /* InstructionsController.swift */,
 				C65430B31EC94BF0007FC053 /* LanguagesController.swift */,
 				C6B638451EDF94CA00A6ECB2 /* AboutController.swift */,
+				B2A1D004000000000000000C /* NoticesController.swift */,
 				C691A0E623682C8B00085AC3 /* TestingController.swift */,
 				99989FB92417CFBA00EF8CD3 /* BaseSettingsViewController.swift */,
 				9904409C23FBE63F0063064E /* KeyboardLocalesViewController.swift */,
@@ -890,6 +902,7 @@
 			files = (
 				C6EA31C321AF181D0014F3B6 /* KeyboardDefinitions.json in Resources */,
 				B2A1D0050000000000000007 /* pahkat-keys.styx in Resources */,
+				B2A1D005000000000000000D /* notices.json in Resources */,
 				C691A0EA23682C9700085AC3 /* TestingView.xib in Resources */,
 				999790B823F2F548003F7885 /* WordContextView.xib in Resources */,
 				C643BF5B20BD483C00124DDC /* LaunchScreen.storyboard in Resources */,
@@ -943,7 +956,9 @@
 				B2A1D0050000000000000001 /* ProofingBundle.swift in Sources */,
 				B2A1D0050000000000000004 /* PackageClient.swift in Sources */,
 				B2A1D0050000000000000005 /* ProofingInstaller.swift in Sources */,
+				B2A1D005000000000000000B /* LicenceNotice.swift in Sources */,
 				B2A1D0050000000000000006 /* ProofingStatusView.swift in Sources */,
+				B2A1D005000000000000000C /* NoticesController.swift in Sources */,
 				9904409523FAC0C50063064E /* DisclosureCell.swift in Sources */,
 				C676AD5B1EC9679000523FF3 /* InstructionsController.swift in Sources */,
 				99989FB72417990E00EF8CD3 /* UserDictionary+Test.swift in Sources */,
@@ -1014,6 +1029,7 @@
 				B2A1D0060000000000000008 /* ProofingFixture.swift in Sources */,
 				B2A1D0060000000000000009 /* IPCTests.swift in Sources */,
 				B2A1D006000000000000000A /* ProofingInstallerTests.swift in Sources */,
+				B2A1D005000000000000000E /* LicenceNoticeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

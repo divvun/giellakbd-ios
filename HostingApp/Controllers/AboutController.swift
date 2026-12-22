@@ -6,5 +6,9 @@ final class AboutController: ViewController<AboutView> {
 
         title = Strings.about
         enableSwipeToGoBackGesture()
+
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: NoticesController.localizedTitle, primaryAction: UIAction { [weak self] _ in
+            self?.navigationController?.pushViewController(NoticesController(), animated: true)
+        })
     }
 }
