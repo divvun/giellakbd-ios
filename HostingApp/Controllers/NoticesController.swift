@@ -30,7 +30,7 @@ final class NoticesController: UITableViewController {
         let notice = notices[indexPath.row]
         let cell = tableView.dequeueReusableCell(UITableViewCell.self)
         var content = UIListContentConfiguration.subtitleCell()
-        content.text = [notice.name, notice.version].compactMap { $0 }.joined(separator: " ")
+        content.text = ([notice.name] + [notice.versions.joined(separator: ", ")].filter { !$0.isEmpty }).joined(separator: " ")
         content.secondaryText = notice.licence
         cell.contentConfiguration = content
         cell.accessoryType = .disclosureIndicator

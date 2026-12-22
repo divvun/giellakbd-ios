@@ -21,7 +21,7 @@ The app needs iOS 26 or later.
 
 `divvun.DivvunRuntime` and `divvun.PahkatMobile` come from Pahkat's Swift registry. Which registry the `divvun` scope is in is written in `GiellaKeyboard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/registries.json`.
 
-`PahkatMobile` belongs to the app alone, and must not be linked into the keyboard or `BaseKeyboard`. `DivvunRuntime` must be a dependency of `HostingApp` as well as of `BaseKeyboard`: Xcode embeds the framework in the app only because of the former, and the keyboard loads it from there.
+`PahkatMobile` and its `PahkatMobileNotices` belong to the app alone, and must not be linked into the keyboard or `BaseKeyboard`. `DivvunRuntime` must be a dependency of `HostingApp` as well as of `BaseKeyboard`: Xcode embeds the framework in the app only because of the former, and the keyboard loads it from there.
 
 ## Spellers
 

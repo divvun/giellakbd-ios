@@ -133,6 +133,7 @@
 		B2A1D0030000000000000001 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000001 /* SQLite */; };
 		B2A1D0030000000000000002 /* DivvunRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000002 /* DivvunRuntime */; };
 		B2A1D0030000000000000003 /* PahkatMobile in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000003 /* PahkatMobile */; };
+		B2A1D0030000000000000008 /* PahkatMobileNotices in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000008 /* PahkatMobileNotices */; };
 		B2A1D0030000000000000004 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000004 /* SQLite */; };
 		B2A1D0030000000000000005 /* DivvunRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000005 /* DivvunRuntime */; };
 		B2A1D0030000000000000006 /* DeviceKit in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000006 /* DeviceKit */; };
@@ -365,6 +366,7 @@
 				B2A1D0030000000000000001 /* SQLite in Frameworks */,
 				B2A1D0030000000000000002 /* DivvunRuntime in Frameworks */,
 				B2A1D0030000000000000003 /* PahkatMobile in Frameworks */,
+				B2A1D0030000000000000008 /* PahkatMobileNotices in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -744,6 +746,7 @@
 				B2A1D0020000000000000001 /* SQLite */,
 				B2A1D0020000000000000002 /* DivvunRuntime */,
 				B2A1D0020000000000000003 /* PahkatMobile */,
+				B2A1D0020000000000000008 /* PahkatMobileNotices */,
 			);
 			productName = HostingApp;
 			productReference = 4E807D9319461D9000D875D1 /* HostingApp.app */;
@@ -1657,6 +1660,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */;
 			productName = PahkatMobile;
+		};
+		B2A1D0020000000000000008 /* PahkatMobileNotices */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */;
+			productName = PahkatMobileNotices;
 		};
 		B2A1D0020000000000000004 /* SQLite */ = {
 			isa = XCSwiftPackageProductDependency;
