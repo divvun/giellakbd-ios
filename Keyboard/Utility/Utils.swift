@@ -256,20 +256,6 @@ extension Bundle {
         return allKeyboardBundles.filter { enabledLanguages.contains($0.primaryLanguage ?? "") }
     }
 
-    var spellerPackageKey: URL? {
-        guard let info = infoDictionary, let packageKey = info["DivvunSpellerPackageKey"] as? String else {
-            return nil
-        }
-        return packageKey.isEmpty ? nil : URL(string: packageKey)
-    }
-    
-    var spellerPath: String? {
-        guard let info = infoDictionary, let spellerPath = info["DivvunSpellerPath"] as? String else {
-            return nil
-        }
-        return spellerPath.isEmpty ? nil : spellerPath
-    }
-
     var primaryLanguage: String? {
         guard let extensionInfo = infoDictionary!["NSExtension"] as? [String: AnyObject],
             let attrs = extensionInfo["NSExtensionAttributes"] as? [String: AnyObject],
@@ -325,17 +311,23 @@ class URLOpener {
             responder = responder?.next
         }
     }
+
+    /// Opens the keyboard's app, from the keyboard.
+    func openHostingApp(responder: UIResponder) {
+        guard let urlScheme = Bundle.main.urlScheme else {
+            return
+        }
+        aggressivelyOpenURL(URL(string: "\(urlScheme)://openFromBanner")!, responder: responder)
+    }
 }
 
 extension UIScrollView {
-    /// From iOS 26, scroll views blur and fade content near their edges. The keyboard's scroll views are small, with
+    /// Scroll views blur and fade content near their edges. The keyboard's scroll views are small, with
     /// content right against their edges, so this blurred the keys, popups and suggestions themselves.
     func hideEdgeEffects() {
-        if #available(iOS 26.0, *) {
-            topEdgeEffect.isHidden = true
-            leftEdgeEffect.isHidden = true
-            bottomEdgeEffect.isHidden = true
-            rightEdgeEffect.isHidden = true
-        }
+        topEdgeEffect.isHidden = true
+        leftEdgeEffect.isHidden = true
+        bottomEdgeEffect.isHidden = true
+        rightEdgeEffect.isHidden = true
     }
 }

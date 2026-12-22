@@ -23,12 +23,24 @@ final class HomeView: UIView, Nibbable {
     @IBOutlet var testingButton: MenuButton!
     @IBOutlet var personalDictionary: MenuButton!
 
-    @IBOutlet var mainStack: UIStackView?
+    @IBOutlet var mainStack: UIStackView!
     @IBOutlet var configStack: UIStackView?
-    
-    @IBOutlet var progressView: UIStackView?
-    @IBOutlet var installingSpellersLabel: UILabel!
-    @IBOutlet var progressLabel: UILabel?
+
+    let proofingStatus = ProofingStatusView()
+
+    /// Puts the status of the spellers at the bottom, below the main stack, which gives way to it when it's tall.
+    func addProofingStatus() {
+        addSubview(proofingStatus)
+        let guide = safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            proofingStatus.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            proofingStatus.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
+            proofingStatus.leadingAnchor.constraint(greaterThanOrEqualTo: guide.leadingAnchor, constant: 24),
+            proofingStatus.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -24),
+            proofingStatus.topAnchor.constraint(greaterThanOrEqualTo: mainStack.bottomAnchor, constant: 16)
+        ])
+        proofingStatus.widthAnchor.constraint(equalTo: guide.widthAnchor, constant: -48).enable(priority: .defaultHigh)
+    }
 
     override func awakeFromNib() {
         titleLabel.text = Strings.localizedName
@@ -38,6 +50,5 @@ final class HomeView: UIView, Nibbable {
         aboutButton.setTitle(Strings.about, for: [])
         keyboardSettingsButton.setTitle(NSLocalizedString("Keyboard Settings", comment: "Keyboard settings button title"), for: [])
         personalDictionary.setTitle(NSLocalizedString("My Words", comment: ""), for: [])
-        installingSpellersLabel.text = Strings.installingSpellers
     }
 }

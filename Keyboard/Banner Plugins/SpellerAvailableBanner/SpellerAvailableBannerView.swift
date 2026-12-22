@@ -31,12 +31,8 @@ final class SpellerAvailableBannerView: UIView, BannerView {
         openButton.addTarget(self, action: #selector(openHostingApp), for: .touchUpInside)
     }
 
-    @objc func openHostingApp() {
-        guard let urlScheme = Bundle.main.urlScheme else {
-            return
-        }
-        let url = URL(string: "\(urlScheme)://openFromBanner")!
-        URLOpener().aggressivelyOpenURL(url, responder: self)
+    @objc private func openHostingApp() {
+        URLOpener().openHostingApp(responder: self)
     }
 
     func updateTheme(_ theme: Theme) {

@@ -1,5 +1,5 @@
 import Foundation
-import DivvunSpell
+import DivvunRuntime
 
 protocol BannerManagerDelegate: AnyObject {
     var hasFullAccess: Bool { get }
@@ -14,6 +14,8 @@ final class BannerManager {
     private let spellerAvailableBanner: SpellerAvailableBanner
     private var currentBanner: Banner?
     private let ipc = IPC()
+    /// Where this keyboard's speller comes from, or `nil` if its language has none.
+    private let proofingBundle = Bundle.main.proofingBundle
 
     init(view: UIView, theme: Theme, delegate: BannerManagerDelegate?) {
         self.view = view
@@ -30,30 +32,33 @@ final class BannerManager {
     }
 
     private func updateBanner() {
-        guard let currentSpellerId = Bundle.main.spellerPackageKey else {
-            print("BannerMananger: Couldn't get current speller id")
-            // There is no speller for this keyboard. Show empty spell banner.
+        guard let proofingBundle, !spellBanner.isInstalled else {
+            // While an update to an installed speller downloads, the one installed goes on giving suggestions.
             presentBanner(spellBanner)
             return
         }
 
-        if ipc.isDownloading(id: currentSpellerId.absoluteString) {
+        if ipc.isDownloading(id: proofingBundle.package) {
             presentBanner(updateInProgressBanner)
-        } else if spellBanner.spellerNeedsInstall {
-            presentBanner(spellerAvailableBanner)
         } else {
-            presentBanner(spellBanner)
+            presentBanner(spellerAvailableBanner)
         }
     }
 
     private func presentBanner(_ banner: Banner) {
-        if type(of: banner) == type(of: currentBanner) {
+        if banner === currentBanner {
             return
         }
         currentBanner?.view.removeFromSuperview()
         view.addSubview(banner.view)
         banner.view.fill(superview: self.view)
         currentBanner = banner
+    }
+
+    /// iOS suspends a keyboard that isn't shown, so it may have missed an install.
+    func keyboardWillAppear() {
+        spellBanner.loadSpeller()
+        updateBanner()
     }
 
     public func propagateTextInputUpdateToBanners(newContext: CursorContext) {
@@ -67,9 +72,13 @@ final class BannerManager {
 
 extension BannerManager: IPCDelegate {
     func didBeginDownloading(id: String) {
+        updateBanner()
     }
 
-    func didFinishInstalling(id: String) {
+    func didEndDownloading(id: String) {
+        guard id == proofingBundle?.package else {
+            return
+        }
         spellBanner.loadSpeller()
         updateBanner()
     }

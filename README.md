@@ -7,26 +7,41 @@ An open source reimplementation of Apple's native iOS keyboard with a specific f
 > [!NOTE]
 > The first build will take a while
 
-1. [Install Cocoapods](https://cocoapods.org/)
-2. `pod install`. This may fail. If it does - see rexml solution below
-3. Open `GiellaKeyboard.xcworkspace`
-4. From the target menu in Xcode, select `HostingApp`
-5. Run
-6. Follow the instructions to enable the keyboard on your device/simulator
-7. After enabling, open an app that uses the keyboard, such as Messages, and tap a text field to bring up the keyboard
-8. Tap and hold the globe button in the bottom left corner of the keyboard and select "Template Keyboard"
-9. Done. You should now see the Divvun nordsamisk keyboard
+1. Open `GiellaKeyboard.xcodeproj` in Xcode 27 or later. Xcode fetches the packages the project depends on.
+2. From the target menu in Xcode, select `HostingApp`
+3. Run
+4. Follow the instructions to enable the keyboard on your device/simulator
+5. After enabling, open an app that uses the keyboard, such as Messages, and tap a text field to bring up the keyboard
+6. Tap and hold the globe button in the bottom left corner of the keyboard and select "Template Keyboard"
+7. Done. You should now see the Divvun nordsamisk keyboard
 
-### rexml
+The app needs iOS 26 or later.
 
-Macos ships with a "broken" version of rexml.
+### Packages
 
-If you error is "REXML::ParseException - #<TypeError: wrong argument type String (expected Regexp)>", you can try:
+`divvun.DivvunRuntime` and `divvun.PahkatMobile` come from Pahkat's Swift registry. Which registry the `divvun` scope is in is written in `GiellaKeyboard.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/registries.json`.
 
-```bash
-sudo gem install rexml -v 3.2.6
-sudo gem uninstall rexml -v 3.2.9
-```
+`PahkatMobile` belongs to the app alone, and must not be linked into the keyboard or `BaseKeyboard`. `DivvunRuntime` must be a dependency of `HostingApp` as well as of `BaseKeyboard`: Xcode embeds the framework in the app only because of the former, and the keyboard loads it from there.
+
+## Spellers
+
+A language's speller comes from its proofing package, such as `main/proofing-sme`, which is one file, `package.pkt.box`, with a bundle of the language's models in it, `share/divvun/proofing/se.drb`.
+
+- The app installs the packages of the keyboards that are enabled in Settings with `PahkatMobile`, into `pahkat-client` in the app group's container (`ProofingInstaller`). It downloads in the background, on Wi-Fi only unless the user says otherwise.
+- The keyboard reads the bundle where it lies in the box with `DivvunRuntime` (`SpellerLoader`), and never installs anything itself.
+- While the app downloads and installs a package, a marker for it in `ipc` in the container tells the keyboard so (`IPC`). When the marker goes, the keyboard loads the package again.
+
+kbdgen writes these keys, which say what to install and what to read in it:
+
+| Key | In the Info.plist of | Example |
+|---|---|---|
+| `DivvunProofingPackage` | the keyboard | `main/proofing-sme` |
+| `DivvunProofingPath` | the keyboard | `share/divvun/proofing/se.drb` |
+| `DivvunProofingChannel` | the app and the keyboard | `stable`, `testing` or `dev` |
+
+On `dev`, where every update is a full download, the app only says that there are updates, and leaves it to the user to start them.
+
+`HostingApp/pahkat-keys.styx` is the list of keys that Pahkat's client trusts to begin with. It must be the list that <https://pahkat-3.giellalt.org/v1/keys> serves when the app is released.
 
 ## Sentry
 
@@ -51,11 +66,7 @@ This repo does not include any keyboard layouts. It is intended to be used as a 
 
 ## Testing
 
-Tests require a `se.bhfst` file inside the `dicts.bundle`. If this is missing for you, do this:
-
-1. cd giellakbd-ios
-1. `mkdir dicts.bundle`
-3. [Download the mobile sme speller](https://pahkat.uit.no/main/download/speller-sme?platform=mobile) and extract the `se.bhfst` into the `dicts.bundle` you just created
+The tests need nothing beside the project. `HostingAppTests/proofing.pkt.box` is a proofing package with a speller that knows one word, from divvun-runtime's `bindings/fixtures`.
 
 ## Deploying
 

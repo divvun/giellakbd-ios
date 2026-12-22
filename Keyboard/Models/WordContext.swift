@@ -1,5 +1,5 @@
-import Foundation
-import DivvunSpell
+import UIKit
+import DivvunRuntime
 
 public struct WordContext: Equatable {
     var secondBefore: String? { words[0] }
@@ -43,11 +43,11 @@ public struct WordContext: Equatable {
 
     init(cursorContext: CursorContext) {
         self.init(
-            secondBefore: cursorContext.secondBefore?.1,
-            firstBefore: cursorContext.firstBefore?.1,
-            word: cursorContext.current.1,
-            firstAfter: cursorContext.firstAfter?.1,
-            secondAfter: cursorContext.secondAfter?.1
+            secondBefore: cursorContext.secondBefore,
+            firstBefore: cursorContext.firstBefore,
+            word: cursorContext.current,
+            firstAfter: cursorContext.firstAfter,
+            secondAfter: cursorContext.secondAfter
         )
     }
 

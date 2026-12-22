@@ -1,0 +1,8 @@
+{
+  "registries" : {
+    "divvun" : {
+      "url" : "https://pahkat-3.giellalt.org/swift"
+    }
+  },
+  "version" : 1
+}

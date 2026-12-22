@@ -1,9 +1,10 @@
 @testable import BaseKeyboard
-import DivvunSpell
+import DivvunRuntime
 import XCTest
 
 final class SpellBannerLoadingTests: XCTestCase {
     private let locale = KeyboardLocale(identifier: "se", languageName: "North Sámi")
+    private let fixture = ProofingFixture()
     private var window: UIWindow!
     private var sut: SpellBanner!
     /// Made-up words, so the speller doesn't know them. The picking test may add them to the shared user dictionary.
@@ -13,7 +14,7 @@ final class SpellBannerLoadingTests: XCTestCase {
         super.setUp()
         window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.isHidden = false
-        // The test host has no speller configured, so this initial load finds nothing.
+        // The test host has no proofing bundle, so this initial load finds nothing.
         sut = SpellBanner(theme: Theme.current(for: UITraitCollection(userInterfaceIdiom: .phone)))
     }
 
@@ -31,7 +32,8 @@ final class SpellBannerLoadingTests: XCTestCase {
             XCTAssertTrue(Thread.isMainThread)
             loaded.fulfill()
         }
-        sut.loadSpeller(from: try spellerURL(), locale: { self.locale })
+        try fixture.install()
+        sut.loadSpeller(from: bundle, locale: { self.locale })
         wait(for: [loaded], timeout: 10)
     }
 
@@ -39,18 +41,81 @@ final class SpellBannerLoadingTests: XCTestCase {
         try loadSpeller()
         showBanner()
 
-        sut.updateSuggestions(try CursorContext.from(leftPart: "xqzwv", rightPart: ""))
+        sut.updateSuggestions(try CursorContext(before: "viesu", after: ""))
 
-        let shown = expectation(for: NSPredicate { _, _ in self.texts().first == "\"xqzwv\"" }, evaluatedWith: nil)
+        let shown = expectation(for: NSPredicate { _, _ in self.texts().starts(with: ["\"viesu\"", "viessu"]) },
+                                evaluatedWith: nil)
         wait(for: [shown], timeout: 5)
     }
 
-    func test_missingSpeller_isNotLoaded() {
-        let loaded = expectation(description: "loaded")
-        loaded.isInverted = true
-        sut.spellerDidLoad = { loaded.fulfill() }
-        sut.loadSpeller(from: URL(fileURLWithPath: "/nonexistent/se.bhfst"), locale: { self.locale })
-        wait(for: [loaded], timeout: 1)
+    func test_finishingAWord_dropsItsSuggestions() throws {
+        try loadSpeller()
+        showBanner()
+
+        for _ in 0..<20 {
+            sut.updateSuggestions(try CursorContext(before: "viesu", after: ""))
+            sut.updateSuggestions(try CursorContext(before: "viesu ", after: ""))
+        }
+
+        let shown = expectation(for: NSPredicate { _, _ in self.texts().contains { !$0.isEmpty } }, evaluatedWith: nil)
+        shown.isInverted = true
+        wait(for: [shown], timeout: 1)
+    }
+
+    func test_missingPackage_isNotLoaded() {
+        assertNothingLoads()
+    }
+
+    func test_brokenPackage_isNotLoaded() throws {
+        try fixture.installBroken()
+        assertNothingLoads()
+    }
+
+    func test_bundleMissingFromThePackage_isNotLoaded() throws {
+        try fixture.install()
+        assertNothingLoads(path: "share/divvun/proofing/se-x-other.drb")
+    }
+
+    // MARK: - Updates
+
+    func test_theSamePackage_isNotLoadedAgain() throws {
+        try loadSpeller()
+        assertNothingLoads()
+    }
+
+    func test_anUpdatedPackage_isLoaded_andTheOldSpellerIsFreed() throws {
+        weak var oldService: UserDictionaryService?
+        weak var oldSpeller: Speller?
+        try autoreleasepool {
+            try loadSpeller()
+            oldService = sut.dictionaryService
+            oldSpeller = Mirror(reflecting: try XCTUnwrap(oldService)).descendant("speller") as? Speller
+        }
+        XCTAssertNotNil(oldSpeller)
+
+        try autoreleasepool { try loadSpeller() }
+
+        XCTAssertNil(oldService)
+        XCTAssertNil(oldSpeller)
+    }
+
+    func test_aBrokenUpdate_leavesTheSpellerInUse() throws {
+        try loadSpeller()
+        let service = sut.dictionaryService
+        try fixture.installBroken()
+        assertNothingLoads()
+        XCTAssertTrue(sut.dictionaryService === service)
+    }
+
+    func test_bannersAliveTogether_shareASpeller() throws {
+        func speller(of banner: SpellBanner) throws -> Speller {
+            try XCTUnwrap(Mirror(reflecting: try XCTUnwrap(banner.dictionaryService)).descendant("speller") as? Speller)
+        }
+        try loadSpeller()
+        let first = sut!
+        sut = SpellBanner(theme: Theme.current(for: UITraitCollection(userInterfaceIdiom: .phone)))
+        try loadSpeller(installing: false)
+        XCTAssertTrue(try speller(of: first) === speller(of: sut))
     }
 
     func test_pickingASuggestion_teachesTheUserDictionaryTheSuggestion_notTheTypo() throws {
@@ -61,12 +126,12 @@ final class SpellBannerLoadingTests: XCTestCase {
         sut.delegate = delegate
         // What the keyboard does after a suggestion is picked: the word is replaced, then a space is added.
         delegate.onSelect = { suggestion in
-            self.sut.updateSuggestions(try! CursorContext.from(leftPart: suggestion, rightPart: ""))
-            self.sut.updateSuggestions(try! CursorContext.from(leftPart: suggestion + " ", rightPart: ""))
+            self.sut.updateSuggestions(try! CursorContext(before: suggestion, after: ""))
+            self.sut.updateSuggestions(try! CursorContext(before: suggestion + " ", after: ""))
         }
 
         for length in 1...4 {
-            sut.updateSuggestions(try CursorContext.from(leftPart: String("zorb".prefix(length)), rightPart: ""))
+            sut.updateSuggestions(try CursorContext(before: String("zorb".prefix(length)), after: ""))
         }
         sut.didSelectBannerItem(try XCTUnwrap(sut.view as? SpellBannerView),
                                 item: SpellBannerItem(title: .normal("zorp"), value: "zorp"))
@@ -78,18 +143,28 @@ final class SpellBannerLoadingTests: XCTestCase {
     }
 
     // MARK: - Helpers
-    // MARK: - Helpers
 
-    private func spellerURL() throws -> URL {
-        let bundle = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "dicts", withExtension: "bundle"))
-        return bundle.appendingPathComponent("se.bhfst")
+    private var bundle: ProofingBundle {
+        ProofingBundle(package: ProofingFixture.package, path: ProofingFixture.path, clientURL: fixture.clientURL)
     }
 
-    private func loadSpeller() throws {
+    private func loadSpeller(installing: Bool = true) throws {
+        if installing {
+            try fixture.install()
+        }
         let loaded = expectation(description: "loaded")
         sut.spellerDidLoad = { loaded.fulfill() }
-        sut.loadSpeller(from: try spellerURL(), locale: { self.locale })
+        sut.loadSpeller(from: bundle, locale: { self.locale })
         wait(for: [loaded], timeout: 10)
+    }
+
+    private func assertNothingLoads(path: String = ProofingFixture.path) {
+        let loaded = expectation(description: "loaded")
+        loaded.isInverted = true
+        sut.spellerDidLoad = { loaded.fulfill() }
+        sut.loadSpeller(from: ProofingBundle(package: ProofingFixture.package, path: path, clientURL: fixture.clientURL),
+                        locale: { self.locale })
+        wait(for: [loaded], timeout: 1)
     }
 
     private func showBanner() {

@@ -1,10 +1,9 @@
 import Foundation
-import DivvunSpell
+import DivvunRuntime
 
 extension CursorContext {
-    static func from(proxy: UITextDocumentProxy) throws -> CursorContext {
-        return try CursorContext.from(leftPart: proxy.documentContextBeforeInput ?? "",
-                                  rightPart: proxy.documentContextAfterInput ?? "")
+    init(proxy: UITextDocumentProxy) throws {
+        try self.init(before: proxy.documentContextBeforeInput ?? "", after: proxy.documentContextAfterInput ?? "")
     }
 }
 

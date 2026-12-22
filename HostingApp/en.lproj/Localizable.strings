@@ -37,3 +37,30 @@
 "userDictionary" = "Your own words";
 "whenYouHaveFinished" = "When you have finished, return to this app to continue.";
 "word" = "Word";
+
+/* Shown in the keyboard banner while its speller is being downloaded */
+"Updating dictionaries" = "Updating dictionaries";
+
+/* Shown while spellers download. The first %@ is how much is downloaded so far, the second how much there is, such as 12 MB of 521 MB */
+"%1$@ of %2$@" = "%1$@ of %2$@";
+
+/* Shown when a download needs Wi-Fi. The first %@ is one or more languages, the second how much there is to download */
+"%1$@ (%2$@) will be downloaded when there is Wi-Fi." = "%1$@ (%2$@) will be downloaded when there is Wi-Fi.";
+
+/* Button that downloads a speller without waiting for Wi-Fi */
+"Download on Mobile Data" = "Download on Mobile Data";
+
+/* Shown when newer spellers can be downloaded. %@ is how much there is to download */
+"There are updates to the spellers (%@)." = "There are updates to the spellers (%@).";
+
+/* Button that downloads the newer spellers */
+"Update" = "Update";
+
+/* Shown above the reason why the spellers couldn't be downloaded or installed */
+"The spellers couldn’t be installed." = "The spellers couldn’t be installed.";
+
+/* Button that tries again to download and install the spellers */
+"Try Again" = "Try Again";
+
+/* %@ is one or more languages */
+"There is no speller for %@ yet." = "There is no speller for %@ yet.";

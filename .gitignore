@@ -1,10 +1,12 @@
 .DS_Store
-project.xcworkspace
+project.xcworkspace/*
+!project.xcworkspace/xcshareddata/
+project.xcworkspace/xcshareddata/*
+!project.xcworkspace/xcshareddata/swiftpm/
+project.xcworkspace/xcshareddata/swiftpm/*
+!project.xcworkspace/xcshareddata/swiftpm/configuration/
 xcuserdata
 Frameworks
 Static
-dicts.bundle
 DerivedData/
-Pods/
-*.xcworkspace/
 import-strings.log

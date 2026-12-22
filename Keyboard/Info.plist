@@ -2,10 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>DivvunSpellerPath</key>
-	<string>se.bhfst</string>
-	<key>DivvunSpellerPackageKey</key>
-	<string>https://pahkat.uit.no/main/packages/speller-sme?channel=nightly&amp;platform=mobile</string>
+	<key>DivvunProofingChannel</key>
+	<string>stable</string>
+	<key>DivvunProofingPackage</key>
+	<string>main/proofing-sme</string>
+	<key>DivvunProofingPath</key>
+	<string>share/divvun/proofing/se.drb</string>
 	<key>DivvunContactEmail</key>
 	<string>feedback@divvun.no</string>
 	<key>CFBundleDevelopmentRegion</key>

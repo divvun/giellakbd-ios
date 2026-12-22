@@ -1,5 +1,4 @@
 import UIKit
-import DivvunSpell
 
 public enum SpellBannerItemTitle {
     case humanInput(String, isCorrect: Bool)

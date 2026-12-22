@@ -1,4 +1,4 @@
-import DivvunSpell
+import DivvunRuntime
 
 final class UserDictionaryService {
     public let dictionary: UserDictionary
@@ -45,7 +45,7 @@ final class UserDictionaryService {
 
         updateLastContextIfNeeded(with: saveCandidateContext)
 
-        if speller.contains(word: saveCandidateContext.word) == false {
+        if speller.isMisspelt(saveCandidateContext.word) {
             lastSavedContextId = dictionary.addCandidate(context: saveCandidateContext)
             lastSavedContext = saveCandidateContext
         }
@@ -70,10 +70,9 @@ final class UserDictionaryService {
 }
 
 extension Speller {
-    public func contains(word: String) -> Bool {
-        guard let contains = try? isCorrect(word: word) else {
-            return false
-        }
-        return contains
+    /// Whether the speller knows `word` to be misspelt. When it fails it doesn't, so that a speller that can't check
+    /// words doesn't teach the user dictionary every one of them.
+    func isMisspelt(_ word: String) -> Bool {
+        (try? isCorrect(word)) == false
     }
 }

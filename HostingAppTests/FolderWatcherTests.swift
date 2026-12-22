@@ -100,5 +100,5 @@ private final class DelegateSpy: FolderWatcherDelegate {
 
 private final class DownloadSpy: IPCDelegate {
     func didBeginDownloading(id: String) {}
-    func didFinishInstalling(id: String) {}
+    func didEndDownloading(id: String) {}
 }

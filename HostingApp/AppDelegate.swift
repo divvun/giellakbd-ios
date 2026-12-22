@@ -1,6 +1,5 @@
-import Sentry
+import PahkatMobile
 import UIKit
-import PahkatClient
 
 final class AppNavControllerDelegate: NSObject, UINavigationControllerDelegate {
     func navigationController(_ navigationController: UINavigationController,
@@ -32,8 +31,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     //swiftlint:disable:next weak_delegate
     let ncDelegate = AppNavControllerDelegate()
 
-    let pahkat = PahkatWrapper()
-    private var isInstalling = false
+    let proofing = ProofingInstaller()
 
     var isKeyboardEnabled: Bool {
         return !Bundle.enabledKeyboardBundles.isEmpty
@@ -42,7 +40,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         AppDelegate.instance = self
-        Pahkat.enableLogging()
+        proofing.open()
 
         Strings.languageCode = KeyboardSettings.languageCode
 
@@ -51,10 +49,30 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Migrate the databases
         UserDictionary.migrate()
 
+        // BGTaskScheduler, which replaces background fetch, needs a key in Info.plist, and kbdgen drops those it
+        // doesn't know.
         let oneDay: Double = 60 * 60 * 24
         UIApplication.shared.setMinimumBackgroundFetchInterval(oneDay)
 
         return true
+    }
+
+    func didBecomeActive() {
+        // A keyboard enabled since the launch needs the database too.
+        UserDictionary.migrate()
+        proofing.update()
+    }
+
+    /// iOS wakes the app now and then to look for updates to the spellers.
+    func application(_: UIApplication,
+                     performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        proofing.update(always: true) { completionHandler(.newData) }
+    }
+
+    /// The spellers have been downloaded while the app was in the background.
+    func application(_: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        PahkatClient.handleEvents(forBackgroundURLSession: identifier, completionHandler: completionHandler)
     }
 
     func showInstructionsOnFirstLaunchIfNeeded() {

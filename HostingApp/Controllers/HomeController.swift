@@ -1,5 +1,4 @@
 import UIKit
-import RxSwift
 
 final class HomeController: ViewController<HomeView>, HideNavBar {
     @objc private func openLanguages() {
@@ -42,45 +41,22 @@ final class HomeController: ViewController<HomeView>, HideNavBar {
         refreshUI()
     }
 
-    private let bag = DisposeBag()
-    private var doingPahkat = false
-
     @objc private func refreshUI() {
-        DispatchQueue.main.async {
-            self.contentView.configStack?.isHidden = AppDelegate.instance.isKeyboardEnabled
+        contentView.configStack?.isHidden = AppDelegate.instance.isKeyboardEnabled
+        showProofingStatus()
+    }
 
-            if self.doingPahkat {
-                return
-            }
-
-            if let pahkat = AppDelegate.instance.pahkat {
-                DispatchQueue.global(qos: .userInitiated).async {
-                    pahkat.checkForSpellerUpdates(logger: { [weak self] message in
-                        print(message)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150), execute: { [weak self] in
-                            if let self = self, self.doingPahkat {
-                                self.setProgress(value: message)
-                            }
-                        })
-                    }).subscribe(onSuccess: { [weak self] _ in
-                        self?.hideProgress()
-                    }, onError: { [weak self] error in
-                        self?.setProgress(value: "Error: \(String(describing: error))")
-                        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(3), execute: { [weak self] in
-                            self?.hideProgress()
-                        })
-                    }).disposed(by: self.bag)
-                }
-            }
-
-            self.doingPahkat = true
-        }
+    private func showProofingStatus() {
+        contentView.proofingStatus.show(AppDelegate.instance.proofing)
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
         title = Strings.localizedName
+
+        contentView.addProofingStatus()
+        AppDelegate.instance.proofing.onChange = { [weak self] in self?.showProofingStatus() }
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(refreshUI),
@@ -109,23 +85,6 @@ final class HomeController: ViewController<HomeView>, HideNavBar {
         // Settings button must not show with no keyboards enabled
         if KeyboardLocale.enabledLocales.isEmpty {
             contentView.personalDictionary.isHidden = true
-        }
-    }
-
-    func setProgress(value: String) {
-        DispatchQueue.main.async {
-            self.contentView.mainStack?.isHidden = true
-            self.contentView.progressView?.isHidden = false
-
-            self.contentView.progressLabel?.text = value
-        }
-    }
-
-    func hideProgress() {
-        DispatchQueue.main.async {
-            self.contentView.progressView?.isHidden = true
-            self.contentView.mainStack?.isHidden = false
-            self.doingPahkat = false
         }
     }
 

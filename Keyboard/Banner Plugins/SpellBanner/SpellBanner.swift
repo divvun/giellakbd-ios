@@ -1,6 +1,5 @@
 import Foundation
-import Sentry
-import DivvunSpell
+import DivvunRuntime
 
 struct SuggestionResult {
     let suggestions: [String]
@@ -18,7 +17,9 @@ protocol SpellBannerDelegate: AnyObject {
 public final class SpellBanner: Banner {
     weak var delegate: SpellBannerDelegate?
     private(set) var dictionaryService: UserDictionaryService?
-    private var speller: Speller?
+    private var speller: LoadedSpeller?
+    /// The last speller loaded, which `speller` is about to be if it isn't yet. Only used on the loader's queue.
+    private weak var lastLoaded: LoadedSpeller?
     private let bannerView: SpellBannerView
     private let opQueue: OperationQueue = {
         let opQueue = OperationQueue()
@@ -29,9 +30,6 @@ public final class SpellBanner: Banner {
     /// Serial, so the user dictionary sees each context in order. Its writes go to SQLite, which is too slow
     /// to do on the main thread for every keystroke.
     let dictionaryQueue = DispatchQueue(label: "SpellBanner.userDictionary", qos: .utility)
-    /// Serial, so if a speller is reloaded while an earlier load is still running, the later one wins.
-    /// User-initiated: suggestions can't appear until it finishes.
-    private let spellerLoadingQueue = DispatchQueue(label: "SpellBanner.spellerLoading", qos: .userInitiated)
     /// Called on the main thread once a speller has loaded and is in use. For tests.
     var spellerDidLoad: (() -> Void)?
 
@@ -39,36 +37,12 @@ public final class SpellBanner: Banner {
         bannerView
     }
 
-    var spellerURL: URL? {
-        let spellerPackagesDir = KeyboardSettings.pahkatStoreURL
-            .appendingPathComponent("pkg")
-
-        let currentKeyboard = Bundle.main
-
-        guard let spellerKey = currentKeyboard.spellerPackageKey,
-            let packageId = spellerKey.pathComponents.last
-        else {
-            print("No speller package key found; BHFST not loaded.")
-            return nil
-        }
-
-        guard let spellerPath = currentKeyboard.spellerPath else {
-            print("No speller path found; BHFST not loaded.")
-            return nil
-        }
-
-        return spellerPackagesDir
-            .appendingPathComponent(packageId)
-            .appendingPathComponent(spellerPath)
-    }
-
-    var spellerNeedsInstall: Bool {
-        guard let spellerURL = spellerURL else {
+    /// Whether the keyboard has all that the app installs for its suggestions.
+    var isInstalled: Bool {
+        guard let bundle = Bundle.main.proofingBundle else {
             return false
         }
-        let hasSpeller = FileManager.default.fileExists(atPath: spellerURL.path)
-        let databaseExists = FileManager.default.fileExists(atPath: UserDictionary.dbFilePath)
-        return !hasSpeller || !databaseExists
+        return bundle.isInstalled && FileManager.default.fileExists(atPath: UserDictionary.dbFilePath)
     }
 
     init(theme: Theme) {
@@ -87,9 +61,10 @@ public final class SpellBanner: Banner {
             }
         }
 
-        let currentWord = context.current.1
+        let currentWord = context.current
 
         if currentWord.isEmpty {
+            opQueue.cancelAllOperations()
             bannerView.clearSuggestions()
             return
         }
@@ -108,7 +83,7 @@ public final class SpellBanner: Banner {
     private func getSuggestionsFor(_ word: String, completion: @escaping SuggestionCompletion) {
         opQueue.cancelAllOperations()
         let dictionary = self.dictionaryService?.dictionary
-        let speller = self.speller
+        let speller = self.speller?.speller
         let suggestionOp = SuggestionOperation(userDictionary: dictionary, speller: speller, word: word, completion: completion)
         opQueue.addOperation(suggestionOp)
     }
@@ -133,48 +108,32 @@ public final class SpellBanner: Banner {
         bannerView.updateTheme(theme)
     }
 
+    /// Takes up the speller now installed, if it isn't the one in use already.
     public func loadSpeller() {
-        loadSpeller(from: spellerURL, locale: { KeyboardLocale.current })
+        guard let bundle = Bundle.main.proofingBundle else {
+            print("This keyboard has no proofing bundle")
+            return
+        }
+        loadSpeller(from: bundle, locale: { KeyboardLocale.current })
     }
 
-    func loadSpeller(from spellerURL: URL?, locale: @escaping () -> KeyboardLocale) {
-        print("Loading speller…")
-
-        // `speller` and `dictionaryService` are read on the main thread on every keystroke, so load on a
-        // background queue but only hand the results over on the main thread.
-        spellerLoadingQueue.async { [weak self] in
-            print("Dispatching request to load speller…")
-
-            guard let spellerPath = spellerURL?.path else {
-                print("Unable to get spellerURL; BHFST not loaded")
+    func loadSpeller(from bundle: ProofingBundle, locale: @escaping () -> KeyboardLocale) {
+        // `speller` and `dictionaryService` are read on the main thread on every keystroke, so they load on a
+        // background queue, but are only handed over on the main thread.
+        SpellerLoader.shared.load(bundle) { [weak self] loaded in
+            // When the one installed doesn't load, the one in use, if any, stays.
+            guard let self, let loaded, loaded !== lastLoaded else {
                 return
             }
-
-            if !FileManager.default.fileExists(atPath: spellerPath) {
-                print("No speller at: \(spellerPath)")
-                print("DivvunSpell **not** loaded.")
-                return
-            }
-
-            let speller: Speller
-            do {
-                let archive = try SpellerArchive.open(path: spellerPath)
-                speller = try archive.speller()
-                print("DivvunSpell loaded!")
-            } catch let error {
-                SentrySDK.capture(error: error)
-                print("DivvunSpell **not** loaded.")
-                return
-            }
+            lastLoaded = loaded
 
             // Created here, as it opens the user dictionary database.
             let dictionaryService = FeatureFlag.userDictionary
-                ? UserDictionaryService(speller: speller, locale: locale())
+                ? UserDictionaryService(speller: loaded.speller, locale: locale())
                 : nil
 
             DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.speller = speller
+                self.speller = loaded
                 self.dictionaryService = dictionaryService
                 self.spellerDidLoad?()
             }
@@ -197,8 +156,8 @@ extension SpellBanner: SpellBannerViewDelegate {
 }
 
 final class SuggestionOperation: Operation, @unchecked Sendable {
-    weak var userDictionary: UserDictionary?
-    weak var speller: Speller?
+    private weak var userDictionary: UserDictionary?
+    private weak var speller: Speller?
     let word: String
     let completion: SuggestionCompletion
 
@@ -212,48 +171,49 @@ final class SuggestionOperation: Operation, @unchecked Sendable {
         self.completion = completion
     }
 
+    override func cancel() {
+        super.cancel()
+        // Ends the wait for a search in progress, so the next word's can start. Only this operation's: the speller
+        // isn't given a word before the operation runs.
+        if isExecuting {
+            speller?.cancel()
+        }
+    }
+
     override func main() {
         if isCancelled {
             return
         }
 
-        // Hold the speller for the whole operation, so it can't go away between the two lookups.
         guard let speller = speller else {
-            DispatchQueue.main.async {
-                self.completion(nil)
-            }
+            complete(nil)
             return
         }
 
-        let suggestions = getSuggestions(for: word, speller: speller)
-        // Checked here rather than when building the banner items, which happens on the main thread.
-        let isWordCorrect = (try? speller.isCorrect(word: word)) ?? false
-        if !isCancelled {
-            let result = SuggestionResult(suggestions: suggestions, isWordCorrect: isWordCorrect)
-            DispatchQueue.main.async {
-                self.completion(result)
+        let userSuggestions = userDictionary?.getSuggestions(for: word).prefix(1).map { "*" + $0 } ?? []
+        if isCancelled {
+            return
+        }
+        do {
+            // Nil when the search was cancelled.
+            guard let words = try speller.checkLatest(word) else {
+                return
             }
+            // Text with no letter or digit in it has no words, and so nothing misspelt.
+            complete(SuggestionResult(suggestions: userSuggestions + words.flatMap(\.suggestions).prefix(3).map(\.value),
+                                      isWordCorrect: words.allSatisfy(\.isCorrect)))
+        } catch {
+            print("No suggestions: \(error)")
+            complete(SuggestionResult(suggestions: userSuggestions, isWordCorrect: false))
         }
     }
 
-    private func getSuggestions(for word: String, speller: Speller) -> [String] {
-        var suggestions: [String] = []
-
-        if let dictionary = userDictionary {
-            let userSuggestions = dictionary.getSuggestions(for: word)
-            if !userSuggestions.isEmpty {
-                let userSuggestion = ["*" + userSuggestions[0]]
-                suggestions.append(contentsOf: userSuggestion)
-            } else {
-                suggestions.append(contentsOf: userSuggestions)
+    private func complete(_ result: SuggestionResult?) {
+        DispatchQueue.main.async {
+            // A later word, or none, may have taken this one's place since.
+            if !self.isCancelled {
+                self.completion(result)
             }
         }
-        
-        let spellerSuggestions = (try? speller
-            .suggest(word: word)
-            .prefix(3)) ?? []
-        suggestions.append(contentsOf: spellerSuggestions)
-    
-        return suggestions
     }
 }

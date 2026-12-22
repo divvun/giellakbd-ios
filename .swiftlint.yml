@@ -1,5 +1,4 @@
 excluded:
-  - Pods
   - HostingApp/Strings.swift
 
 

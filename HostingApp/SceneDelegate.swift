@@ -25,6 +25,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         NotificationCenter.default.post(Notification(name: .HostingAppWillEnterForeground))
     }
 
+    func sceneDidBecomeActive(_: UIScene) {
+        AppDelegate.instance.didBecomeActive()
+    }
+
     func scene(_: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
         for context in urlContexts {
             AppDelegate.instance.parseUrl(context.url)

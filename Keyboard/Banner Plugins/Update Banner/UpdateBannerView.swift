@@ -20,6 +20,12 @@ final class UpdateBannerView: UIView, BannerView {
         setupStackView()
         setupLabel()
         setupActivityIndicator()
+        // The app shows how far the download is, and goes on with one that stopped.
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openHostingApp)))
+    }
+
+    @objc private func openHostingApp() {
+        URLOpener().openHostingApp(responder: self)
     }
 
     private func setupStackView() {
@@ -33,7 +39,7 @@ final class UpdateBannerView: UIView, BannerView {
 
     private func setupLabel() {
         stackView.addArrangedSubview(label)
-        label.text = "Updating dictionaries"
+        label.text = NSLocalizedString("Updating dictionaries", comment: "Shown in the keyboard banner during a download")
     }
 
     private func setupActivityIndicator() {

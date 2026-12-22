@@ -18,8 +18,9 @@ final class KeyboardSettings {
         return url
     }()
 
-    static var pahkatStoreURL: URL = {
-        return groupContainerURL.appendingPathComponent("pahkat")
+    /// The directory of the app's Pahkat client, which installs the proofing packages the keyboards read.
+    static var pahkatClientURL: URL = {
+        return groupContainerURL.appendingPathComponent("pahkat-client", isDirectory: true)
     }()
 
     static var languageCode: String {

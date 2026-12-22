@@ -485,14 +485,8 @@ struct ThemeFactory {
         }
         let isPad = form.usesIPadLayout
         let size: CGFloat = isPad ? 15 : 13
-        let font: UIFont
-        if #available(iOS 16.0, *) {
-            font = UIFont.systemFont(ofSize: size, weight: .regular, width: .compressed)
-        } else {
-            font = UIFont.systemFont(ofSize: size)
-        }
         return SpaceBarLanguageLabel(
-            font: font,
+            font: UIFont.systemFont(ofSize: size, weight: .regular, width: .compressed),
             color: appearance == .light ? UIColor(white: 0, alpha: 0.2) : UIColor(white: 1, alpha: 0.3),
             trailingInset: isPad ? 5.25 : 6,
             baseline: isPad ? 7 : 6.67

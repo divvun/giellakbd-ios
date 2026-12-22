@@ -1,5 +1,5 @@
 @testable import BaseKeyboard
-import DivvunSpell
+import DivvunRuntime
 import XCTest
 
 final class ReplaceCurrentWordTests: XCTestCase {

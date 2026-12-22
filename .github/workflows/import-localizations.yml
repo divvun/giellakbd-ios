@@ -10,11 +10,11 @@ on:
         default: 'main'
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     strategy:
       max-parallel: 4
       matrix:
-        xcode: ["16.2"]
+        xcode: ["26.6"]
     steps:
     - uses: actions/checkout@v4
       with:

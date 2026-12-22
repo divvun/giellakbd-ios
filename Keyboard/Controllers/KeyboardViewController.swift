@@ -1,5 +1,5 @@
 import UIKit
-import DivvunSpell
+import DivvunRuntime
 
 protocol KeyboardViewProvider {
     var delegate: (KeyboardViewDelegate & KeyboardViewKeyboardKeyDelegate)? { get set }
@@ -501,6 +501,7 @@ open class KeyboardViewController: UIInputViewController {
 
         self.disablesDelayingGestureRecognizers = true
         updateThemeIfNeeded()
+        bannerManager?.keyboardWillAppear()
 
         // needsInputModeSwitchKey isn't guaranteed to be accurate in viewDidLoad, where the layout is first built.
         // Rebuild if it has changed so the globe key appears exactly when the system expects us to provide one.
@@ -542,7 +543,7 @@ open class KeyboardViewController: UIInputViewController {
     }
 
     private func propagateTextInputUpdateToBanner() {
-        if let context = try? CursorContext.from(proxy: textDocumentProxy) {
+        if let context = try? CursorContext(proxy: textDocumentProxy) {
             bannerManager?.propagateTextInputUpdateToBanners(newContext: context)
         }
     }
@@ -959,12 +960,10 @@ extension UITextDocumentProxy {
     func deleteCurrentWord() throws {
         let before = documentContextBeforeInput ?? ""
         let after = documentContextAfterInput ?? ""
-        let ctx = try CursorContext.from(leftPart: before, rightPart: after)
-        let word = ctx.current.1
-        // The speller ends words at punctuation like `/` or `;`, but `currentOffset` is counted from the last space,
-        // so it would move the cursor too far back and delete the end of the text before the punctuation. Find how
-        // much of the speller's word is before the cursor instead.
-        let offset = CursorContext.offset(ofCursorIn: word, before: before, after: after) ?? Int(ctx.currentOffset)
+        let word = try CursorContext(before: before, after: after).current
+        guard let offset = CursorContext.offset(ofCursorIn: word, before: before, after: after) else {
+            return
+        }
         adjustTextPosition(byCharacterOffset: word.count - offset)
 
         for _ in 0 ..< word.count {

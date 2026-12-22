@@ -1,8 +1,10 @@
 @testable import BaseKeyboard
-import DivvunSpell
+import DivvunRuntime
 import XCTest
 
 final class SpellBannerSuggestionsTests: XCTestCase {
+    private let fixture = ProofingFixture()
+
     // MARK: - Banner items
 
     func test_incorrectWord_firstSuggestionIsACorrection() {
@@ -41,16 +43,49 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     // MARK: - Suggestion operation
 
     func test_operation_checksTheWordWithTheSpeller() throws {
-        let speller = try makeSpeller()
-        let misspelt = "xqzwv"
-        // Common North Sámi words, so the loop covers both answers.
-        let known = try XCTUnwrap(["ja", "mun", "son", "sámegiella"].first { (try? speller.isCorrect(word: $0)) == true })
+        let speller = try fixture.speller()
 
-        for word in [misspelt, known] {
-            let outcome = try XCTUnwrap(result(for: word, speller: speller))
-            XCTAssertEqual(outcome.isWordCorrect, try speller.isCorrect(word: word), word)
-            XCTAssertEqual(outcome.suggestions, Array(try speller.suggest(word: word).prefix(3)), word)
+        let misspelt = try XCTUnwrap(result(for: "viesu", speller: speller))
+        XCTAssertFalse(misspelt.isWordCorrect)
+        XCTAssertEqual(misspelt.suggestions, ["viessu"])
+
+        let known = try XCTUnwrap(result(for: "viessu", speller: speller))
+        XCTAssertTrue(known.isWordCorrect)
+        XCTAssertEqual(known.suggestions, [])
+    }
+
+    func test_operation_textWithoutAWord_isCorrect() throws {
+        let outcome = try XCTUnwrap(result(for: "–", speller: try fixture.speller()))
+        XCTAssertTrue(outcome.isWordCorrect)
+        XCTAssertEqual(outcome.suggestions, [])
+    }
+
+    func test_operation_putsTheUserDictionarysSuggestionFirst() throws {
+        let dictionary = UserDictionary(locale: KeyboardLocale(identifier: "se-x-test", languageName: "Test"))
+        dictionary.addWordManually("viesut")
+        defer { dictionary.removeWord("viesut") }
+
+        let outcome = try XCTUnwrap(result(for: "viesu", speller: try fixture.speller(), userDictionary: dictionary))
+        XCTAssertEqual(outcome.suggestions, ["*viesut", "viessu"])
+    }
+
+    func test_operation_cancelledWhileItRuns_doesNotComplete() throws {
+        let speller = try fixture.speller()
+        let queue = OperationQueue()
+        for length in 1...40 {
+            let op = SuggestionOperation(userDictionary: nil, speller: speller,
+                                         word: String(repeating: "viesu", count: length)) { _ in
+                XCTFail("completed")
+            }
+            queue.addOperation(op)
+            op.cancel()
         }
+        queue.waitUntilAllOperationsAreFinished()
+        let mainQueueDrained = expectation(description: "drained")
+        DispatchQueue.main.async { mainQueueDrained.fulfill() }
+        wait(for: [mainQueueDrained], timeout: 5)
+
+        XCTAssertNotNil(result(for: "viesu", speller: speller), "the speller goes on working")
     }
 
     func test_operation_withoutASpeller_givesNoResult() {
@@ -60,7 +95,7 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     func test_operation_cancelled_doesNotComplete() throws {
         let completed = expectation(description: "completion")
         completed.isInverted = true
-        let op = SuggestionOperation(userDictionary: nil, speller: try makeSpeller(), word: "helo") { _ in
+        let op = SuggestionOperation(userDictionary: nil, speller: try fixture.speller(), word: "helo") { _ in
             completed.fulfill()
         }
         op.cancel()
@@ -69,7 +104,7 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     }
 
     func test_operation_completesOnTheMainThread() throws {
-        let speller = try makeSpeller()
+        let speller = try fixture.speller()
         let done = expectation(description: "completion")
         let op = SuggestionOperation(userDictionary: nil, speller: speller, word: "helo") { _ in
             XCTAssertTrue(Thread.isMainThread)
@@ -82,10 +117,10 @@ final class SpellBannerSuggestionsTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func result(for word: String, speller: Speller?) -> SuggestionResult? {
+    private func result(for word: String, speller: Speller?, userDictionary: UserDictionary? = nil) -> SuggestionResult? {
         let done = expectation(description: "completion")
         var result: SuggestionResult?
-        let op = SuggestionOperation(userDictionary: nil, speller: speller, word: word) {
+        let op = SuggestionOperation(userDictionary: userDictionary, speller: speller, word: word) {
             result = $0
             done.fulfill()
         }
@@ -103,11 +138,5 @@ final class SpellBannerSuggestionsTests: XCTestCase {
         case .normal(let word):
             return "normal:\(word)=\(item.value)"
         }
-    }
-
-    private func makeSpeller() throws -> Speller {
-        let bundle = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "dicts", withExtension: "bundle"))
-        let path = bundle.appendingPathComponent("se.bhfst").path
-        return try SpellerArchive.open(path: path).speller()
     }
 }

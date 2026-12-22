@@ -55,12 +55,8 @@ final class FolderWatcher {
     }
 }
 
+/// Empty when there is no such folder, which is so for a keyboard until the app has made it.
 private func getFolderContents(url: URL) -> Set<URL> {
-    do {
-        let contents = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [])
-        return Set(contents)
-    } catch {
-        print("Error getting watched folder contents: \(error)")
-        return Set()
-    }
+    let contents = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [])
+    return Set(contents ?? [])
 }

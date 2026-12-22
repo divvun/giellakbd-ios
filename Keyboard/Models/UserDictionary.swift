@@ -53,7 +53,14 @@ public final class UserDictionary {
             return nil
         }
         try? database.execute("PRAGMA foreign_keys = ON;")
-        createTablesIfNeeded(database: database)
+        do {
+            try createTablesIfNeeded(database: database)
+        } catch {
+            // Without full access, a keyboard can't write to the app group's container, so it has no dictionary until
+            // the app has made one.
+            print("No user dictionary: \(error)")
+            return nil
+        }
         return database
     }()
 
@@ -61,13 +68,9 @@ public final class UserDictionary {
         self.locale = locale
     }
 
-    private func createTablesIfNeeded(database: Connection) {
-        do {
-            try createUserWordTable(database: database)
-            try createWordContextTable(database: database)
-        } catch {
-            fatalError("Error creating database table: \(error)")
-        }
+    private func createTablesIfNeeded(database: Connection) throws {
+        try createUserWordTable(database: database)
+        try createWordContextTable(database: database)
     }
 
     private func createUserWordTable(database: Connection) throws {

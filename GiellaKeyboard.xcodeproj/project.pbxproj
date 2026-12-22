@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0E61E44D2910B076167B93B2 /* Pods_BaseKeyboard.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 549B2102C1A10ADC0210F4A0 /* Pods_BaseKeyboard.framework */; };
-		453EF99058C866F6341DC9F2 /* Pods_HostingApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3D44BBEBF97ED2A5D4A270A1 /* Pods_HostingApp.framework */; };
 		4E807DC119461DC700D875D1 /* Keyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E807DB919461DC700D875D1 /* Keyboard.appex */; };
 		4EF16F9619D255030076AFCB /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4EF16F9319D255030076AFCB /* Images.xcassets */; };
 		4EF16F9B19D2550D0076AFCB /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF16F9A19D2550D0076AFCB /* AppDelegate.swift */; };
@@ -47,10 +45,8 @@
 		999C30132428E6C000E127A6 /* UpdateBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999C30122428E6C000E127A6 /* UpdateBanner.swift */; };
 		999C30152428E70600E127A6 /* UpdateBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999C30142428E70600E127A6 /* UpdateBannerView.swift */; };
 		999C30172428E91000E127A6 /* BannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999C30162428E91000E127A6 /* BannerView.swift */; };
-		999C3019242A3FCF00E127A6 /* DownloadSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999C3018242A3FCF00E127A6 /* DownloadSimulator.swift */; };
 		99C12AE02D60C2C80096A499 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C655E85B1EC55D0800B12BE4 /* Localizable.strings */; };
 		99C12AE12D60C2C80096A499 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C655E85B1EC55D0800B12BE4 /* Localizable.strings */; };
-		99C4E5642431E89A005F8C8A /* PahkatWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C4E5632431E89A005F8C8A /* PahkatWrapper.swift */; };
 		99C4E56724320F49005F8C8A /* IPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C4E56524320CF0005F8C8A /* IPC.swift */; };
 		99C4E56824321740005F8C8A /* IPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C4E56524320CF0005F8C8A /* IPC.swift */; };
 		99DA18412408294A003E7353 /* WordContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99DA18402408294A003E7353 /* WordContextTests.swift */; };
@@ -63,7 +59,6 @@
 		B216A74F30A3371E00FA2050 /* SystemKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B216A74E30A3371E00FA2050 /* SystemKeysTests.swift */; };
 		B216A75130A3605000FA2050 /* DuoKeyboardHeightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B216A75030A3605000FA2050 /* DuoKeyboardHeightTests.swift */; };
 		B25493F72EAF79E400F7FB64 /* KeyboardHeightProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25493F62EAF79DA00F7FB64 /* KeyboardHeightProvider.swift */; };
-		B2993E132EABC4FA00CA493D /* dicts.bundle in Resources */ = {isa = PBXBuildFile; fileRef = B2993E122EABC4FA00CA493D /* dicts.bundle */; };
 		B2A808EA308918EE00A0D478 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A808E9308918EE00A0D478 /* SceneDelegate.swift */; };
 		B2D88A8A2EB75A16002B04A2 /* DeviceContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D88A892EB75A16002B04A2 /* DeviceContext.swift */; };
 		C0FFEE0000000000000000A2 /* KeyboardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A1 /* KeyboardViewTests.swift */; };
@@ -127,7 +122,6 @@
 		C6F2494F1F736E3E00840F2B /* KeyboardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6A3905A1EB61BF8009378C1 /* KeyboardSettings.swift */; };
 		C6F249681F736FEE00840F2B /* EntryPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F249671F736FEE00840F2B /* EntryPoint.swift */; };
 		C6F9564823E4520D009C469C /* init.m in Sources */ = {isa = PBXBuildFile; fileRef = C6F9564723E4520D009C469C /* init.m */; };
-		F3A7C9B96148D28465E514A0 /* Pods_HostingAppTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33D80275F0CB8E5720293784 /* Pods_HostingAppTests.framework */; };
 		FD1387D7234CB95400C5B916 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4EF16F9319D255030076AFCB /* Images.xcassets */; };
 		FD1387DD234CBF2B00C5B916 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4EF16F9319D255030076AFCB /* Images.xcassets */; };
 		FD294BA12191ADA700A5BD02 /* Keyboard-Bridging-Header.h in Headers */ = {isa = PBXBuildFile; fileRef = C6D304A61BFD73750023EC5F /* Keyboard-Bridging-Header.h */; };
@@ -136,6 +130,24 @@
 		FDAF59A922F9CCF200F7C9FC /* LongPressController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59A822F9CCF200F7C9FC /* LongPressController.swift */; };
 		FDAF59AF22F9CD0700F7C9FC /* KeyOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAF59AC22F9CD0700F7C9FC /* KeyOverlayView.swift */; };
 		FDBD09C52333A56800303152 /* SplitKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBD09C32333A50E00303152 /* SplitKeyboard.swift */; };
+		B2A1D0030000000000000001 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000001 /* SQLite */; };
+		B2A1D0030000000000000002 /* DivvunRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000002 /* DivvunRuntime */; };
+		B2A1D0030000000000000003 /* PahkatMobile in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000003 /* PahkatMobile */; };
+		B2A1D0030000000000000004 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000004 /* SQLite */; };
+		B2A1D0030000000000000005 /* DivvunRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000005 /* DivvunRuntime */; };
+		B2A1D0030000000000000006 /* DeviceKit in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000006 /* DeviceKit */; };
+		B2A1D0050000000000000001 /* ProofingBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000001 /* ProofingBundle.swift */; };
+		B2A1D0050000000000000002 /* ProofingBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000001 /* ProofingBundle.swift */; };
+		B2A1D0050000000000000003 /* SpellerLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000002 /* SpellerLoader.swift */; };
+		B2A1D0050000000000000004 /* PackageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000003 /* PackageClient.swift */; };
+		B2A1D0050000000000000005 /* ProofingInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000004 /* ProofingInstaller.swift */; };
+		B2A1D0050000000000000006 /* ProofingStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000005 /* ProofingStatusView.swift */; };
+		B2A1D0050000000000000007 /* pahkat-keys.styx in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000006 /* pahkat-keys.styx */; };
+		B2A1D0060000000000000007 /* proofing.pkt.box in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000007 /* proofing.pkt.box */; };
+		B2A1D0060000000000000008 /* ProofingFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000008 /* ProofingFixture.swift */; };
+		B2A1D0060000000000000009 /* IPCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000009 /* IPCTests.swift */; };
+		B2A1D006000000000000000A /* ProofingInstallerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000A /* ProofingInstallerTests.swift */; };
+		B2A1D0030000000000000007 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = B2A1D0020000000000000007 /* SQLite */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -197,9 +209,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		21891051959D7C0DDD9BEE95 /* Pods-HostingApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HostingApp.debug.xcconfig"; path = "Target Support Files/Pods-HostingApp/Pods-HostingApp.debug.xcconfig"; sourceTree = "<group>"; };
-		33D80275F0CB8E5720293784 /* Pods_HostingAppTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_HostingAppTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		3D44BBEBF97ED2A5D4A270A1 /* Pods_HostingApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_HostingApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E807D9319461D9000D875D1 /* HostingApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HostingApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E807DB919461DC700D875D1 /* Keyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Keyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E807DBC19461DC700D875D1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -207,8 +216,6 @@
 		4EF16F9219D254EA0076AFCB /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4EF16F9319D255030076AFCB /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
 		4EF16F9A19D2550D0076AFCB /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		549B2102C1A10ADC0210F4A0 /* Pods_BaseKeyboard.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BaseKeyboard.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		918C979CC29BFB0258458332 /* Pods-BaseKeyboard.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BaseKeyboard.release.xcconfig"; path = "Target Support Files/Pods-BaseKeyboard/Pods-BaseKeyboard.release.xcconfig"; sourceTree = "<group>"; };
 		9904409423FAC0C50063064E /* DisclosureCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisclosureCell.swift; sourceTree = "<group>"; };
 		9904409A23FBDC200063064E /* KeyboardLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLocale.swift; sourceTree = "<group>"; };
 		9904409C23FBE63F0063064E /* KeyboardLocalesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLocalesViewController.swift; sourceTree = "<group>"; };
@@ -241,21 +248,16 @@
 		999C30122428E6C000E127A6 /* UpdateBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateBanner.swift; sourceTree = "<group>"; };
 		999C30142428E70600E127A6 /* UpdateBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateBannerView.swift; sourceTree = "<group>"; };
 		999C30162428E91000E127A6 /* BannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BannerView.swift; sourceTree = "<group>"; };
-		999C3018242A3FCF00E127A6 /* DownloadSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadSimulator.swift; sourceTree = "<group>"; };
-		99C4E5632431E89A005F8C8A /* PahkatWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PahkatWrapper.swift; sourceTree = "<group>"; };
 		99C4E56524320CF0005F8C8A /* IPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPC.swift; sourceTree = "<group>"; };
 		99DA18402408294A003E7353 /* WordContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordContextTests.swift; sourceTree = "<group>"; };
 		99DA184224095AD0003E7353 /* UserDictionaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDictionaryService.swift; sourceTree = "<group>"; };
 		99DA1845240D09B5003E7353 /* UserDictionaryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDictionaryServiceTests.swift; sourceTree = "<group>"; };
 		99DD30F423E3059C0065E8D8 /* Audio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Audio.swift; sourceTree = "<group>"; };
-		9C51EB456E98876CB8BCC6AE /* Pods-HostingAppTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HostingAppTests.release.xcconfig"; path = "Target Support Files/Pods-HostingAppTests/Pods-HostingAppTests.release.xcconfig"; sourceTree = "<group>"; };
 		B216A74E30A3371E00FA2050 /* SystemKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemKeysTests.swift; sourceTree = "<group>"; };
 		B216A75030A3605000FA2050 /* DuoKeyboardHeightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoKeyboardHeightTests.swift; sourceTree = "<group>"; };
 		B25493F62EAF79DA00F7FB64 /* KeyboardHeightProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardHeightProvider.swift; sourceTree = "<group>"; };
-		B2993E122EABC4FA00CA493D /* dicts.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = dicts.bundle; sourceTree = "<group>"; };
 		B2A808E9308918EE00A0D478 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		B2D88A892EB75A16002B04A2 /* DeviceContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceContext.swift; sourceTree = "<group>"; };
-		BE1EF09E62E0EF6B44F243E2 /* Pods-BaseKeyboard.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BaseKeyboard.debug.xcconfig"; path = "Target Support Files/Pods-BaseKeyboard/Pods-BaseKeyboard.debug.xcconfig"; sourceTree = "<group>"; };
 		C0FFEE0000000000000000A1 /* KeyboardViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000B1 /* SpellBannerViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellBannerViewTests.swift; sourceTree = "<group>"; };
 		C0FFEE0000000000000000C1 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
@@ -273,7 +275,6 @@
 		C0FFEE000000000000000105 /* FloatingKeyPopupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyPopupTests.swift; sourceTree = "<group>"; };
 		C0FFEE000000000000000201 /* TwoRowReturnKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwoRowReturnKey.swift; sourceTree = "<group>"; };
 		C0FFEE000000000000000203 /* TwoRowReturnKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwoRowReturnKeyTests.swift; sourceTree = "<group>"; };
-		C2E22B38A38E2FF1A8DD92DD /* Pods-HostingApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HostingApp.release.xcconfig"; path = "Target Support Files/Pods-HostingApp/Pods-HostingApp.release.xcconfig"; sourceTree = "<group>"; };
 		C610DA4720D3E40E00C84945 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = HostingApp/fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C61CC29120C8A5C000B213B8 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = HostingApp/sv.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C62AF50F252DC8BD00620D6F /* sma */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sma; path = HostingApp/sma.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -327,7 +328,6 @@
 		C6F249321F736DCE00840F2B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C6F249671F736FEE00840F2B /* EntryPoint.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EntryPoint.swift; sourceTree = "<group>"; };
 		C6F9564723E4520D009C469C /* init.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = init.m; sourceTree = "<group>"; };
-		CF01DE0EFCA72C1979A8DDC7 /* Pods-HostingAppTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HostingAppTests.debug.xcconfig"; path = "Target Support Files/Pods-HostingAppTests/Pods-HostingAppTests.debug.xcconfig"; sourceTree = "<group>"; };
 		FDAF59A222F9CCE000F7C9FC /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		FDAF59A322F9CCE100F7C9FC /* KeyDefinition.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyDefinition.swift; sourceTree = "<group>"; };
 		FDAF59A822F9CCF200F7C9FC /* LongPressController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongPressController.swift; sourceTree = "<group>"; };
@@ -335,6 +335,16 @@
 		FDAF59AB22F9CD0600F7C9FC /* KeyboardView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		FDAF59AC22F9CD0700F7C9FC /* KeyOverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyOverlayView.swift; sourceTree = "<group>"; };
 		FDBD09C32333A50E00303152 /* SplitKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitKeyboard.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000001 /* ProofingBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingBundle.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000002 /* SpellerLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellerLoader.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000003 /* PackageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackageClient.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000004 /* ProofingInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingInstaller.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000005 /* ProofingStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingStatusView.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000006 /* pahkat-keys.styx */ = {isa = PBXFileReference; lastKnownFileType = text; path = "pahkat-keys.styx"; sourceTree = "<group>"; };
+		B2A1D0040000000000000007 /* proofing.pkt.box */ = {isa = PBXFileReference; lastKnownFileType = file; path = proofing.pkt.box; sourceTree = "<group>"; };
+		B2A1D0040000000000000008 /* ProofingFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingFixture.swift; sourceTree = "<group>"; };
+		B2A1D0040000000000000009 /* IPCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPCTests.swift; sourceTree = "<group>"; };
+		B2A1D004000000000000000A /* ProofingInstallerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingInstallerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -343,8 +353,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6F249361F736DCE00840F2B /* BaseKeyboard.framework in Frameworks */,
-				453EF99058C866F6341DC9F2 /* Pods_HostingApp.framework in Frameworks */,
 				B2040C432FF423D600D15208 /* Sentry-Dynamic in Frameworks */,
+				B2A1D0030000000000000001 /* SQLite in Frameworks */,
+				B2A1D0030000000000000002 /* DivvunRuntime in Frameworks */,
+				B2A1D0030000000000000003 /* PahkatMobile in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,7 +372,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F3A7C9B96148D28465E514A0 /* Pods_HostingAppTests.framework in Frameworks */,
+				B2A1D0030000000000000007 /* SQLite in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -368,8 +380,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0E61E44D2910B076167B93B2 /* Pods_BaseKeyboard.framework in Frameworks */,
 				B2040C452FF4249D00D15208 /* Sentry-Dynamic in Frameworks */,
+				B2A1D0030000000000000004 /* SQLite in Frameworks */,
+				B2A1D0030000000000000005 /* DivvunRuntime in Frameworks */,
+				B2A1D0030000000000000006 /* DeviceKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,6 +418,8 @@
 				997550B523EAC631004ED6A5 /* UserDictionary.swift */,
 				99989FB52417970400EF8CD3 /* UserDictionary+Test.swift */,
 				99DA184224095AD0003E7353 /* UserDictionaryService.swift */,
+				B2A1D0040000000000000001 /* ProofingBundle.swift */,
+				B2A1D0040000000000000002 /* SpellerLoader.swift */,
 				999790B923F40E4F003F7885 /* WordContext.swift */,
 				9904409A23FBDC200063064E /* KeyboardLocale.swift */,
 				997021042416DF8C00A81A27 /* KeyboardLocale+AllLocales.swift */,
@@ -434,9 +450,6 @@
 				C6F249301F736DCE00840F2B /* BaseKeyboard */,
 				990440A323FC14A30063064E /* HostingAppTests */,
 				4E807D9419461D9000D875D1 /* Products */,
-				B2993E122EABC4FA00CA493D /* dicts.bundle */,
-				B5F8DAF05CECE053D3E8B4A5 /* Pods */,
-				D5BA55E745E4B75389D0CD62 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -479,6 +492,7 @@
 				4EF16F9219D254EA0076AFCB /* Info.plist */,
 				C655E85B1EC55D0800B12BE4 /* Localizable.strings */,
 				C67A3F3C1EE7F24900C9015C /* About.txt */,
+				B2A1D0040000000000000006 /* pahkat-keys.styx */,
 			);
 			name = "Supporting Files";
 			sourceTree = "<group>";
@@ -513,7 +527,6 @@
 				C6996B5422FC2C8B007EBC3D /* Utils.swift */,
 				991EE54F23D9AB4700DC3677 /* ViewDebugger.swift */,
 				C6F9564723E4520D009C469C /* init.m */,
-				999C3018242A3FCF00E127A6 /* DownloadSimulator.swift */,
 				99C4E56524320CF0005F8C8A /* IPC.swift */,
 				9930BD8E243CD2BF00C0EF7F /* FolderWatcher.swift */,
 			);
@@ -552,6 +565,10 @@
 				990440A623FC14A30063064E /* Info.plist */,
 				B216A74E30A3371E00FA2050 /* SystemKeysTests.swift */,
 				B216A75030A3605000FA2050 /* DuoKeyboardHeightTests.swift */,
+				B2A1D0040000000000000007 /* proofing.pkt.box */,
+				B2A1D0040000000000000008 /* ProofingFixture.swift */,
+				B2A1D0040000000000000009 /* IPCTests.swift */,
+				B2A1D004000000000000000A /* ProofingInstallerTests.swift */,
 			);
 			path = HostingAppTests;
 			sourceTree = "<group>";
@@ -609,22 +626,10 @@
 		99C4E5622431E888005F8C8A /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				99C4E5632431E89A005F8C8A /* PahkatWrapper.swift */,
+				B2A1D0040000000000000003 /* PackageClient.swift */,
+				B2A1D0040000000000000004 /* ProofingInstaller.swift */,
 			);
 			path = Models;
-			sourceTree = "<group>";
-		};
-		B5F8DAF05CECE053D3E8B4A5 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				BE1EF09E62E0EF6B44F243E2 /* Pods-BaseKeyboard.debug.xcconfig */,
-				918C979CC29BFB0258458332 /* Pods-BaseKeyboard.release.xcconfig */,
-				21891051959D7C0DDD9BEE95 /* Pods-HostingApp.debug.xcconfig */,
-				C2E22B38A38E2FF1A8DD92DD /* Pods-HostingApp.release.xcconfig */,
-				CF01DE0EFCA72C1979A8DDC7 /* Pods-HostingAppTests.debug.xcconfig */,
-				9C51EB456E98876CB8BCC6AE /* Pods-HostingAppTests.release.xcconfig */,
-			);
-			path = Pods;
 			sourceTree = "<group>";
 		};
 		C66222282940B722005AE505 /* Shared */ = {
@@ -668,6 +673,7 @@
 				999790B523F2F536003F7885 /* WordContextView.swift */,
 				999790B723F2F548003F7885 /* WordContextView.xib */,
 				C63EE0FE2361D86800A1E15A /* MenuButton.swift */,
+				B2A1D0040000000000000005 /* ProofingStatusView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -689,16 +695,6 @@
 			path = BaseKeyboard;
 			sourceTree = "<group>";
 		};
-		D5BA55E745E4B75389D0CD62 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				549B2102C1A10ADC0210F4A0 /* Pods_BaseKeyboard.framework */,
-				3D44BBEBF97ED2A5D4A270A1 /* Pods_HostingApp.framework */,
-				33D80275F0CB8E5720293784 /* Pods_HostingAppTests.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -718,14 +714,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4E807DAF19461D9000D875D1 /* Build configuration list for PBXNativeTarget "HostingApp" */;
 			buildPhases = (
-				52F13CB18031075F0BD5641F /* [CP] Check Pods Manifest.lock */,
-				99C8EC9623AA3F2B00E4EB7D /* Run Script - make dicts.bundle */,
 				4E807D8F19461D9000D875D1 /* Sources */,
 				4E807D9019461D9000D875D1 /* Frameworks */,
 				4E807D9119461D9000D875D1 /* Resources */,
 				4E807DC719461DC700D875D1 /* Embed Foundation Extensions */,
 				4E5B67C4196E07B300114361 /* Embed Frameworks */,
-				70CDA0BBCCB3E078D9BBC63F /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -736,6 +729,9 @@
 			name = HostingApp;
 			packageProductDependencies = (
 				B2040C422FF423D600D15208 /* Sentry-Dynamic */,
+				B2A1D0020000000000000001 /* SQLite */,
+				B2A1D0020000000000000002 /* DivvunRuntime */,
+				B2A1D0020000000000000003 /* PahkatMobile */,
 			);
 			productName = HostingApp;
 			productReference = 4E807D9319461D9000D875D1 /* HostingApp.app */;
@@ -763,11 +759,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 990440A923FC14A30063064E /* Build configuration list for PBXNativeTarget "HostingAppTests" */;
 			buildPhases = (
-				89179059833EACEED8545F27 /* [CP] Check Pods Manifest.lock */,
 				9904409E23FC14A30063064E /* Sources */,
 				9904409F23FC14A30063064E /* Frameworks */,
 				990440A023FC14A30063064E /* Resources */,
-				852C5F83631940E2ADA940F1 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -775,6 +769,9 @@
 				990440A823FC14A30063064E /* PBXTargetDependency */,
 			);
 			name = HostingAppTests;
+			packageProductDependencies = (
+				B2A1D0020000000000000007 /* SQLite */,
+			);
 			productName = HostingAppTests;
 			productReference = 990440A223FC14A30063064E /* HostingAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -783,7 +780,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = C6F2493A1F736DCE00840F2B /* Build configuration list for PBXNativeTarget "BaseKeyboard" */;
 			buildPhases = (
-				58560B83DA073889BA0559FB /* [CP] Check Pods Manifest.lock */,
 				C6F2492A1F736DCE00840F2B /* Sources */,
 				C6F2492B1F736DCE00840F2B /* Frameworks */,
 				C6F2492C1F736DCE00840F2B /* Headers */,
@@ -796,6 +792,9 @@
 			name = BaseKeyboard;
 			packageProductDependencies = (
 				B2040C442FF4249D00D15208 /* Sentry-Dynamic */,
+				B2A1D0020000000000000004 /* SQLite */,
+				B2A1D0020000000000000005 /* DivvunRuntime */,
+				B2A1D0020000000000000006 /* DeviceKit */,
 			);
 			productName = BaseKeyboard;
 			productReference = C6F2492F1F736DCE00840F2B /* BaseKeyboard.framework */;
@@ -867,6 +866,10 @@
 			mainGroup = 4E807D8A19461D9000D875D1;
 			packageReferences = (
 				B2040C412FF423D600D15208 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+				B2A1D0010000000000000001 /* XCRemoteSwiftPackageReference "SQLite.swift" */,
+				B2A1D0010000000000000002 /* XCRemoteSwiftPackageReference "DeviceKit" */,
+				B2A1D0010000000000000003 /* XCRemoteSwiftPackageReference "divvun.DivvunRuntime" */,
+				B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */,
 			);
 			productRefGroup = 4E807D9419461D9000D875D1 /* Products */;
 			projectDirPath = "";
@@ -886,6 +889,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6EA31C321AF181D0014F3B6 /* KeyboardDefinitions.json in Resources */,
+				B2A1D0050000000000000007 /* pahkat-keys.styx in Resources */,
 				C691A0EA23682C9700085AC3 /* TestingView.xib in Resources */,
 				999790B823F2F548003F7885 /* WordContextView.xib in Resources */,
 				C643BF5B20BD483C00124DDC /* LaunchScreen.storyboard in Resources */,
@@ -906,7 +910,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B2993E132EABC4FA00CA493D /* dicts.bundle in Resources */,
+				B2A1D0060000000000000007 /* proofing.pkt.box in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -930,146 +934,16 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		52F13CB18031075F0BD5641F /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-HostingApp-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		58560B83DA073889BA0559FB /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-BaseKeyboard-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		70CDA0BBCCB3E078D9BBC63F /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-HostingApp/Pods-HostingApp-frameworks.sh",
-				"${BUILT_PRODUCTS_DIR}/SQLite.swift/SQLite.framework",
-				"${BUILT_PRODUCTS_DIR}/PahkatClient/PahkatClient.framework",
-				"${BUILT_PRODUCTS_DIR}/DeviceKit/DeviceKit.framework",
-				"${BUILT_PRODUCTS_DIR}/DivvunSpell/DivvunSpell.framework",
-				"${BUILT_PRODUCTS_DIR}/RxSwift/RxSwift.framework",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputPaths = (
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/SQLite.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/PahkatClient.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DeviceKit.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DivvunSpell.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/RxSwift.framework",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-HostingApp/Pods-HostingApp-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		852C5F83631940E2ADA940F1 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-HostingAppTests/Pods-HostingAppTests-frameworks.sh",
-				"${BUILT_PRODUCTS_DIR}/DivvunSpell/DivvunSpell.framework",
-				"${BUILT_PRODUCTS_DIR}/SQLite.swift/SQLite.framework",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputPaths = (
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DivvunSpell.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/SQLite.framework",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-HostingAppTests/Pods-HostingAppTests-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		89179059833EACEED8545F27 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-HostingAppTests-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		99C8EC9623AA3F2B00E4EB7D /* Run Script - make dicts.bundle */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Run Script - make dicts.bundle";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# Make the dicts.bundle directory if it doesn't exist so the build succeeds\nmkdir -p dicts.bundle\n";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		4E807D8F19461D9000D875D1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				99989FBA2417CFBA00EF8CD3 /* BaseSettingsViewController.swift in Sources */,
+				B2A1D0050000000000000001 /* ProofingBundle.swift in Sources */,
+				B2A1D0050000000000000004 /* PackageClient.swift in Sources */,
+				B2A1D0050000000000000005 /* ProofingInstaller.swift in Sources */,
+				B2A1D0050000000000000006 /* ProofingStatusView.swift in Sources */,
 				9904409523FAC0C50063064E /* DisclosureCell.swift in Sources */,
 				C676AD5B1EC9679000523FF3 /* InstructionsController.swift in Sources */,
 				99989FB72417990E00EF8CD3 /* UserDictionary+Test.swift in Sources */,
@@ -1078,7 +952,6 @@
 				9930BD8F243CD2BF00C0EF7F /* FolderWatcher.swift in Sources */,
 				997550B623EAC631004ED6A5 /* UserDictionary.swift in Sources */,
 				999790B223F2F484003F7885 /* WordContextViewController.swift in Sources */,
-				99C4E5642431E89A005F8C8A /* PahkatWrapper.swift in Sources */,
 				C6629244254B302000620D6F /* FeatureFlag.swift in Sources */,
 				C655E8541EC5551100B12BE4 /* Extensions.swift in Sources */,
 				C691A0E723682C8B00085AC3 /* TestingController.swift in Sources */,
@@ -1138,6 +1011,9 @@
 				C0FFEE0000000000000000L2 /* KeyboardDefinitionLoadingTests.swift in Sources */,
 				99DA1846240D09B5003E7353 /* UserDictionaryServiceTests.swift in Sources */,
 				99DA18412408294A003E7353 /* WordContextTests.swift in Sources */,
+				B2A1D0060000000000000008 /* ProofingFixture.swift in Sources */,
+				B2A1D0060000000000000009 /* IPCTests.swift in Sources */,
+				B2A1D006000000000000000A /* ProofingInstallerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1146,6 +1022,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				997550B723EAC631004ED6A5 /* UserDictionary.swift in Sources */,
+				B2A1D0050000000000000002 /* ProofingBundle.swift in Sources */,
+				B2A1D0050000000000000003 /* SpellerLoader.swift in Sources */,
 				99DD30F623E307430065E8D8 /* Audio.swift in Sources */,
 				C6996B5322FB06FA007EBC3D /* DeadKeyHandler.swift in Sources */,
 				C6996B5E22FC3257007EBC3D /* SpellBanner.swift in Sources */,
@@ -1169,7 +1047,6 @@
 				C0FFEE000000000000000102 /* KeyPopup.swift in Sources */,
 				C6996B5622FC2C92007EBC3D /* Utils.swift in Sources */,
 				FDAF59A722F9CCE100F7C9FC /* KeyDefinition.swift in Sources */,
-				999C3019242A3FCF00E127A6 /* DownloadSimulator.swift in Sources */,
 				FDAF59A522F9CCE100F7C9FC /* Theme.swift in Sources */,
 				B2D88A8A2EB75A16002B04A2 /* DeviceContext.swift in Sources */,
 				999C30132428E6C000E127A6 /* UpdateBanner.swift in Sources */,
@@ -1281,6 +1158,7 @@
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GCC_C_LANGUAGE_STANDARD = gnu99;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -1295,7 +1173,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				METAL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -1303,7 +1181,6 @@
 				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				TARGETED_DEVICE_FAMILY = 1;
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Debug;
 		};
@@ -1342,6 +1219,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GCC_C_LANGUAGE_STANDARD = gnu99;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1350,7 +1228,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				METAL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1359,13 +1237,11 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Release;
 		};
 		4E807DB019461D9000D875D1 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 21891051959D7C0DDD9BEE95 /* Pods-HostingApp.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HostingApp/HostingApp.entitlements;
@@ -1373,43 +1249,28 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_BITCODE = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Support",
 				);
 				INFOPLIST_FILE = HostingApp/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-l\"c++\"",
-					"-l\"z\"",
-					"-framework",
-					"\"Foundation\"",
-					"-framework",
-					"\"Sentry\"",
-					"-framework",
-					"\"DivvunSpell\"",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D COCOAPODS";
 				PRODUCT_BUNDLE_IDENTIFIER = no.divvun.GiellaKeyboardTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "Keyboard/Keyboard-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Debug;
 		};
 		4E807DB119461D9000D875D1 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = C2E22B38A38E2FF1A8DD92DD /* Pods-HostingApp.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = HostingApp/HostingApp.entitlements;
@@ -1417,37 +1278,23 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_BITCODE = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Support",
 				);
 				INFOPLIST_FILE = HostingApp/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-l\"c++\"",
-					"-l\"z\"",
-					"-framework",
-					"\"Foundation\"",
-					"-framework",
-					"\"Sentry\"",
-					"-framework",
-					"\"DivvunSpell\"",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D COCOAPODS";
 				PRODUCT_BUNDLE_IDENTIFIER = no.divvun.GiellaKeyboardTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "Keyboard/Keyboard-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Release;
 		};
@@ -1460,10 +1307,9 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_BITCODE = NO;
 				GENERATE_PROFILING_CODE = YES;
 				INFOPLIST_FILE = Keyboard/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1479,7 +1325,6 @@
 				SWIFT_PRECOMPILE_BRIDGING_HEADER = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Debug;
 		};
@@ -1492,10 +1337,9 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_BITCODE = NO;
 				GENERATE_PROFILING_CODE = YES;
 				INFOPLIST_FILE = Keyboard/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1511,13 +1355,11 @@
 				SWIFT_PRECOMPILE_BRIDGING_HEADER = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 			};
 			name = Release;
 		};
 		990440AA23FC14A30063064E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CF01DE0EFCA72C1979A8DDC7 /* Pods-HostingAppTests.debug.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1533,7 +1375,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_OPTIMIZATION_LEVEL = 0;
 				INFOPLIST_FILE = HostingAppTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1554,7 +1396,6 @@
 		};
 		990440AB23FC14A30063064E /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9C51EB456E98876CB8BCC6AE /* Pods-HostingAppTests.release.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1570,7 +1411,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				INFOPLIST_FILE = HostingAppTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1590,7 +1431,6 @@
 		};
 		C6F249381F736DCE00840F2B /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = BE1EF09E62E0EF6B44F243E2 /* Pods-BaseKeyboard.debug.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1606,7 +1446,6 @@
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = NO;
 				ENABLE_MODULE_VERIFIER = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1615,7 +1454,7 @@
 				GCC_OPTIMIZATION_LEVEL = 0;
 				INFOPLIST_FILE = BaseKeyboard/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1623,7 +1462,6 @@
 				);
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu99 gnu++11";
 				MTL_ENABLE_DEBUG_INFO = YES;
-				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = no.divvun.BaseKeyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1634,7 +1472,6 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 				VERSIONING_SYSTEM = "apple-generic";
 				VERSION_INFO_PREFIX = "";
 			};
@@ -1642,7 +1479,6 @@
 		};
 		C6F249391F736DCE00840F2B /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 918C979CC29BFB0258458332 /* Pods-BaseKeyboard.release.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1659,7 +1495,6 @@
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_BITCODE = NO;
 				ENABLE_MODULE_VERIFIER = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1667,7 +1502,7 @@
 				);
 				INFOPLIST_FILE = BaseKeyboard/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1675,7 +1510,6 @@
 				);
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu99 gnu++11";
 				MTL_ENABLE_DEBUG_INFO = NO;
-				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = no.divvun.BaseKeyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1684,7 +1518,6 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALID_ARCHS = "$(VALID_ARCHS)";
 				VERSIONING_SYSTEM = "apple-generic";
 				VERSION_INFO_PREFIX = "";
 			};
@@ -1749,6 +1582,38 @@
 				minimumVersion = 9.31.0;
 			};
 		};
+		B2A1D0010000000000000001 /* XCRemoteSwiftPackageReference "SQLite.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stephencelis/SQLite.swift.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.15.5;
+			};
+		};
+		B2A1D0010000000000000002 /* XCRemoteSwiftPackageReference "DeviceKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/devicekit/DeviceKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.10.0;
+			};
+		};
+		B2A1D0010000000000000003 /* XCRemoteSwiftPackageReference "divvun.DivvunRuntime" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "divvun.DivvunRuntime";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.4.0;
+			};
+		};
+		B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "divvun.PahkatMobile";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = "3.0.0-alpha.2";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1761,6 +1626,41 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B2040C412FF423D600D15208 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = "Sentry-Dynamic";
+		};
+		B2A1D0020000000000000001 /* SQLite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000001 /* XCRemoteSwiftPackageReference "SQLite.swift" */;
+			productName = SQLite;
+		};
+		B2A1D0020000000000000002 /* DivvunRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000003 /* XCRemoteSwiftPackageReference "divvun.DivvunRuntime" */;
+			productName = DivvunRuntime;
+		};
+		B2A1D0020000000000000003 /* PahkatMobile */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */;
+			productName = PahkatMobile;
+		};
+		B2A1D0020000000000000004 /* SQLite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000001 /* XCRemoteSwiftPackageReference "SQLite.swift" */;
+			productName = SQLite;
+		};
+		B2A1D0020000000000000005 /* DivvunRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000003 /* XCRemoteSwiftPackageReference "divvun.DivvunRuntime" */;
+			productName = DivvunRuntime;
+		};
+		B2A1D0020000000000000006 /* DeviceKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000002 /* XCRemoteSwiftPackageReference "DeviceKit" */;
+			productName = DeviceKit;
+		};
+		B2A1D0020000000000000007 /* SQLite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2A1D0010000000000000001 /* XCRemoteSwiftPackageReference "SQLite.swift" */;
+			productName = SQLite;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
