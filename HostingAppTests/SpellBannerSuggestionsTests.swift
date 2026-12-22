@@ -43,7 +43,7 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     // MARK: - Suggestion operation
 
     func test_operation_checksTheWordWithTheSpeller() throws {
-        let speller = try fixture.speller()
+        let speller = try makeSpeller()
 
         let misspelt = try XCTUnwrap(result(for: "viesu", speller: speller))
         XCTAssertFalse(misspelt.isWordCorrect)
@@ -51,11 +51,11 @@ final class SpellBannerSuggestionsTests: XCTestCase {
 
         let known = try XCTUnwrap(result(for: "viessu", speller: speller))
         XCTAssertTrue(known.isWordCorrect)
-        XCTAssertEqual(known.suggestions, [])
+        XCTAssertEqual(known.suggestions, ["viessu"], "correct words get suggestions too, the word itself among them")
     }
 
     func test_operation_textWithoutAWord_isCorrect() throws {
-        let outcome = try XCTUnwrap(result(for: "–", speller: try fixture.speller()))
+        let outcome = try XCTUnwrap(result(for: "–", speller: try makeSpeller()))
         XCTAssertTrue(outcome.isWordCorrect)
         XCTAssertEqual(outcome.suggestions, [])
     }
@@ -65,12 +65,12 @@ final class SpellBannerSuggestionsTests: XCTestCase {
         dictionary.addWordManually("viesut")
         defer { dictionary.removeWord("viesut") }
 
-        let outcome = try XCTUnwrap(result(for: "viesu", speller: try fixture.speller(), userDictionary: dictionary))
+        let outcome = try XCTUnwrap(result(for: "viesu", speller: try makeSpeller(), userDictionary: dictionary))
         XCTAssertEqual(outcome.suggestions, ["*viesut", "viessu"])
     }
 
     func test_operation_cancelledWhileItRuns_doesNotComplete() throws {
-        let speller = try fixture.speller()
+        let speller = try makeSpeller()
         let queue = OperationQueue()
         for length in 1...40 {
             let op = SuggestionOperation(userDictionary: nil, speller: speller,
@@ -95,7 +95,7 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     func test_operation_cancelled_doesNotComplete() throws {
         let completed = expectation(description: "completion")
         completed.isInverted = true
-        let op = SuggestionOperation(userDictionary: nil, speller: try fixture.speller(), word: "helo") { _ in
+        let op = SuggestionOperation(userDictionary: nil, speller: try makeSpeller(), word: "helo") { _ in
             completed.fulfill()
         }
         op.cancel()
@@ -104,7 +104,7 @@ final class SpellBannerSuggestionsTests: XCTestCase {
     }
 
     func test_operation_completesOnTheMainThread() throws {
-        let speller = try fixture.speller()
+        let speller = try makeSpeller()
         let done = expectation(description: "completion")
         let op = SuggestionOperation(userDictionary: nil, speller: speller, word: "helo") { _ in
             XCTAssertTrue(Thread.isMainThread)
@@ -127,6 +127,13 @@ final class SpellBannerSuggestionsTests: XCTestCase {
         op.start()
         wait(for: [done], timeout: 5)
         return result
+    }
+
+    /// The speller as the keyboard loads it.
+    private func makeSpeller() throws -> Speller {
+        try fixture.install()
+        return try Speller(ProofingBundle(package: ProofingFixture.package, path: ProofingFixture.path,
+                                          clientURL: fixture.clientURL))
     }
 
     private func describe(_ item: SpellBannerItem) -> String {

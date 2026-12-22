@@ -36,8 +36,9 @@ extension Bundle {
 }
 
 extension Speller {
-    /// Loads the speller of `bundle`, and nothing else in it.
+    /// Loads the speller of `bundle`, and nothing else in it. It gives suggestions for correct words too, as the banner
+    /// shows alternatives to them.
     convenience init(_ bundle: ProofingBundle) throws {
-        try self.init(.fromBundle(bundle.box.path, member: bundle.path, pipeline: "speller"))
+        try self.init(.fromBundle(bundle.box.path, member: bundle.path, pipeline: "speller"), suggestions: .all)
     }
 }
