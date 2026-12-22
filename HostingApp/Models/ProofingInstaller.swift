@@ -134,7 +134,9 @@ final class ProofingInstaller {
             fail(PackageFailure(error))
             return
         }
-        let missing = needed.subtracting(installed)
+        // The box too, as it is what the keyboard needs. Pahkat installs a package again whose files are gone.
+        let gone = packages(of: keyboards.filter { $0.proofing?.isInstalled == false })
+        let missing = needed.subtracting(installed.subtracting(gone))
         // iOS may not say which keyboards are enabled, so none enabled doesn't mean none is needed.
         let unneeded = needed.isEmpty ? [] : installed.intersection(packages(of: keyboards)).subtracting(needed)
 

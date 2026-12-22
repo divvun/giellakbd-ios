@@ -44,14 +44,20 @@ final class ProofingInstallerTests: XCTestCase {
 
     func test_deletesThePackagesOfRemovedKeyboards() {
         keyboards = [keyboard("Northern Sami", se), keyboard("Plains Cree", crk, isEnabled: false)]
-        client.installed = [se, crk, "main/something-else"]
+        install(se, crk, "main/something-else")
         makeSUT().update()
         XCTAssertEqual(client.runs, [.init(installing: [], removing: [crk], updating: true)])
     }
 
+    func test_aPackageWhoseFilesAreGone_isInstalledAgain() {
+        client.installed = [se]
+        makeSUT().update()
+        XCTAssertEqual(client.runs.map(\.installing), [[se]])
+    }
+
     func test_noKeyboardEnabled_deletesNothing() {
         keyboards = [keyboard("Northern Sami", se, isEnabled: false)]
-        client.installed = [se]
+        install(se)
         makeSUT().update()
         XCTAssertEqual(client.runs, [.init(installing: [], removing: [], updating: true)])
     }
@@ -65,7 +71,7 @@ final class ProofingInstallerTests: XCTestCase {
     }
 
     func test_looksForUpdatesOnceInAWhile_butInstallsWhatIsMissingAtOnce() {
-        client.installed = [se]
+        install(se)
         let sut = makeSUT()
         sut.update()
         client.end()
@@ -88,7 +94,7 @@ final class ProofingInstallerTests: XCTestCase {
         sut.update()
         XCTAssertEqual(client.runs.count, 1)
 
-        client.installed = [se]
+        install(se)
         client.end()
         XCTAssertEqual(client.runs.map(\.installing), [[se], [crk]])
     }
@@ -104,7 +110,7 @@ final class ProofingInstallerTests: XCTestCase {
         XCTAssertEqual(sut.activity, .downloading(languages: ["Northern Sami"], bytes: 100, of: 521))
         client.send(.downloaded(bytes: 521, package: se))
         XCTAssertEqual(sut.activity, .installing)
-        client.installed = [se]
+        install(se)
         client.end()
         XCTAssertEqual(sut.activity, .idle)
     }
@@ -136,7 +142,7 @@ final class ProofingInstallerTests: XCTestCase {
         keyboards.append(keyboard("Plains Cree", crk))
         let sut = makeSUT()
         sut.update()
-        client.installed = [se]
+        install(se)
         client.end(unavailable: [crk])
         XCTAssertEqual(sut.activity, .idle)
         XCTAssertEqual(sut.languagesWithoutSpeller, ["Plains Cree"])
@@ -145,7 +151,7 @@ final class ProofingInstallerTests: XCTestCase {
         XCTAssertEqual(client.runs.count, 1, "not asked for again until the next check")
         sut.update(always: true)
         XCTAssertEqual(client.runs.last?.installing, [crk])
-        client.installed = [se, crk]
+        install(se, crk)
         client.end()
         XCTAssertEqual(sut.languagesWithoutSpeller, [])
     }
@@ -162,8 +168,7 @@ final class ProofingInstallerTests: XCTestCase {
     }
 
     func test_failingToLookForUpdates_isNotShown() throws {
-        try fixture.install()
-        client.installed = [se]
+        install(se)
         let sut = makeSUT()
         sut.update()
         client.end(failure: PackageFailure(code: "server", message: "Down"))
@@ -173,8 +178,7 @@ final class ProofingInstallerTests: XCTestCase {
     }
 
     func test_failingToInstallAnUpdate_isShown() throws {
-        try fixture.install()
-        client.installed = [se]
+        install(se)
         let sut = makeSUT()
         sut.update()
         client.plan([PackageDownload(package: se, size: 5, remaining: 5)])
@@ -212,13 +216,13 @@ final class ProofingInstallerTests: XCTestCase {
 
     func test_onDev_installsButDoesNotUpdate() {
         keyboards.append(keyboard("Plains Cree", crk))
-        client.installed = [se]
+        install(se)
         makeSUT(channel: .dev).update()
         XCTAssertEqual(client.runs, [.init(installing: [crk], removing: [], updating: false)])
     }
 
     func test_onDev_offersUpdates_andTheUserStartsThem() {
-        client.installed = [se]
+        install(se)
         client.updates = [PackageDownload(package: se, size: 521, remaining: 521)]
         let sut = makeSUT(channel: .dev)
         let offered = expectation(description: "offered")
@@ -244,7 +248,7 @@ final class ProofingInstallerTests: XCTestCase {
         XCTAssertTrue(ipc.isDownloading(id: se))
         client.send(.downloaded(bytes: 521, package: se))
         XCTAssertTrue(ipc.isDownloading(id: se), "it is yet to be installed")
-        client.installed = [se]
+        install(se)
         client.end()
         XCTAssertFalse(ipc.isDownloading(id: se))
     }
@@ -290,8 +294,7 @@ final class ProofingInstallerTests: XCTestCase {
         client.plan([PackageDownload(package: se, size: 521, remaining: 521)])
         XCTAssertTrue(oldSpellersExist)
 
-        try fixture.install()
-        client.installed = [se]
+        install(se)
         client.end()
         let deleted = expectation(for: NSPredicate { _, _ in !self.oldSpellersExist }, evaluatedWith: nil)
         wait(for: [deleted], timeout: 10)
@@ -301,8 +304,8 @@ final class ProofingInstallerTests: XCTestCase {
         try makeOldSpellers()
         let sut = makeSUT()
         sut.update()
+        install(se)
         try fixture.installBroken()
-        client.installed = [se]
         client.end()
         assertOldSpellersStay()
     }
@@ -324,6 +327,12 @@ final class ProofingInstallerTests: XCTestCase {
                               if let failure = client.openFailure { throw failure }
                               return client
                           })
+    }
+
+    /// Has the client say it has installed the packages, and nothing else, with their boxes in place.
+    private func install(_ packages: String...) {
+        client.installed = Set(packages)
+        packages.forEach { try! fixture.install($0) }
     }
 
     private func keyboard(_ name: String, _ package: String, isEnabled: Bool = true) -> AppKeyboard {
