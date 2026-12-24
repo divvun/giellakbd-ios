@@ -18,6 +18,7 @@ final class ProofingInstallerTests: XCTestCase {
 
     override func tearDown() {
         ipc.setDownloading([])
+        ipc.setUnavailable([])
         super.tearDown()
     }
 
@@ -55,8 +56,15 @@ final class ProofingInstallerTests: XCTestCase {
         XCTAssertEqual(client.runs.map(\.installing), [[se]])
     }
 
-    func test_noKeyboardEnabled_deletesNothing() {
+    func test_theLastKeyboardRemoved_deletesItsPackage() {
         keyboards = [keyboard("Northern Sami", se, isEnabled: false)]
+        install(se)
+        makeSUT().update()
+        XCTAssertEqual(client.runs, [.init(installing: [], removing: [se], updating: true)])
+    }
+
+    func test_notKnowingWhichKeyboardsAreEnabled_deletesNothing() {
+        keyboards = []
         install(se)
         makeSUT().update()
         XCTAssertEqual(client.runs, [.init(installing: [], removing: [], updating: true)])
@@ -146,14 +154,20 @@ final class ProofingInstallerTests: XCTestCase {
         client.end(unavailable: [crk])
         XCTAssertEqual(sut.activity, .idle)
         XCTAssertEqual(sut.languagesWithoutSpeller, ["Plains Cree"])
+        XCTAssertTrue(ipc.isUnavailable(id: crk))
+        XCTAssertFalse(ipc.isUnavailable(id: se))
 
         sut.update()
         XCTAssertEqual(client.runs.count, 1, "not asked for again until the next check")
         sut.update(always: true)
         XCTAssertEqual(client.runs.last?.installing, [crk])
+        client.end(failure: PackageFailure(code: "network", message: "No connection"))
+        XCTAssertEqual(sut.languagesWithoutSpeller, ["Plains Cree"], "it is still so for all the app knows")
+        sut.update(always: true)
         install(se, crk)
         client.end()
         XCTAssertEqual(sut.languagesWithoutSpeller, [])
+        XCTAssertFalse(ipc.isUnavailable(id: crk))
     }
 
     // MARK: - Failures

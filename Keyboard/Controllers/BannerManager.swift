@@ -40,6 +40,8 @@ final class BannerManager {
 
         if ipc.isDownloading(id: proofingBundle.package) {
             presentBanner(updateInProgressBanner)
+        } else if ipc.isUnavailable(id: proofingBundle.package) {
+            presentBanner(spellBanner)
         } else {
             presentBanner(spellerAvailableBanner)
         }

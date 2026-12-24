@@ -1,6 +1,7 @@
 import DivvunRuntime
 import Foundation
 import Sentry
+import UIKit
 
 /// One of the app's keyboards.
 struct AppKeyboard: Equatable {
@@ -11,7 +12,12 @@ struct AppKeyboard: Equatable {
     /// Whether the user has added it in Settings.
     let isEnabled: Bool
 
+    /// All of them, or none when iOS doesn't say which are enabled: it always has some keyboard to list, so when it lists
+    /// none it isn't telling.
     static var all: [AppKeyboard] {
+        guard !UITextInputMode.activeInputModes.isEmpty else {
+            return []
+        }
         let enabled = Set(Bundle.enabledKeyboardBundles.map(\.bundleURL))
         return Bundle.allKeyboardBundles.map { bundle in
             AppKeyboard(name: KeyboardLocale.localeFromBundle(bundle)?.languageName ?? "",
@@ -137,8 +143,7 @@ final class ProofingInstaller {
         // The box too, as it is what the keyboard needs. Pahkat installs a package again whose files are gone.
         let gone = packages(of: keyboards.filter { $0.proofing?.isInstalled == false })
         let missing = needed.subtracting(installed.subtracting(gone))
-        // iOS may not say which keyboards are enabled, so none enabled doesn't mean none is needed.
-        let unneeded = needed.isEmpty ? [] : installed.intersection(packages(of: keyboards)).subtracting(needed)
+        let unneeded = installed.intersection(packages(of: keyboards)).subtracting(needed)
 
         if missing.isSubset(of: unavailable) {
             removeOldSpellers()
@@ -255,8 +260,11 @@ final class ProofingInstaller {
     }
 
     private func ended(unavailable: Set<String>, failure: PackageFailure?) {
-        self.unavailable = unavailable
-        languagesWithoutSpeller = names(of: unavailable)
+        if failure == nil {
+            self.unavailable = self.unavailable.subtracting(asked).union(unavailable)
+            languagesWithoutSpeller = names(of: self.unavailable)
+            ipc.setUnavailable(self.unavailable)
+        }
         // Only now, with the packages in place, so that the keyboards find them.
         ipc.setDownloading([])
         started()
@@ -281,7 +289,7 @@ final class ProofingInstaller {
         let needed = packages(of: keyboards().filter(\.isEnabled))
         if !needed.subtracting(installed).subtracting(asked).isEmpty {
             update()
-        } else if !updatesAutomatically, let client {
+        } else if !updatesAutomatically, !installed.isEmpty, let client {
             offerUpdates(from: client)
         }
     }

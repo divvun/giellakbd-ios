@@ -27,9 +27,9 @@ The app needs iOS 26 or later.
 
 A language's speller comes from its proofing package, such as `main/proofing-sme`, which is one file, `package.pkt.box`, with a bundle of the language's models in it, `share/divvun/proofing/se.drb`.
 
-- The app installs the packages of the keyboards that are enabled in Settings with `PahkatMobile`, into `pahkat-client` in the app group's container (`ProofingInstaller`). It downloads in the background, on Wi-Fi only unless the user says otherwise.
+- The app installs the packages of the keyboards that are enabled in Settings with `PahkatMobile`, into `pahkat-client` in the app group's container (`ProofingInstaller`). It deletes those that no enabled keyboard needs any more. It downloads in the background, on Wi-Fi only unless the user says otherwise.
 - The keyboard reads the bundle where it lies in the box with `DivvunRuntime` (`SpellerLoader`), and never installs anything itself.
-- While the app downloads and installs a package, a marker for it in `ipc` in the container tells the keyboard so (`IPC`). When the marker goes, the keyboard loads the package again.
+- While the app downloads and installs a package, a marker for it in `ipc` in the container tells the keyboard so (`IPC`). When the marker goes, the keyboard loads the package again. Another marker names each package that has no release yet, so that its keyboard doesn't offer to install it.
 
 kbdgen writes these keys, which say what to install and what to read in it:
 

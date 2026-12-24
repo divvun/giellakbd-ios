@@ -10,6 +10,7 @@ final class IPCTests: XCTestCase {
 
     override func tearDown() {
         app.setDownloading([])
+        app.setUnavailable([])
         super.tearDown()
     }
 
@@ -27,6 +28,17 @@ final class IPCTests: XCTestCase {
         XCTAssertFalse(keyboard.isDownloading(id: package))
         XCTAssertTrue(keyboard.isDownloading(id: "main/proofing-sma"))
         XCTAssertTrue(keyboard.isDownloading(id: "main/proofing-smj"))
+    }
+
+    func test_theKeyboardSeesAPackageWithNoRelease_apartFromDownloads() {
+        app.setUnavailable([package])
+        app.setDownloading(["main/proofing-sma"])
+        XCTAssertTrue(keyboard.isUnavailable(id: package))
+        XCTAssertFalse(keyboard.isDownloading(id: package))
+        XCTAssertFalse(keyboard.isUnavailable(id: "main/proofing-sma"))
+        app.setUnavailable([])
+        XCTAssertFalse(keyboard.isUnavailable(id: package))
+        XCTAssertTrue(keyboard.isDownloading(id: "main/proofing-sma"))
     }
 
     func test_theKeyboardIsToldOfThePackage_whenItsDownloadBeginsAndEnds() {
