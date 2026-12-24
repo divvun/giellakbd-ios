@@ -1626,7 +1626,7 @@
 			repositoryURL = "divvun.DivvunRuntime";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.4.1;
+				minimumVersion = 0.4.2;
 			};
 		};
 		B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */ = {
