@@ -25,6 +25,9 @@ protocol PackageClient: AnyObject {
     /// Lets the run's downloads use mobile data.
     func allowMobileData()
 
+    /// Gives up the run and its downloads. It ends with the failure `stopped`.
+    func stopRun()
+
     /// Finds what updating the installed packages would download, without starting it.
     func checkForUpdates() async throws -> [PackageDownload]
 }
@@ -138,6 +141,10 @@ final class PahkatPackageClient: NSObject, PackageClient {
 
     func allowMobileData() {
         client.allowAnyNetwork()
+    }
+
+    func stopRun() {
+        client.stopRun()
     }
 
     func checkForUpdates() async throws -> [PackageDownload] {

@@ -107,6 +107,32 @@ final class ProofingInstallerTests: XCTestCase {
         XCTAssertEqual(client.runs.map(\.installing), [[se], [crk]])
     }
 
+    func test_aKeyboardRemovedDuringTheRun_stopsItsDownload() {
+        let sut = makeSUT()
+        sut.update()
+        client.plan([PackageDownload(package: se, size: 521, remaining: 500)])
+        XCTAssertTrue(ipc.isDownloading(id: se))
+
+        keyboards = [keyboard("Northern Sami", se, isEnabled: false)]
+        sut.update()
+        XCTAssertEqual(client.stops, 1)
+        XCTAssertEqual(sut.activity, .idle)
+        XCTAssertFalse(ipc.isDownloading(id: se))
+        XCTAssertEqual(client.runs.count, 1)
+    }
+
+    func test_oneOfTwoKeyboardsRemovedDuringTheRun_letsItGoOn() {
+        keyboards.append(keyboard("Plains Cree", crk))
+        let sut = makeSUT()
+        sut.update()
+        client.plan([PackageDownload(package: se, size: 521, remaining: 500), PackageDownload(package: crk, size: 5, remaining: 5)])
+        keyboards = [keyboard("Northern Sami", se), keyboard("Plains Cree", crk, isEnabled: false)]
+        sut.update()
+        keyboards = []
+        sut.update()
+        XCTAssertEqual(client.stops, 0)
+    }
+
     // MARK: - What it says
 
     func test_saysHowFarTheDownloadIs() {
@@ -384,6 +410,7 @@ private final class FakePackageClient: PackageClient {
     var updates: [PackageDownload] = []
     var openFailure: PackageFailure?
     private(set) var runs: [Run] = []
+    private(set) var stops = 0
 
     func installedPackages() throws -> Set<String> { installed }
 
@@ -393,6 +420,11 @@ private final class FakePackageClient: PackageClient {
     }
 
     func allowMobileData() { isWaitingForWiFi = false }
+
+    func stopRun() {
+        stops += 1
+        end(failure: PackageFailure(code: "stopped", message: "Stopped"))
+    }
 
     func checkForUpdates() async throws -> [PackageDownload] { updates }
 

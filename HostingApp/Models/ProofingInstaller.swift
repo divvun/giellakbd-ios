@@ -125,14 +125,19 @@ final class ProofingInstaller {
             started()
             return
         }
+        let keyboards = self.keyboards()
+        let needed = packages(of: keyboards.filter(\.isEnabled))
         guard !client.isRunning else {
-            showRun()
+            if !keyboards.isEmpty, !changing.isEmpty, changing.isDisjoint(with: needed) {
+                // The user has removed the keyboards it was for since it began.
+                client.stopRun()
+            } else {
+                showRun()
+            }
             started()
             return
         }
 
-        let keyboards = self.keyboards()
-        let needed = packages(of: keyboards.filter(\.isEnabled))
         let installed: Set<String>
         do {
             installed = try client.installedPackages()
@@ -270,9 +275,11 @@ final class ProofingInstaller {
         started()
 
         if let failure {
-            // iOS suspended or ended the app before the run could plan.
-            if ["interrupted", "suspended"].contains(failure.code), restarts < 3 {
+            // iOS suspended or ended the app before the run could plan, or the keyboards it was for were removed.
+            if ["interrupted", "suspended", "stopped"].contains(failure.code), restarts < 3 {
                 restarts += 1
+                changing = []
+                activity = .idle
                 update()
                 return
             }
