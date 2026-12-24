@@ -54,6 +54,23 @@ final class SpellBannerSuggestionsTests: XCTestCase {
         XCTAssertEqual(known.suggestions, ["viessu"], "correct words get suggestions too, the word itself among them")
     }
 
+    /// Lushootseed's lexicon has x and its caron as two symbols, and none for the letter they make.
+    func test_operation_lexiconWithALetterAndItsMarkApart_knowsItsWords() throws {
+        let word = "x\u{30C}əč"
+        let package = "main/proofing-lut"
+        try fixture.install(package, from: "letters-apart.pkt")
+        let speller = try Speller(ProofingBundle(package: package, path: "share/divvun/proofing/lut.drb",
+                                                 clientURL: fixture.clientURL))
+
+        let known = try XCTUnwrap(result(for: word, speller: speller))
+        XCTAssertTrue(known.isWordCorrect)
+        XCTAssertEqual(known.suggestions, [word])
+
+        let misspelt = try XCTUnwrap(result(for: "xəč", speller: speller))
+        XCTAssertFalse(misspelt.isWordCorrect)
+        XCTAssertEqual(misspelt.suggestions, [word])
+    }
+
     func test_operation_textWithoutAWord_isCorrect() throws {
         let outcome = try XCTUnwrap(result(for: "–", speller: try makeSpeller()))
         XCTAssertTrue(outcome.isWordCorrect)

@@ -145,6 +145,7 @@
 		B2A1D0050000000000000006 /* ProofingStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000005 /* ProofingStatusView.swift */; };
 		B2A1D0050000000000000007 /* pahkat-keys.styx in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000006 /* pahkat-keys.styx */; };
 		B2A1D0060000000000000007 /* proofing.pkt.box in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000007 /* proofing.pkt.box */; };
+		B2A1D0060000000000000077 /* letters-apart.pkt.box in Resources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000077 /* letters-apart.pkt.box */; };
 		B2A1D0060000000000000008 /* ProofingFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000008 /* ProofingFixture.swift */; };
 		B2A1D0060000000000000009 /* IPCTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D0040000000000000009 /* IPCTests.swift */; };
 		B2A1D006000000000000000A /* ProofingInstallerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A1D004000000000000000A /* ProofingInstallerTests.swift */; };
@@ -347,6 +348,7 @@
 		B2A1D0040000000000000005 /* ProofingStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingStatusView.swift; sourceTree = "<group>"; };
 		B2A1D0040000000000000006 /* pahkat-keys.styx */ = {isa = PBXFileReference; lastKnownFileType = text; path = "pahkat-keys.styx"; sourceTree = "<group>"; };
 		B2A1D0040000000000000007 /* proofing.pkt.box */ = {isa = PBXFileReference; lastKnownFileType = file; path = proofing.pkt.box; sourceTree = "<group>"; };
+		B2A1D0040000000000000077 /* letters-apart.pkt.box */ = {isa = PBXFileReference; lastKnownFileType = file; path = "letters-apart.pkt.box"; sourceTree = "<group>"; };
 		B2A1D0040000000000000008 /* ProofingFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingFixture.swift; sourceTree = "<group>"; };
 		B2A1D0040000000000000009 /* IPCTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPCTests.swift; sourceTree = "<group>"; };
 		B2A1D004000000000000000A /* ProofingInstallerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofingInstallerTests.swift; sourceTree = "<group>"; };
@@ -577,6 +579,7 @@
 				B216A74E30A3371E00FA2050 /* SystemKeysTests.swift */,
 				B216A75030A3605000FA2050 /* DuoKeyboardHeightTests.swift */,
 				B2A1D0040000000000000007 /* proofing.pkt.box */,
+				B2A1D0040000000000000077 /* letters-apart.pkt.box */,
 				B2A1D0040000000000000008 /* ProofingFixture.swift */,
 				B2A1D0040000000000000009 /* IPCTests.swift */,
 				B2A1D004000000000000000A /* ProofingInstallerTests.swift */,
@@ -927,6 +930,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2A1D0060000000000000007 /* proofing.pkt.box in Resources */,
+				B2A1D0060000000000000077 /* letters-apart.pkt.box in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1622,7 +1626,7 @@
 			repositoryURL = "divvun.DivvunRuntime";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.4.0;
+				minimumVersion = 0.4.1;
 			};
 		};
 		B2A1D0010000000000000004 /* XCRemoteSwiftPackageReference "divvun.PahkatMobile" */ = {

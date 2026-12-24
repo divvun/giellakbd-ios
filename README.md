@@ -66,7 +66,7 @@ This repo does not include any keyboard layouts. It is intended to be used as a 
 
 ## Testing
 
-The tests need nothing beside the project. `HostingAppTests/proofing.pkt.box` is a proofing package with a speller that knows one word, from divvun-runtime's `bindings/fixtures`.
+The tests need nothing beside the project. `HostingAppTests/proofing.pkt.box` is a proofing package with a speller that knows one word, from divvun-runtime's `bindings/fixtures`. `letters-apart.pkt.box` is another, whose lexicon has the symbols `x` and U+030C but none for the letter `x̌` that they make, as Lushootseed's has.
 
 ## Deploying
 

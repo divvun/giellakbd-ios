@@ -21,8 +21,8 @@ final class ProofingFixture {
     }
 
     /// Installs the package, or another copy of it in place of the last, as Pahkat installs an update: a new file.
-    func install(_ package: String = ProofingFixture.package) throws {
-        let source = Bundle(for: Self.self).url(forResource: "proofing.pkt", withExtension: "box")!
+    func install(_ package: String = ProofingFixture.package, from resource: String = "proofing.pkt") throws {
+        let source = Bundle(for: Self.self).url(forResource: resource, withExtension: "box")!
         let box = boxURL(of: package)
         try? FileManager.default.removeItem(at: box)
         try FileManager.default.createDirectory(at: box.deletingLastPathComponent(), withIntermediateDirectories: true)
